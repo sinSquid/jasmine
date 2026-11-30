@@ -6,6 +6,7 @@ import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/log.dart';
 import 'package:jasmine/basic/methods.dart';
+import 'package:jasmine/configs/content_convert.dart';
 import 'package:jasmine/configs/is_pro.dart';
 
 enum LoginStatus {
@@ -153,7 +154,7 @@ Widget renameFavoriteFolderItemTile(BuildContext context) {
 }
 
 Map<String, int> favoriteFolderChoices({String defaultLabel = '默认'}) => {
-      for (final item in favData) '${item.name} (#${item.fid})': item.fid,
+      for (final item in favData) '${ccConvert(item.name)} (#${item.fid})': item.fid,
       defaultLabel: 0,
     };
 
@@ -186,6 +187,7 @@ Future<void> login(
     if (revision != _sessionRevision) return;
     _selfInfo = result;
     _loginState = LoginStatus.loginSuccess;
+    methods.referralCall('{"action":"status"}').catchError((_) => "");
     checkDailySignStatus(context);
     fav(context);
   } catch (_) {

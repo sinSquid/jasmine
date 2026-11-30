@@ -39,6 +39,10 @@ void main() {
         return reply(File('lib/assets/0.png').absolute.path);
       }
       if (method == 'image_size') return reply('{"w":1,"h":1}');
+      if (method == 'load_api_host_options' || method == 'load_cdn_host_options') {
+        final host = method == 'load_api_host_options' ? 'api.example' : 'cdn.example';
+        return reply(jsonEncode({'official': [host], 'custom': [host]}));
+      }
       if (method == 'all_downloads') return reply('[]');
       if (method == 'forum') return reply('{"total":10,"list":[]}');
       if ('$method'.contains('ping')) return reply('10');
@@ -70,27 +74,27 @@ void main() {
             builder: (context) => Scaffold(
                   body: Column(children: [
                     TextButton(
-                        onPressed: () => chooseApiDialog(context),
+                        onPressed: () => chooseApiHost(context),
                         child: const Text('API')),
                     TextButton(
-                        onPressed: () => cdn.chooseCdnDialog(context),
+                        onPressed: () => cdn.chooseCdnHost(context),
                         child: const Text('CDN')),
                   ]),
                 ))));
     await tester.tap(find.text('API'));
     await tester.pumpAndSettle();
-    expect(find.byType(ApiOptionRow), findsNWidgets(4));
-    await tester.tap(find.text('手动输入'));
+    expect(find.text('api.example'), findsOneWidget);
+    await tester.tap(find.text('自定义域名'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.tap(find.widgetWithText(TextButton, '取消').last);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byType(SimpleDialog), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('CDN'));
     await tester.pumpAndSettle();
-    expect(find.byType(cdn.CdnOptionRow), findsNWidgets(9));
+    expect(find.text('cdn.example'), findsOneWidget);
   });
 
   testWidgets('zoom one and non-finite values always produce valid sliders',

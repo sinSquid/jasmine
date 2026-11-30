@@ -97,6 +97,8 @@ class CorePreparationTest(unittest.TestCase):
 
     def test_manifest_pins_release_and_checksum(self):
         manifest = json.loads((Path(__file__).resolve().parent.parent / 'ci/android-core.json').read_text())
+        self.assertEqual(manifest['version'], (Path(__file__).resolve().parents[1] / 'ci/version.code.txt').read_text().strip())
+        self.assertNotIn('local_patch_manifest', manifest)
         self.assertIn('/' + manifest['version'] + '/', manifest['url'])
         self.assertRegex(manifest['sha256'], r'^[0-9a-f]{64}$')
 

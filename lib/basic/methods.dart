@@ -15,6 +15,78 @@ export 'entities.dart';
 
 const methods = Methods._();
 
+class HostOptions {
+  final List<String> official;
+  final List<String> custom;
+
+  const HostOptions({
+    required this.official,
+    required this.custom,
+  });
+
+  factory HostOptions.fromJson(Map<String, dynamic> json) {
+    return HostOptions(
+      official: _hostStrings(json["official"]),
+      custom: _hostStrings(json["custom"]),
+    );
+  }
+
+  List<String> get visible {
+    final seen = <String>{};
+    final hosts = <String>[];
+    for (final host in [...official, ...custom]) {
+      if (seen.add(host)) {
+        hosts.add(host);
+      }
+    }
+    return hosts;
+  }
+
+  bool isCustom(String host) => custom.contains(host);
+}
+
+List<String> _hostStrings(dynamic value) {
+  if (value is! List) {
+    return [];
+  }
+  return value.map((item) => "$item").where((item) => item.isNotEmpty).toList();
+}
+
+class UpdateShuntsResult {
+  final bool apiOk;
+  final bool cdnOk;
+  final String apiError;
+  final String cdnError;
+  final String apiHost;
+  final String cdnHost;
+
+  const UpdateShuntsResult({
+    required this.apiOk,
+    required this.cdnOk,
+    required this.apiError,
+    required this.cdnError,
+    required this.apiHost,
+    required this.cdnHost,
+  });
+
+  factory UpdateShuntsResult.fromJson(Map<String, dynamic> json) {
+    return UpdateShuntsResult(
+      apiOk: json["api_ok"] == true,
+      cdnOk: json["cdn_ok"] == true,
+      apiError: "${json["api_error"] ?? ""}",
+      cdnError: "${json["cdn_error"] ?? ""}",
+      apiHost: "${json["api_host"] ?? ""}",
+      cdnHost: "${json["cdn_host"] ?? ""}",
+    );
+  }
+
+  String get message {
+    final api = apiOk ? "API 分流已更新" : "API 分流更新失败：$apiError";
+    final cdn = cdnOk ? "图片分流已更新" : "图片分流更新失败：$cdnError";
+    return "$api\n$cdn";
+  }
+}
+
 class Methods {
   const Methods._();
 
@@ -100,6 +172,10 @@ class Methods {
 
   Future init2() {
     return _changingImageStorage(() => _invoke("init_dart2", ""));
+  }
+
+  Future setMetricsVersion(String version) {
+    return _invoke("set_metrics_version", version);
   }
 
   Future<Map<String, String>> configLinks() async {
@@ -223,6 +299,31 @@ class Methods {
     );
   }
 
+  Future<Favorite> favoritesForExport(int folderId, int page, String o) async {
+    return Favorite.fromJson(
+      jsonDecode(await _invoke("favorites_for_export", {
+        "folder_id": folderId,
+        "page": page,
+        "o": o,
+      })),
+    );
+  }
+
+  Future<String> writeFavoritesXlsx(
+    String dir,
+    List<Map<String, dynamic>> rows, {
+    String? filenameHint,
+  }) async {
+    final params = <String, dynamic>{
+      "dir": dir,
+      "rows": rows,
+    };
+    if (filenameHint != null && filenameHint.isNotEmpty) {
+      params["filename_hint"] = filenameHint;
+    }
+    return jsonDecode(await _invoke("write_favorites_xlsx", params));
+  }
+
   Future<Favorite> favorite() async {
     return Favorite.fromJson(
       jsonDecode(await _invoke("favorite", "")),
@@ -328,6 +429,40 @@ class Methods {
 
   Future saveCdnHost(String choose) {
     return _invoke("save_cdn_host", choose);
+  }
+
+  Future<HostOptions> loadApiHostOptions() async {
+    return HostOptions.fromJson(
+      Map<String, dynamic>.from(jsonDecode(await _invoke("load_api_host_options", ""))),
+    );
+  }
+
+  Future<HostOptions> loadCdnHostOptions() async {
+    return HostOptions.fromJson(
+      Map<String, dynamic>.from(jsonDecode(await _invoke("load_cdn_host_options", ""))),
+    );
+  }
+
+  Future<String> addApiHostCustom(String host) {
+    return _invoke("add_api_host_custom", host);
+  }
+
+  Future removeApiHostCustom(String host) {
+    return _invoke("remove_api_host_custom", host);
+  }
+
+  Future<String> addCdnHostCustom(String host) {
+    return _invoke("add_cdn_host_custom", host);
+  }
+
+  Future removeCdnHostCustom(String host) {
+    return _invoke("remove_cdn_host_custom", host);
+  }
+
+  Future<UpdateShuntsResult> updateShunts() async {
+    return UpdateShuntsResult.fromJson(
+      Map<String, dynamic>.from(jsonDecode(await _invoke("update_shunts", ""))),
+    );
   }
 
   Future<PreLoginResponse> preLogin() async {
@@ -455,6 +590,36 @@ class Methods {
       return await _callNative("androidGetVersion", {});
     }
     return 0;
+  }
+
+  bool get _supportDownloadNotification {
+    final os = Platform.operatingSystem;
+    return os == 'android' || os == 'ohos';
+  }
+
+  Future<bool> showDownloadNotification({
+    required String title,
+    required String text,
+    required int progress,
+    required int max,
+  }) async {
+    if (!_supportDownloadNotification) {
+      return false;
+    }
+    final result = await _channel.invokeMethod("showDownloadNotification", {
+      "title": title,
+      "text": text,
+      "progress": progress,
+      "max": max,
+    });
+    return result == true;
+  }
+
+  Future<void> cancelDownloadNotification() async {
+    if (!_supportDownloadNotification) {
+      return;
+    }
+    await _channel.invokeMethod("cancelDownloadNotification", {});
   }
 
   Future export_jm_jpegs(List<int> idList, String path, bool deleteExported) {
@@ -586,6 +751,10 @@ class Methods {
     return _invoke("input_cd_key", cdKey);
   }
 
+  Future<String> referralCall(String payload) {
+    return _invoke("referral_call", payload);
+  }
+
   Future checkPat(String accessKey) {
     return _invoke("check_pat", accessKey);
   }
@@ -687,6 +856,14 @@ class Methods {
         "path": path,
       },
     );
+  }
+
+  Future<String> getProServerName() async {
+    return await _invoke("get_pro_server_name", "");
+  }
+
+  Future setProServerName(String serverName) async {
+    return await _invoke("set_pro_server_name", serverName);
   }
 
   Future<bool> verifyAuthentication() async {

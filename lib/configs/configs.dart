@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/basic/platform.dart';
 import 'package:jasmine/configs/Authentication.dart';
 import 'package:jasmine/configs/android_display_mode.dart';
 import 'package:jasmine/configs/android_version.dart';
 import 'package:jasmine/configs/app_font_size.dart';
 import 'package:jasmine/configs/app_orientation.dart';
+import 'package:jasmine/configs/content_convert.dart';
 import 'package:jasmine/configs/display_jmcode.dart';
 import 'package:jasmine/configs/download_thread_count.dart';
 import 'package:jasmine/configs/drag_region_lock.dart';
 import 'package:jasmine/configs/comic_seal.dart';
+import 'package:jasmine/configs/comment_seal.dart';
 import 'package:jasmine/configs/esc_to_pop.dart';
 import 'package:jasmine/configs/gesture_speed.dart';
 import 'package:jasmine/configs/no_animation.dart';
@@ -30,9 +33,11 @@ import 'package:jasmine/configs/web_dav_username.dart';
 import 'auto_clean.dart';
 import 'categories_sort.dart';
 import 'download_and_export_to.dart';
+import 'download_ongoing_notification.dart';
 import 'export_path.dart';
 import 'export_rename.dart';
 import 'disable_recommend_content.dart';
+import 'hide_announcement.dart';
 import 'ignore_upgrade_pop.dart';
 import 'ignore_view_log.dart';
 import 'dart:async';
@@ -75,6 +80,8 @@ Future initConfigs(BuildContext context) async {
     initUsingRightClickPop,
     initEscToPop,
     initComicSealConfig,
+    initCommentSealConfig,
+    initDownloadOngoingNotification,
     initWebDavSyncSwitch,
     initWebDavUrl,
     initWebDavUserName,
@@ -89,6 +96,7 @@ Future initConfigs(BuildContext context) async {
   }
   await initLogin(context);
   await initDisplayJmcode();
+  await initContentConvert();
   await initSearchTitleWords();
   await initCategoriesSort();
   await initAuthentication();
@@ -97,5 +105,7 @@ Future initConfigs(BuildContext context) async {
   await initIgnoreVewLog();
   await initIgnoreUpgradePop();
   unawaited(initRecommendLinks());
+  await initHideAnnouncement();
   if (normalPlatform) autoCheckNewVersion();
+  methods.referralCall('{"action":"status"}').catchError((_) => "");
 }

@@ -80,12 +80,12 @@ jobs:
           asset_dict["linux"]="${{ github.event.repository.name }}-$VERSION.AppImage"
           asset_dict["macos"]="${{ github.event.repository.name }}-$VERSION.dmg"
           declare -A host_dict
-          host_dict["ios"]="macos-14"
+          host_dict["ios"]="macos-15"
           host_dict["android-arm64"]="ubuntu-latest"
           host_dict["android-arm32"]="ubuntu-latest"
           host_dict["windows"]="windows-2022"
           host_dict["linux"]="ubuntu-latest"
-          host_dict["macos"]="macos-14"
+          host_dict["macos"]="macos-15"
           export RELEASE=$(gh release view $VERSION --json id -q .id || echo "NOT_FOUND")
           echo "RELEASE : $RELEASE"
           if [ "$RELEASE" == "NOT_FOUND" ]; then
@@ -194,7 +194,7 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           cmdline-tools-version: 8512546
-          packages: 'platform-tools platforms;android-32 build-tools;30.0.2 ndk;${{ env.NDK_VERSION }}'
+          packages: 'platform-tools platforms;android-36 build-tools;30.0.2 ndk;${{ env.NDK_VERSION }} ndk;28.2.13676358'
 
       - name: Install libfuse2 (Linux)
         if: matrix.config.target == 'linux'

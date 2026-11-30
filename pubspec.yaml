@@ -3,15 +3,16 @@ description: jasmine comic browser
 
 publish_to: 'none'
 
-version: 1.7.21+49
+version: 1.7.26+53
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ^3.10.3
 
 dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.2
+  crypto: ^3.0.6
   flutter_svg: ^1.0.0
   flutter_styled_toast: ^2.0.0
   photo_view: ^0.14.0
@@ -28,6 +29,7 @@ dependencies:
   zoomable_positioned_list: ^1.1.0
   flutter_inappwebview: ^6.1.5
   url_launcher: ^6.3.2
+  ffi: ^2.1.0
 
 dev_dependencies:
   flutter_test:

@@ -1,3 +1,4 @@
+import 'package:jasmine/configs/is_pro.dart';
 import 'package:jasmine/basic/ui_action.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -13,10 +14,10 @@ import 'package:jasmine/configs/app_font_size.dart';
 import 'package:jasmine/configs/app_orientation.dart';
 import 'package:jasmine/configs/drag_region_lock.dart';
 import 'package:jasmine/configs/gesture_speed.dart';
-import 'package:jasmine/configs/network_api_host.dart';
-import 'package:jasmine/configs/network_cdn_host.dart';
+import 'package:jasmine/configs/network_shunts.dart';
 import 'package:jasmine/configs/reader_zoom_scale.dart';
 import 'package:jasmine/screens/downloads_exports_screen2.dart';
+import 'package:jasmine/screens/favorites_export_screen.dart';
 
 import '../basic/commons.dart';
 import '../basic/web_dav_sync.dart';
@@ -24,11 +25,15 @@ import '../configs/Authentication.dart';
 import '../configs/android_display_mode.dart';
 import '../configs/categories_sort.dart';
 import '../configs/comic_seal.dart';
+import '../configs/comment_seal.dart';
+import '../configs/content_convert.dart';
 import '../configs/display_jmcode.dart';
 import '../configs/download_and_export_to.dart';
+import '../configs/download_ongoing_notification.dart';
 import '../configs/esc_to_pop.dart';
 import '../configs/disable_recommend_content.dart';
 import '../configs/export_rename.dart';
+import '../configs/hide_announcement.dart';
 import '../configs/ignore_upgrade_pop.dart';
 import '../configs/ignore_view_log.dart';
 import '../configs/login.dart';
@@ -209,17 +214,52 @@ class _SettingsState extends State<SettingsScreen> {
         child: Column(
           children: [
             ExpansionTile(
+              leading: const Icon(Icons.palette),
+              title: const Text('界面'),
+              children: [
+                const Divider(),
+                disableRecommendContentSetting(),
+                const Divider(),
+                appOrientationWidget(),
+                const Divider(),
+                categoriesSortSetting(context),
+                themeSetting(context),
+                const Divider(),
+                displayJmcodeSetting(),
+                contentConvertSetting(),
+                searchTitleWordsSetting(),
+                const Divider(),
+                ...fontSizeAdjustSettings(),
+                const Divider(),
+                _startupImageSettingTile(context),
+                if (_startupImageExists) _deleteStartupImageTile(context),
+                const Divider(),
+              ],
+            ),
+            ExpansionTile(
               leading: const Icon(Icons.manage_accounts),
               title: const Text('用户和网络'),
               children: [
                 const Divider(),
                 apiHostSetting(),
                 cdnHostSetting(),
+                updateShuntsSetting(),
                 proxySetting(),
+                commentSealWordsSetting(),
                 const Divider(),
                 createFavoriteFolderItemTile(context),
                 deleteFavoriteFolderItemTile(context),
                 renameFavoriteFolderItemTile(context),
+                ListTile(
+                  title: const Text("导出收藏夹到表格文件"),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const FavoritesExportScreen(),
+                      ),
+                    );
+                  },
+                ),
                 const Divider(),
                 ListTile(
                   onTap: () => runUiAction(context, () async {
@@ -253,6 +293,25 @@ class _SettingsState extends State<SettingsScreen> {
               ],
             ),
             ExpansionTile(
+              leading: const Icon(Icons.download),
+              title: const Text('下载和导出'),
+              children: [
+                const Divider(),
+                exportRenameSetting(),
+                downloadAndExportToSetting(),
+                downloadOngoingNotificationSetting(),
+                const Divider(),
+                ListTile(
+                  onTap: () {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (c) => const DownloadsExportScreen2()));
+                  },
+                  title: const Text("导出下载到目录(即使没有下载完)"),
+                ),
+                const Divider(),
+              ],
+            ),
+            ExpansionTile(
               leading: Icon(Icons.backup),
               title: Text('同步'),
               children: [
@@ -278,13 +337,9 @@ class _SettingsState extends State<SettingsScreen> {
                 const Divider(),
                 autoUpdateCheckSetting(),
                 ignoreUpgradePopSetting(),
+                if (isPro) hideAnnouncementSetting(),
                 const Divider(),
                 ignoreVewLogSetting(),
-                const Divider(),
-                appOrientationWidget(),
-                const Divider(),
-                categoriesSortSetting(context),
-                themeSetting(context),
                 const Divider(),
                 androidDisplayModeSetting(),
                 const Divider(),
@@ -295,22 +350,6 @@ class _SettingsState extends State<SettingsScreen> {
                 comicSealTitleWordsSetting(),
                 const Divider(),
                 authenticationSetting(),
-                const Divider(),
-                exportRenameSetting(),
-                downloadAndExportToSetting(),
-                const Divider(),
-                displayJmcodeSetting(),
-                const Divider(),
-                ListTile(
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                        builder: (c) => const DownloadsExportScreen2()));
-                  },
-                  title: const Text("导出下载到目录(即使没有下载完)"),
-                ),
-                const Divider(),
-                searchTitleWordsSetting(),
-                ...fontSizeAdjustSettings(),
                 const Divider(),
               ],
             ),

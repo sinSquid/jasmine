@@ -69,6 +69,10 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
       titleTextStyle:
           textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
     ),
+    bottomAppBarTheme: BottomAppBarThemeData(
+      color: scheme.surface,
+      elevation: 1,
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surface,
       surfaceTintColor: scheme.surfaceTint,
