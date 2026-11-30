@@ -6,9 +6,13 @@
 
 
 void InvokeThread(std::string params, std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
-    char* result_chars = invoke_ffi(params.c_str());
-    result->Success(flutter::EncodableValue(std::string(result_chars)));
-    free_str_ffi(result_chars);
+    std::unique_ptr<char, decltype(&free_str_ffi)> response(
+        invoke_ffi(params.c_str()), free_str_ffi);
+    if (!response) {
+        result->Error("native_error", "Empty native response");
+        return;
+    }
+    result->Success(flutter::EncodableValue(std::string(response.get())));
 }
 
 namespace {
@@ -56,6 +60,10 @@ namespace {
 
         if (method_call.method_name().compare("invoke") == 0) {
             const auto *arguments = std::get_if<std::string>(method_call.arguments());
+            if (arguments == nullptr) {
+                result->Error("invalid_arguments", "Expected a string");
+                return;
+            }
             std::thread t(InvokeThread, std::string(*arguments),std::move(result));
             t.detach();
             return;

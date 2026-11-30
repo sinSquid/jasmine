@@ -274,6 +274,8 @@ void main() {
           return reply('null');
         }
         if (request['method'] == 'create_download') {
+          final chapters = jsonDecode(request['params'])['chapters'] as List;
+          expect(chapters.map((chapter) => chapter['id']), [7]);
           submits++;
           return pending.future;
         }
@@ -290,7 +292,10 @@ void main() {
         description: '',
         totalViews: 0,
         likes: 0,
-        series: [Series(id: 7, name: '', sort: '1')],
+        series: [
+          Series(id: 7, name: '', sort: '1'),
+          Series(id: 7, name: 'duplicate', sort: '2'),
+        ],
         seriesId: 7,
         commentTotal: 0,
         tags: [],

@@ -18,6 +18,7 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
 
   bool _loading = true;
   bool _openingExport = false;
+  Set<int> _exportableIds = {};
   int _loadRevision = 0;
 
   @override
@@ -35,6 +36,7 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
         if (mounted && revision == _loadRevision) {
           final ids = available.map((album) => album.id).toSet();
           setState(() {
+            _exportableIds = ids;
             selected.retainWhere(ids.contains);
             _loading = false;
           });
@@ -44,6 +46,7 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
       onError: (Object error, StackTrace stack) {
         if (mounted && revision == _loadRevision) {
           setState(() {
+            _exportableIds = {};
             selected.clear();
             _loading = false;
           });
@@ -110,11 +113,7 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
                       !snapshot.hasData) {
                     return Container();
                   }
-                  List<int> exportableIds = [];
-                  for (var value in snapshot.requireData) {
-                    exportableIds.add(value.id);
-                  }
-                  return _selectAllButton(exportableIds);
+                  return _selectAllButton(_exportableIds);
                 },
           ),
           _goToExport(),
@@ -174,7 +173,7 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
 
   final Set<int> selected = {};
 
-  Widget _selectAllButton(List<int> exportableIds) {
+  Widget _selectAllButton(Set<int> exportableIds) {
     return IconButton(
       onPressed: () async {
         if (mounted) {

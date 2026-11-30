@@ -156,15 +156,22 @@ class Methods {
       'method': method,
       'params': params is String ? params : jsonEncode(params),
     });
-    final request = method == 'write_favorites_xlsx'
-        ? await Isolate.run(encodeRequest)
+    // Snapshot ordinary arguments before a queued caller can mutate them.
+    final immediateRequest = method == 'write_favorites_xlsx'
+        ? null
         : encodeRequest();
-    Future<String> invoke() async => await _callNative(
-      'invoke',
-      request,
-      longRunning ? const Duration(minutes: 30) : const Duration(seconds: 60),
-      serialKey,
-      isPageRead ? sharedImageKey : null,
+    Future<String> invoke() => _scheduler.run<String>(
+      () async {
+        final request = immediateRequest ?? await Isolate.run(encodeRequest);
+        final response = await _channel.invokeMethod<String>('invoke', request);
+        if (response == null) throw StateError('原生核心未返回结果');
+        return response;
+      },
+      timeout: longRunning
+          ? const Duration(minutes: 30)
+          : const Duration(seconds: 60),
+      serialKey: serialKey,
+      sharedKey: isPageRead ? sharedImageKey : null,
     );
     return await (longRunning
         ? NativeCallScheduler.speculative(invoke, isCancelled: () => false)
@@ -340,7 +347,12 @@ class Methods {
     List<Map<String, dynamic>> rows, {
     String? filenameHint,
   }) async {
-    final params = <String, dynamic>{"dir": dir, "rows": rows};
+    // Spreadsheet rows contain scalar cells. Preserve the submitted values
+    // while another background job holds the encoder/FFI slot.
+    final params = <String, dynamic>{
+      "dir": dir,
+      "rows": [for (final row in rows) Map<String, dynamic>.of(row)],
+    };
     if (filenameHint != null && filenameHint.isNotEmpty) {
       params["filename_hint"] = filenameHint;
     }
@@ -563,9 +575,11 @@ class Methods {
 
   /// 下载列表
   Future<List<DownloadAlbum>> allDownloads() async {
-    return List.of(
-      jsonDecode(await _invoke("all_downloads", "")),
-    ).map((e) => DownloadAlbum.fromJson(e)).toList().cast<DownloadAlbum>();
+    final raw = await _invokeRaw("all_downloads", "");
+    List<DownloadAlbum> decode() => (jsonDecode(_responseData(raw)) as List)
+        .map((row) => DownloadAlbum.fromJson(row))
+        .toList();
+    return raw.length > 64 * 1024 ? await Isolate.run(decode) : decode();
   }
 
   Future<({int count, int downloaded, int total})> downloadProgress() async {

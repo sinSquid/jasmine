@@ -26,6 +26,13 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
   late Future<DownloadCreate?> _future;
   late Future<ViewLog?> _viewFuture;
 
+  Future<ViewLog?> _loadViewLog() {
+    final future = methods.findViewLog(widget.album.id);
+    // The progress widget only attaches after the album query completes.
+    future.ignore();
+    return future;
+  }
+
   List<String> _tags(String raw) {
     try {
       final value = jsonDecode(raw);
@@ -38,7 +45,7 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
   @override
   void initState() {
     _future = methods.downloadById(widget.album.id);
-    _viewFuture = methods.findViewLog(widget.album.id);
+    _viewFuture = _loadViewLog();
     super.initState();
   }
 
@@ -164,9 +171,9 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
         if (snapshot.hasError) {
           return MyFlatButton(
             title: "出错了, 点击重试",
-            onPressed: () => setState(
-              () => _viewFuture = methods.findViewLog(widget.album.id),
-            ),
+            onPressed: () => setState(() {
+              _viewFuture = _loadViewLog();
+            }),
           );
         }
         if (snapshot.connectionState != ConnectionState.done) {
@@ -255,7 +262,9 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
       ),
     );
     if (mounted)
-      setState(() => _viewFuture = methods.findViewLog(widget.album.id));
+      setState(() {
+        _viewFuture = _loadViewLog();
+      });
   }
 
   Future<ChapterResponse> _loadChapter(

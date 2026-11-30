@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
+import 'package:jasmine/basic/ui_action.dart';
 
 final ValueNotifier<int> shuntListsRevision = ValueNotifier(0);
 
 String _apiHost = "";
 String _cdnHost = "";
+int _apiRevision = 0;
+int _cdnRevision = 0;
 
 String get currentApiHostName => _apiHost;
 
@@ -20,11 +23,15 @@ Future<void> initCdnHost() async {
 }
 
 Future<void> reloadApiHosts() async {
-  _apiHost = await methods.loadApiHost();
+  final revision = ++_apiRevision;
+  final host = await methods.loadApiHost();
+  if (revision == _apiRevision) _apiHost = host;
 }
 
 Future<void> reloadCdnHosts() async {
-  _cdnHost = await methods.loadCdnHost();
+  final revision = ++_cdnRevision;
+  final host = await methods.loadCdnHost();
+  if (revision == _cdnRevision) _cdnHost = host;
 }
 
 Future<void> refreshShuntLists() async {
@@ -70,10 +77,10 @@ Widget apiHostSetting() {
     valueListenable: shuntListsRevision,
     builder: (context, value, child) {
       return ListTile(
-        onTap: () async {
+        onTap: () => runUiAction(context, () async {
           await chooseApiHost(context);
           shuntListsRevision.value++;
-        },
+        }),
         title: const Text("API分流"),
         subtitle: Text(_apiHost),
       );
@@ -86,10 +93,10 @@ Widget cdnHostSetting() {
     valueListenable: shuntListsRevision,
     builder: (context, value, child) {
       return ListTile(
-        onTap: () async {
+        onTap: () => runUiAction(context, () async {
           await chooseCdnHost(context);
           shuntListsRevision.value++;
-        },
+        }),
         title: const Text("图片分流"),
         subtitle: Text(_cdnHost),
       );
@@ -207,6 +214,7 @@ class _HostDialogState extends State<_HostDialog> {
   final _pings = <String, Future<int>>{};
   final _lanes = [Future<void>.value(), Future<void>.value()];
   int _nextLane = 0;
+  bool _mutating = false;
 
   Future<int> _ping(String host) => _pings.putIfAbsent(host, () {
     final lane = _nextLane++ % _lanes.length;
@@ -252,11 +260,11 @@ class _HostDialogState extends State<_HostDialog> {
   }
 
   Future<void> _add() async {
-    final host = await _inputHost(context, widget.manualTitle);
-    if (host == null || host.isEmpty || !mounted) {
-      return;
-    }
+    if (!mounted || _mutating) return;
+    setState(() => _mutating = true);
     try {
+      final host = await _inputHost(context, widget.manualTitle);
+      if (host == null || host.isEmpty || !mounted) return;
       final saved = await widget.addCustom(host);
       if (!mounted) {
         return;
@@ -267,10 +275,14 @@ class _HostDialogState extends State<_HostDialog> {
         return;
       }
       defaultToast(context, "$error");
+    } finally {
+      if (mounted) setState(() => _mutating = false);
     }
   }
 
   Future<void> _remove(String host) async {
+    if (!mounted || _mutating) return;
+    setState(() => _mutating = true);
     try {
       await widget.removeCustom(host);
       await refreshShuntLists();
@@ -280,6 +292,8 @@ class _HostDialogState extends State<_HostDialog> {
         return;
       }
       defaultToast(context, "$error");
+    } finally {
+      if (mounted) setState(() => _mutating = false);
     }
   }
 
@@ -305,8 +319,10 @@ class _HostDialogState extends State<_HostDialog> {
                     host: host,
                     custom: options.isCustom(host),
                     ping: _ping(host),
-                    onTap: () => Navigator.of(context).pop(host),
-                    onDelete: options.isCustom(host)
+                    onTap: _mutating
+                        ? null
+                        : () => Navigator.of(context).pop(host),
+                    onDelete: !_mutating && options.isCustom(host)
                         ? () => _remove(host)
                         : null,
                   );
@@ -314,7 +330,10 @@ class _HostDialogState extends State<_HostDialog> {
               ),
       ),
       actions: [
-        TextButton(onPressed: _add, child: const Text("自定义域名")),
+        TextButton(
+          onPressed: _mutating ? null : _add,
+          child: const Text("自定义域名"),
+        ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text("取消"),
@@ -340,7 +359,7 @@ class _HostOptionRow extends StatelessWidget {
   final String host;
   final bool custom;
   final Future<int> ping;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final VoidCallback? onDelete;
 
   const _HostOptionRow({

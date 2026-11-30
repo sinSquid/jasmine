@@ -34,7 +34,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
 
   @override
   void initState() {
-    _innerDownloadFuture = _init();
+    _innerDownloadFuture = _init()..ignore();
     super.initState();
   }
 
@@ -53,10 +53,11 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
             future: _innerDownloadFuture,
             onRefresh: () async {
               setState(() {
-                _innerDownloadFuture = _init();
+                _innerDownloadFuture = _init()..ignore();
               });
             },
             successBuilder: (BuildContext context, AsyncSnapshot snapshot) {
+              final seen = <int>{};
               List<Series> series = widget.album.series.isEmpty
                   ? [
                       Series(
@@ -65,7 +66,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
                         sort: "1",
                       ),
                     ]
-                  : widget.album.series;
+                  : widget.album.series.where((e) => seen.add(e.id)).toList();
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

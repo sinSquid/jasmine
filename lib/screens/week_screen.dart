@@ -60,18 +60,34 @@ class _WeekContentState extends State<WeekContent>
   late TabController _tabController;
   late String _categoryId;
   late String _typeId;
+  late List<WeekCategory> _categories;
+  late List<WeekType> _types;
+
+  void _setData() {
+    final categoryIds = <String>{};
+    final typeIds = <String>{};
+    _categories = widget.data.categories
+        .where((category) => categoryIds.add(category.id))
+        .toList();
+    _types = widget.data.types.where((type) => typeIds.add(type.id)).toList();
+    _categoryId = _categories.isEmpty ? '' : _categories.first.id;
+    _typeId = _types.isEmpty ? '' : _types.last.id;
+    _tabController = TabController(length: _types.length, vsync: this);
+  }
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: widget.data.types.length,
-      vsync: this,
-    );
-    _categoryId = widget.data.categories.isEmpty
-        ? ''
-        : widget.data.categories.first.id;
-    _typeId = widget.data.types.isEmpty ? '' : widget.data.types.last.id;
+    _setData();
+  }
+
+  @override
+  void didUpdateWidget(covariant WeekContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.data, widget.data)) {
+      _tabController.dispose();
+      _setData();
+    }
   }
 
   @override
@@ -82,9 +98,11 @@ class _WeekContentState extends State<WeekContent>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.data.categories.isEmpty || widget.data.types.isEmpty) {
+    if (_categories.isEmpty || _types.isEmpty) {
       return const Center(child: Text('暂无每周必看内容'));
     }
+    final categoryId = _categoryId;
+    final typeId = _typeId;
     return Column(
       children: [
         Row(
@@ -95,7 +113,7 @@ class _WeekContentState extends State<WeekContent>
               child: DropdownButton<String>(
                 underline: Container(),
                 value: _categoryId,
-                items: widget.data.categories
+                items: _categories
                     .map(
                       (e) => DropdownMenuItem(value: e.id, child: Text(e.time)),
                     )
@@ -112,10 +130,10 @@ class _WeekContentState extends State<WeekContent>
         ),
         TabBar(
           controller: _tabController,
-          tabs: widget.data.types.reversed.map((e) => Text(e.title)).toList(),
+          tabs: _types.reversed.map((e) => Text(e.title)).toList(),
           onTap: (index) {
             setState(() {
-              _typeId = widget.data.types.reversed.toList()[index].id;
+              _typeId = _types.reversed.toList()[index].id;
             });
           },
         ),
@@ -125,8 +143,8 @@ class _WeekContentState extends State<WeekContent>
             key: Key("WeekFilter_${_categoryId}_${_typeId}"),
             onPage: (int page) async {
               final response = await methods.weekFilter(
-                _categoryId,
-                _typeId,
+                categoryId,
+                typeId,
                 page,
               );
               return InnerComicPage(total: response.total, list: response.list);
@@ -142,7 +160,7 @@ class _WeekContentState extends State<WeekContent>
     return GestureDetector(
       onTap: () {
         bool found = false;
-        for (var category in widget.data.categories) {
+        for (var category in _categories) {
           if (found) {
             setState(() {
               _categoryId = category.id;

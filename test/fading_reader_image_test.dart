@@ -8,6 +8,13 @@ import 'package:jasmine/screens/components/fading_reader_image.dart';
 
 class _ControlledCompleter extends ImageStreamCompleter {
   final listeners = <ImageStreamListener>[];
+  bool disposed = false;
+
+  @override
+  void onDisposed() {
+    disposed = true;
+    super.onDisposed();
+  }
 
   @override
   void addListener(ImageStreamListener listener) {
@@ -86,6 +93,7 @@ void main() {
     ImageProvider? provider, {
     Object identity = 'page',
     bool reduceMotion = false,
+    bool tickerEnabled = true,
     ImageProvider? initial,
     VoidCallback? onReload,
     ValueChanged<Size>? onImageSize,
@@ -97,19 +105,22 @@ void main() {
   }) => MaterialApp(
     home: MediaQuery(
       data: MediaQueryData(disableAnimations: reduceMotion),
-      child: Center(
-        child: Transform.scale(
-          scale: canvasScale,
-          child: FadingReaderImage(
-            image: provider,
-            identity: identity,
-            initialImageProvider: initial,
-            width: width,
-            height: height,
-            onReload: onReload,
-            onImageSize: onImageSize,
-            statusScale: statusScale,
-            alignment: alignment,
+      child: TickerMode(
+        enabled: tickerEnabled,
+        child: Center(
+          child: Transform.scale(
+            scale: canvasScale,
+            child: FadingReaderImage(
+              image: provider,
+              identity: identity,
+              initialImageProvider: initial,
+              width: width,
+              height: height,
+              onReload: onReload,
+              onImageSize: onImageSize,
+              statusScale: statusScale,
+              alignment: alignment,
+            ),
           ),
         ),
       ),
@@ -134,6 +145,73 @@ void main() {
       )
       .opacity
       .value;
+
+  testWidgets('hidden images stop listening and resume without reloading', (
+    tester,
+  ) async {
+    final completer = _ControlledCompleter();
+    final provider = _ControlledProvider(completer);
+    final image = createImage(Colors.red);
+    final nextImage = createImage(Colors.blue);
+    await tester.pumpWidget(screen(provider));
+    completer.emit(image);
+    await tester.pumpAndSettle();
+    expect(completer.listeners, hasLength(1));
+    final displayed = raw(tester).image!;
+
+    await tester.pumpWidget(screen(provider, tickerEnabled: false));
+    expect(completer.listeners, isEmpty);
+    completer.emit(nextImage);
+    await tester.pump();
+    expect(raw(tester).image, same(displayed));
+    expect(tester.binding.transientCallbackCount, 0);
+
+    await tester.pumpWidget(screen(provider));
+    expect(completer.listeners, hasLength(1));
+    expect(provider.loads, 1);
+    expect(raw(tester).image!.isCloneOf(nextImage), isTrue);
+    await tester.pumpWidget(const SizedBox());
+    expect(completer.listeners, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final reducedMotion in [false, true]) {
+    testWidgets(
+      'paused image gets one frame and releases it on replacement ($reducedMotion)',
+      (tester) async {
+        final first = _ControlledCompleter();
+        final firstProvider = _ControlledProvider(first);
+        final second = _ControlledCompleter();
+        final secondProvider = _ControlledProvider(second);
+        Widget paused(ImageProvider provider) => screen(
+          provider,
+          tickerEnabled: reducedMotion,
+          reduceMotion: reducedMotion,
+        );
+        await tester.pumpWidget(paused(firstProvider));
+        first.emit(createImage(Colors.red));
+        await tester.pump();
+        expect(raw(tester).image, isNotNull);
+        expect(first.listeners, isEmpty);
+        PaintingBinding.instance.imageCache.evict(firstProvider);
+        expect(first.disposed, isFalse);
+
+        await tester.pumpWidget(paused(secondProvider));
+        expect(first.disposed, isTrue);
+        second.emit(createImage(Colors.blue));
+        await tester.pump();
+        expect(second.listeners, isEmpty);
+        PaintingBinding.instance.imageCache.evict(secondProvider);
+        expect(second.disposed, isFalse);
+        final displayed = raw(tester).image!;
+        await tester.pumpWidget(const SizedBox());
+        expect(second.disposed, isTrue);
+        expect(displayed.debugDisposed, isTrue);
+        expect(tester.binding.transientCallbackCount, 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'static loading placeholder fades out only after the first frame',

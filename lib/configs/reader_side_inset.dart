@@ -44,16 +44,24 @@ void _notify() {
 }
 
 Future<void> setReaderSideInsetMode(ReaderSideInsetMode value) async {
-  _mode = value;
-  _portrait = _stored(_portrait);
-  _landscape = _stored(_landscape);
   await methods.saveProperty(
     _modeProperty,
     value == ReaderSideInsetMode.size ? "size" : "percent",
   );
-  await methods.saveProperty(_portraitProperty, _portrait.toStringAsFixed(0));
-  await methods.saveProperty(_landscapeProperty, _landscape.toStringAsFixed(0));
-  _notify();
+  _mode = value;
+  _portrait = _stored(_portrait);
+  _landscape = _stored(_landscape);
+  try {
+    await methods.saveProperty(_portraitProperty, _portrait.toStringAsFixed(0));
+    await methods.saveProperty(
+      _landscapeProperty,
+      _landscape.toStringAsFixed(0),
+    );
+  } finally {
+    // The mode was saved already. Reflect that committed change even if a
+    // later normalization write fails; initialization applies the same clamp.
+    _notify();
+  }
 }
 
 Future<void> setReaderSideInsetPortrait(double value) async {
@@ -205,6 +213,27 @@ class _ReaderSideInsetSettingsState extends State<ReaderSideInsetSettings> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _commit(Future<void> Function() save, {String? draft}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await save();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("留白保存失败，请重试")));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _drafts.remove(draft);
+          _busy = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final maxValue = _mode == ReaderSideInsetMode.percent ? 30.0 : 160.0;
@@ -213,7 +242,9 @@ class _ReaderSideInsetSettingsState extends State<ReaderSideInsetSettings> {
         ListTile(
           title: const Text("两侧留白方式"),
           subtitle: Text(readerSideInsetModeName()),
-          onTap: () => chooseReaderSideInsetMode(context),
+          onTap: _busy
+              ? null
+              : () => _commit(() => chooseReaderSideInsetMode(context)),
         ),
         _slider(
           title: "竖屏留白",
@@ -249,23 +280,8 @@ class _ReaderSideInsetSettingsState extends State<ReaderSideInsetSettings> {
         onChanged: _busy
             ? null
             : (next) => setState(() => _drafts[title] = next),
-        onChangeEnd: (next) async {
-          setState(() => _busy = true);
-          try {
-            await save(next.roundToDouble());
-          } catch (_) {
-            if (mounted)
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text("留白保存失败，请重试")));
-          } finally {
-            if (mounted)
-              setState(() {
-                _drafts.remove(title);
-                _busy = false;
-              });
-          }
-        },
+        onChangeEnd: (next) =>
+            _commit(() => save(next.roundToDouble()), draft: title),
       ),
     );
   }

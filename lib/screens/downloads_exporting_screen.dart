@@ -466,7 +466,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         body: _body(),
       ),
       onWillPop: () async {
-        if (exporting) {
+        if (exporting || _preparing) {
           defaultToast(context, "导出中, 请稍后");
           return false;
         }

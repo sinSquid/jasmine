@@ -16,6 +16,18 @@ bool _resync = false;
 String? _lastPayload;
 bool _visible = false;
 int _hideRetries = 0;
+bool _askedPermission = false;
+Future<void>? _permissionRequest;
+
+Future<void> _requestPermission() => _permissionRequest ??= Permission
+    .notification
+    .request()
+    .then<void>((_) {
+      _askedPermission = true;
+    })
+    .whenComplete(() {
+      _permissionRequest = null;
+    });
 
 bool get _supportDownloadNotification {
   final os = Platform.operatingSystem;
@@ -34,13 +46,6 @@ Future<void> initDownloadOngoingNotification() async {
   } else {
     _downloadOngoingNotification = raw == "true";
   }
-  if (_downloadOngoingNotification &&
-      Platform.isAndroid &&
-      androidVersion >= 33) {
-    try {
-      await Permission.notification.request();
-    } catch (_) {}
-  }
   if (Platform.operatingSystem == 'ohos') {
     try {
       await methods.cancelDownloadNotification();
@@ -48,12 +53,12 @@ Future<void> initDownloadOngoingNotification() async {
   }
   _timer?.cancel();
 
-  await syncDownloadOngoingNotification();
+  unawaited(syncDownloadOngoingNotification());
 }
 
 Future<void> setDownloadOngoingNotification(bool value) async {
   if (value && Platform.isAndroid && androidVersion >= 33) {
-    await Permission.notification.request();
+    await _requestPermission();
   }
   await methods.saveProperty(_propertyName, "$value");
   _downloadOngoingNotification = value;
@@ -98,6 +103,11 @@ Future<Duration> _syncOnce() async {
     if (progress.count == 0) {
       await _hide();
       return idle;
+    }
+    if (!_downloadOngoingNotification) return idle;
+    if (!_askedPermission && Platform.isAndroid && androidVersion >= 33) {
+      await _requestPermission();
+      if (!_downloadOngoingNotification) return idle;
     }
     final dled = progress.downloaded, total = progress.total;
     const title = "正在下载";

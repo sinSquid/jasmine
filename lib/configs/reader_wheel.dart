@@ -64,11 +64,11 @@ Future<void> chooseReaderWheelMode(BuildContext context) async {
     },
   );
   if (result == null) return;
-  _mode = result;
   await methods.saveProperty(
     _modeProperty,
     result == ReaderWheelMode.distance ? "distance" : "page",
   );
+  _mode = result;
 }
 
 Future<void> setReaderWheelEventsPerPage(int value) async {
@@ -84,8 +84,8 @@ Future<void> setReaderWheelStepPercent(int value) async {
 }
 
 Future<void> setReaderWheelNoAnimation(bool value) async {
-  _wheelNoAnimation = value;
   await methods.saveProperty(_noAnimationProperty, "$value");
+  _wheelNoAnimation = value;
 }
 
 class ReaderWheelSettings extends StatefulWidget {
@@ -125,10 +125,9 @@ class _ReaderWheelSettingsState extends State<ReaderWheelSettings> {
         ListTile(
           title: const Text("滚轮翻页方式"),
           subtitle: Text(readerWheelModeName()),
-          onTap: () async {
-            await chooseReaderWheelMode(context);
-            if (mounted) setState(() {});
-          },
+          onTap: _busy
+              ? null
+              : () => _commit(() => chooseReaderWheelMode(context)),
         ),
         ListTile(
           title: Text("滚轮翻一页所需次数 : $_eventsPerPage"),
@@ -161,10 +160,9 @@ class _ReaderWheelSettingsState extends State<ReaderWheelSettings> {
         SwitchListTile(
           title: const Text("取消滚轮翻页动画"),
           value: _wheelNoAnimation,
-          onChanged: (bool value) async {
-            await setReaderWheelNoAnimation(value);
-            if (mounted) setState(() {});
-          },
+          onChanged: _busy
+              ? null
+              : (value) => _commit(() => setReaderWheelNoAnimation(value)),
         ),
       ],
     );

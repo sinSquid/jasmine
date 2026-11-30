@@ -1,3 +1,4 @@
+import 'package:jasmine/basic/ui_action.dart';
 import 'dart:async';
 import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
@@ -184,10 +185,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   Widget threadCountButton() {
     return MaterialButton(
-      onPressed: () async {
+      onPressed: () => runUiAction(context, () async {
         await chooseDownloadThread(context);
         if (mounted) setState(() {});
-      },
+      }),
       minWidth: 0,
       child: Text("$downloadThreadCount图并发"),
     );

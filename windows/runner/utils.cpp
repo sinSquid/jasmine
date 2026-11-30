@@ -60,5 +60,20 @@ std::string Utf8FromUtf16(const wchar_t* utf16_string) {
   if (converted_length == 0) {
     return std::string();
   }
+  // The Win32 count includes the terminator; std::string must not include it
+  // in its payload (it is also passed to Flutter as command-line arguments).
+  utf8_string.resize(converted_length - 1);
   return utf8_string;
+}
+
+std::string GetApplicationDataPath() {
+  const DWORD required = ::GetCurrentDirectoryW(0, nullptr);
+  if (required == 0) return {};
+  std::wstring directory(required, L'\0');
+  const DWORD copied = ::GetCurrentDirectoryW(required, directory.data());
+  if (copied == 0 || copied >= required) return {};
+  directory.resize(copied);
+  if (directory.back() != L'\\') directory += L'\\';
+  directory += L"data\\application";
+  return Utf8FromUtf16(directory.c_str());
 }

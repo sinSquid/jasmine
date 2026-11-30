@@ -233,6 +233,7 @@ void main() {
     tester,
   ) async {
     final queried = <int>[];
+    var failHistory = true;
     messenger.setMockMethodCallHandler(channel, (call) async {
       final request = jsonDecode(call.arguments as String) as Map;
       switch (request['method']) {
@@ -253,6 +254,7 @@ void main() {
             ),
           );
         case 'find_view_log':
+          if (failHistory) throw PlatformException(code: 'history_failed');
           return reply('null');
         case 'dl_image_by_chapter_id':
           queried.add(int.parse('${request['params']}'));
@@ -275,6 +277,10 @@ void main() {
       dledImageCount: 0,
     );
     await tester.pumpWidget(MaterialApp(home: DownloadAlbumScreen(album)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    failHistory = false;
+    await tester.tap(find.text('出错了, 点击重试'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('从头开始').first);
     await tester.pumpAndSettle();

@@ -63,6 +63,9 @@ static void invoke_task_complete(GObject* source_object, GAsyncResult* result,
     response = FL_METHOD_RESPONSE(fl_method_error_response_new(
         "INVOKE_ERROR", error->message, nullptr));
     g_error_free(error);
+  } else if (rs == nullptr) {
+    response = FL_METHOD_RESPONSE(fl_method_error_response_new(
+        "native_error", "Empty native response", nullptr));
   } else {
     g_autoptr(FlValue) result = fl_value_new_string(rs);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(result));
@@ -81,11 +84,17 @@ static void methods_plugin_handle_method_call(
   const gchar* method = fl_method_call_get_name(method_call);
 
   if (strcmp(method, "invoke") == 0) {
+        FlValue *value = fl_method_call_get_args(method_call);
+        if (value == nullptr || fl_value_get_type(value) != FL_VALUE_TYPE_STRING) {
+          response = FL_METHOD_RESPONSE(fl_method_error_response_new(
+              "invalid_arguments", "Expected a string", nullptr));
+          fl_method_call_respond(method_call, response, nullptr);
+          return;
+        }
         // Prepare task data
         InvokeTaskData* data = g_new0(InvokeTaskData, 1);
       data->method_call = static_cast<FlMethodCall*>(g_object_ref(method_call));
         
-        FlValue *value = fl_method_call_get_args(method_call);
         const char* params = fl_value_get_string(value);
         data->params = g_strdup(params);
         

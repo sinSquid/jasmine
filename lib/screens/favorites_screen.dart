@@ -19,10 +19,12 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   int _folderId = 0;
   bool _isLoading = true;
+  int _accountRevision = 0;
 
   final Map<int, String> _folderMap = {0: "全部"};
 
   _chooseFolder() async {
+    final accountRevision = _accountRevision;
     int? f = await chooseMapDialog(
       context,
       values: _folderMap.map(
@@ -32,7 +34,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       title: "选择文件夹",
     );
     if (f != null) {
-      if (mounted) {
+      if (mounted && accountRevision == _accountRevision) {
         setState(() {
           _folderId = f;
         });
@@ -57,6 +59,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   @override
   void initState() {
+    loginEvent.subscribe(_accountChanged);
     for (var value in favData) {
       try {
         _folderMap[value.fid] = value.name;
@@ -67,6 +70,23 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     }
     _loadSort();
     super.initState();
+  }
+
+  void _accountChanged(_) {
+    if (!mounted) return;
+    setState(() {
+      _accountRevision++;
+      _folderId = 0;
+      _folderMap
+        ..clear()
+        ..[0] = '全部';
+    });
+  }
+
+  @override
+  void dispose() {
+    loginEvent.unsubscribe(_accountChanged);
+    super.dispose();
   }
 
   Future<void> _loadSort() async {
@@ -102,6 +122,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget buildScreen(BuildContext context) {
+    final accountRevision = _accountRevision;
+    final revision = sessionRevision;
+    final folderId = _folderId;
+    final sort = _sort;
     return Scaffold(
       appBar: AppBar(
         title: const Text("收藏夹"),
@@ -130,17 +154,21 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ),
         ],
       ),
-      body: _isLoading
+      body: _isLoading || loginStatus == LoginStatus.logging
           ? const Center(child: CircularProgressIndicator())
+          : loginStatus != LoginStatus.loginSuccess
+          ? const Center(child: Text('请先登录'))
           : ComicPager(
-              key: Key("FAVOUR:$_folderId:$_sort"),
+              key: Key("FAVOUR:$accountRevision:$folderId:$sort"),
               onPage: (int page) async {
-                final revision = sessionRevision;
-                final folderId = _folderId;
-                final sort = _sort;
+                if (revision != sessionRevision ||
+                    accountRevision != _accountRevision) {
+                  throw StateError('登录状态已变化，请刷新');
+                }
                 final response = await methods.favorites(folderId, page, sort);
                 if (mounted &&
                     revision == sessionRevision &&
+                    accountRevision == _accountRevision &&
                     _folderId == folderId &&
                     _sort == sort) {
                   setState(() {
@@ -153,7 +181,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       );
                   });
                 }
-                if (revision != sessionRevision)
+                if (revision != sessionRevision ||
+                    accountRevision != _accountRevision)
                   throw StateError('登录状态已变化，请刷新');
                 return InnerComicPage(
                   total: response.total,

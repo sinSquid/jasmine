@@ -48,7 +48,7 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
   @override
   Widget build(BuildContext context) {
     return rightClickPop(
-      child: buildScreen(context),
+      child: PopScope(canPop: !_importing, child: buildScreen(context)),
       context: context,
       canPop: !_importing,
     );

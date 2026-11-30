@@ -1078,7 +1078,27 @@ class _SettingPanel extends StatefulWidget {
 
 class _SettingPanelState extends State<_SettingPanel> {
   final _drafts = <String, double>{};
-  bool _savingSlider = false;
+  bool _saving = false;
+
+  Future<void> _saveSetting(
+    FutureOr<void> Function() action, {
+    String? draft,
+  }) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) defaultToast(context, "设置保存失败，请重试");
+    } finally {
+      if (mounted) {
+        setState(() {
+          _drafts.remove(draft);
+          _saving = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1319,7 +1339,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           const Icon(Icons.chevron_right, color: Colors.white70),
         ],
       ),
-      onTap: () async => await onTap(),
+      onTap: _saving ? null : () => _saveSetting(onTap),
     );
   }
 
@@ -1334,7 +1354,7 @@ class _SettingPanelState extends State<_SettingPanel> {
       title: Text(title, style: const TextStyle(color: Colors.white)),
       trailing: Switch(
         value: value,
-        onChanged: (v) async => await onChanged(v),
+        onChanged: _saving ? null : (v) => _saveSetting(() => onChanged(v)),
         activeThumbColor: Theme.of(context).colorScheme.secondary,
       ),
     );
@@ -1361,23 +1381,11 @@ class _SettingPanelState extends State<_SettingPanel> {
               max: max,
               divisions: divisions,
               value: (_drafts[title] ?? value).clamp(min, max).toDouble(),
-              onChanged: _savingSlider
+              onChanged: _saving
                   ? null
                   : (v) => setState(() => _drafts[title] = v),
-              onChangeEnd: (v) async {
-                setState(() => _savingSlider = true);
-                try {
-                  await onChanged(v);
-                } catch (_) {
-                  if (mounted) defaultToast(context, "设置保存失败，请重试");
-                } finally {
-                  if (mounted)
-                    setState(() {
-                      _drafts.remove(title);
-                      _savingSlider = false;
-                    });
-                }
-              },
+              onChangeEnd: (v) =>
+                  _saveSetting(() => onChanged(v), draft: title),
             ),
           ),
           SizedBox(

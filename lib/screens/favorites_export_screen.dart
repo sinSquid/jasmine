@@ -1,9 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/entities.dart';
 import 'package:jasmine/basic/methods.dart';
 
 import '../configs/export_path.dart';
+import '../configs/login.dart' show sessionRevision;
 import 'components/content_loading.dart';
 import 'components/right_click_pop.dart';
 
@@ -64,6 +66,11 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
       _exportError = null;
     });
 
+    final revision = sessionRevision;
+    void checkSession() {
+      if (revision != sessionRevision) throw StateError("账号已切换，请重新导出收藏");
+    }
+
     final rows = <Map<String, dynamic>>[];
     var requestCount = 0;
     var page = 1;
@@ -77,6 +84,9 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
         return;
       }
 
+      if (Platform.isMacOS) {
+        if (!await chooseEx(context) || !mounted) return;
+      }
       while (true) {
         if (_cancelled) {
           setState(() {
@@ -100,6 +110,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
               "第 $page${maxPage != null && maxPage > 0 ? '/$maxPage' : ''} 页 · 已收集 ${rows.length} 条";
         });
 
+        checkSession();
         final response = await methods.favoritesForExport(
           _allFolderId,
           page,
@@ -115,6 +126,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
           return;
         }
 
+        checkSession();
         if (page == 1) {
           maxPage = _maxPageForFavorite(response);
           if (maxPage == 0) {
@@ -162,6 +174,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
         setState(() => _exportCancelled = true);
         return;
       }
+      checkSession();
       setState(() => _writing = true);
       final path = await methods.writeFavoritesXlsx(dir, rows);
       if (!mounted) return;

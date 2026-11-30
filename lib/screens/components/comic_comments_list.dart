@@ -37,7 +37,14 @@ class _ComicCommentsListState extends State<ComicCommentsList>
   int _page = 1;
   int _requestRevision = 0;
 
-  Future<CommentPage> _loadPage() async {
+  Future<CommentPage> _loadPage() {
+    final future = _requestPage();
+    // Own failures until the next frame attaches the new FutureBuilder.
+    future.ignore();
+    return future;
+  }
+
+  Future<CommentPage> _requestPage() async {
     final revision = ++_requestRevision;
     final page = _page;
     final response = await methods.forum(
@@ -98,6 +105,12 @@ class _ComicCommentsListState extends State<ComicCommentsList>
                     true,
                     widget.mode,
                     widget.gotoComic,
+                    onReplyPosted: () {
+                      if (!mounted) return;
+                      setState(() {
+                        _future = _loadPage();
+                      });
+                    },
                   ),
                 ),
                 _buildNextPage(),
@@ -195,19 +208,20 @@ Widget _buildComment(
   Comment comment,
   bool jumpList,
   String? mode,
-  bool gotoComic,
-) {
+  bool gotoComic, {
+  VoidCallback? onReplyPosted,
+}) {
   if (matchCommentSealed(comment.content)) {
     return _buildSealedComment(context);
   }
   return InkWell(
-    onTap: () {
+    onTap: () async {
       if (!jumpList) {
         return;
       }
       if (comment.AID != null) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
+        final posted = await Navigator.of(context).push<bool>(
+          MaterialPageRoute<bool>(
             builder: (context) => _CommentChildrenScreen(
               aid: comment.AID!,
               mode: mode,
@@ -215,6 +229,7 @@ Widget _buildComment(
             ),
           ),
         );
+        if (context.mounted && posted == true) onReplyPosted?.call();
       }
     },
     child: _ComicCommentItem(
@@ -585,6 +600,8 @@ class _CommentChildrenScreen extends StatefulWidget {
 }
 
 class _CommentChildrenScreenState extends State<_CommentChildrenScreen> {
+  bool _returnedAfterReply = false;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -605,9 +622,11 @@ class _CommentChildrenScreenState extends State<_CommentChildrenScreen> {
                   (e) => _buildComment(context, e, false, widget.mode, false),
                 ),
                 _buildPostComment(context, widget.comment.CID, widget.aid, () {
-                  // setState(() {
-                  //   _future = _loadPage();
-                  // });
+                  if (_returnedAfterReply ||
+                      ModalRoute.of(context)?.isCurrent != true)
+                    return;
+                  _returnedAfterReply = true;
+                  Navigator.of(context).pop(true);
                 }),
               ],
             ),

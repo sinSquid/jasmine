@@ -113,6 +113,10 @@ class _FadingReaderImageState extends State<FadingReaderImage>
   ImageInfo? _imageInfo;
   ImageStream? _stream;
   ImageStreamListener? _listener;
+  ImageStreamCompleterHandle? _pausedHandle;
+  bool _listening = false;
+  bool _hasPrimaryFrame = false;
+  bool _paused = false;
   ImageStream? _initialStream;
   ImageStreamListener? _initialListener;
   ImageConfiguration? _configuration;
@@ -136,8 +140,10 @@ class _FadingReaderImageState extends State<FadingReaderImage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _paused = !TickerMode.valuesOf(context).enabled || _reduceMotion;
     if (_reduceMotion && _imageInfo != null) _fade.value = 1;
     _resolve();
+    _syncListening();
   }
 
   @override
@@ -178,9 +184,12 @@ class _FadingReaderImageState extends State<FadingReaderImage>
     _failed = false;
     _retrying = false;
     _detachInitial();
-    _detach(_stream, _listener);
+    _stopListening();
+    _pausedHandle?.dispose();
+    _pausedHandle = null;
     _stream = null;
     _listener = null;
+    _hasPrimaryFrame = false;
 
     final provider = widget.image;
     if (provider == null) {
@@ -199,9 +208,11 @@ class _FadingReaderImageState extends State<FadingReaderImage>
           info.dispose();
           return;
         }
+        _hasPrimaryFrame = true;
         _detachInitial();
         _scheduleImageSize(info);
         _showFrame(info, synchronousCall);
+        _syncListening();
       },
       onError: (Object error, StackTrace? stack) {
         if (!mounted || generation != _generation) return;
@@ -210,7 +221,34 @@ class _FadingReaderImageState extends State<FadingReaderImage>
     );
     _stream = stream;
     _listener = listener;
-    stream.addListener(listener);
+    _syncListening();
+  }
+
+  void _syncListening() {
+    final stream = _stream;
+    final listener = _listener;
+    if (stream == null || listener == null) return;
+    // Like Image, obtain one frame even when paused, then stop animated codecs.
+    // A keep-alive handle preserves the stream without keeping it animating.
+    if (_paused && _hasPrimaryFrame) {
+      if (_listening) {
+        _pausedHandle ??= stream.completer?.keepAlive();
+        _stopListening();
+      }
+    } else if (!_listening) {
+      final oldHandle = _pausedHandle;
+      _pausedHandle = null;
+      _listening = true;
+      stream.addListener(listener);
+      // addListener may synchronously pause again, creating a new handle.
+      oldHandle?.dispose();
+    }
+  }
+
+  void _stopListening() {
+    if (!_listening) return;
+    _listening = false;
+    _detach(_stream, _listener);
   }
 
   void _scheduleImageSize(ImageInfo info) {
@@ -351,7 +389,9 @@ class _FadingReaderImageState extends State<FadingReaderImage>
   void dispose() {
     _generation++;
     _detachInitial();
-    _detach(_stream, _listener);
+    _stopListening();
+    _pausedHandle?.dispose();
+    _pausedHandle = null;
     _replaceFrame(null);
     _opacity.dispose();
     _fade.dispose();
