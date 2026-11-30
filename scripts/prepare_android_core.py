@@ -91,6 +91,9 @@ def main():
     parser.add_argument('--archive', type=Path, help='Use a previously downloaded archive')
     args = parser.parse_args()
     manifest = json.loads((ROOT / 'ci/android-core.json').read_text())
+    release = (ROOT / 'ci/version.code.txt').read_text().strip()
+    if manifest['version'] != release or 'local_patch_manifest' in manifest:
+        raise ValueError(f'Expected an unmodified official Android core matching {release}')
     if args.archive:
         install(args.archive, manifest, ROOT)
         return

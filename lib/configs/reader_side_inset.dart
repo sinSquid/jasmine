@@ -8,9 +8,9 @@ const _portraitProperty = "readerSideInsetPortrait";
 const _landscapeProperty = "readerSideInsetLandscape";
 const double _minContent = 48;
 
-late ReaderSideInsetMode _mode;
-late double _portrait;
-late double _landscape;
+var _mode = ReaderSideInsetMode.percent;
+double _portrait = 0;
+double _landscape = 0;
 
 /// Bumped when a side-inset setting is saved, so an open reader can relayout.
 final ValueNotifier<int> readerSideInsetListenable = ValueNotifier<int>(0);

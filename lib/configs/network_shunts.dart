@@ -306,33 +306,7 @@ class _HostDialogState extends State<_HostDialog> {
 }
 
 Future<String?> _inputHost(BuildContext context, String title) async {
-  final controller = TextEditingController();
-  final result = await showDialog<String>(
-    context: context,
-    builder: (context) {
-      return AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: "www.example.com",
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text("取消"),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text("确定"),
-          ),
-        ],
-      );
-    },
-  );
-  controller.dispose();
+  final result = (await displayTextInputDialog(context, title: title, hint: "www.example.com"))?.trim();
   if (result == null || result.isEmpty) {
     return null;
   }

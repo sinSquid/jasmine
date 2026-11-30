@@ -8,10 +8,10 @@ const _eventsProperty = "readerWheelEventsPerPage";
 const _stepProperty = "readerWheelStepPercent";
 const _noAnimationProperty = "readerWheelNoAnimation";
 
-late ReaderWheelMode _mode;
-late int _eventsPerPage;
-late int _stepPercent;
-late bool _wheelNoAnimation;
+var _mode = ReaderWheelMode.page;
+int _eventsPerPage = 1;
+int _stepPercent = 50;
+bool _wheelNoAnimation = false;
 
 ReaderWheelMode get readerWheelMode => _mode;
 

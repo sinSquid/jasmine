@@ -86,7 +86,7 @@ void main() {
     expect(find.text('api.example'), findsOneWidget);
     await tester.tap(find.text('自定义域名'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, '取消').last);
+    await tester.tap(find.widgetWithText(MaterialButton, '取消'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(AlertDialog), findsOneWidget);
