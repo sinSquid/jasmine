@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/debounced_writer.dart';
 
 void main() {
-  testWidgets('coalesces bursts, serializes writes and flushes final value',
-      (tester) async {
+  testWidgets('coalesces bursts, serializes writes and flushes final value', (
+    tester,
+  ) async {
     final values = <int>[];
     final first = Completer<void>();
     var active = 0, peak = 0;

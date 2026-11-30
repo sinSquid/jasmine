@@ -17,8 +17,9 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  testWidgets('large comic lists build visible cells on demand',
-      (tester) async {
+  testWidgets('large comic lists build visible cells on demand', (
+    tester,
+  ) async {
     var viewMode = 'PagerViewMode.cover';
     messenger.setMockMethodCallHandler(channel, (call) async {
       final request = jsonDecode(call.arguments as String) as Map;
@@ -54,9 +55,13 @@ void main() {
     for (final mode in PagerViewMode.values) {
       viewMode = mode.toString();
       await initPagerViewMode();
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(body: ComicList(key: ValueKey(mode), data: comics)),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ComicList(key: ValueKey(mode), data: comics),
+          ),
+        ),
+      );
       await tester.pump();
       if (mode == PagerViewMode.info) {
         final list = tester.widget<ListView>(find.byType(ListView));

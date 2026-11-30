@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
 import 'package:jasmine/basic/methods.dart';
 import '../basic/commons.dart';
@@ -43,9 +45,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
 
   Widget buildScreen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text("下载 - ${widget.album.name}"),
-      ),
+      appBar: AppBar(title: Text("下载 - ${widget.album.name}")),
       body: ListView(
         children: [
           ComicInfoCard(albumToSimple(widget.album, null), link: true),
@@ -56,10 +56,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
                 _innerDownloadFuture = _init();
               });
             },
-            successBuilder: (
-              BuildContext context,
-              AsyncSnapshot snapshot,
-            ) {
+            successBuilder: (BuildContext context, AsyncSnapshot snapshot) {
               List<Series> series = widget.album.series.isEmpty
                   ? [
                       Series(
@@ -93,11 +90,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Colors.grey.shade200,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
       ),
       child: Wrap(
         spacing: 10,
@@ -129,11 +122,13 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
                     List<DownloadCreateChapter> chapters = [];
                     for (var element in series) {
                       if (_selectedEps.contains(element.id)) {
-                        chapters.add(DownloadCreateChapter(
-                          id: element.id,
-                          name: element.name,
-                          sort: element.sort,
-                        ));
+                        chapters.add(
+                          DownloadCreateChapter(
+                            id: element.id,
+                            name: element.name,
+                            sort: element.sort,
+                          ),
+                        );
                       }
                     }
                     if (chapters.isEmpty) {
@@ -153,6 +148,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
                     setState(() => _submitting = true);
                     try {
                       await methods.createDownload(carte);
+                      unawaited(syncDownloadOngoingNotification());
                       if (mounted) Navigator.pop(context);
                     } catch (_) {
                       if (mounted) defaultToast(context, "创建下载失败，请重试");
@@ -179,20 +175,24 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
           _clickOfEp(e.id);
         },
         color: _colorOfEp(e.id),
-        child: Text.rich(TextSpan(children: [
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: _iconOfEp(e.id),
-          ),
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Container(width: 10),
-          ),
+        child: Text.rich(
           TextSpan(
-            text: e.name == "" ? e.sort : "${e.sort} - ${e.name}",
-            style: TextStyle(color: _textColorOfEp(e.id)),
+            children: [
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: _iconOfEp(e.id),
+              ),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Container(width: 10),
+              ),
+              TextSpan(
+                text: e.name == "" ? e.sort : "${e.sort} - ${e.name}",
+                style: TextStyle(color: _textColorOfEp(e.id)),
+              ),
+            ],
           ),
-        ])),
+        ),
       ),
     );
   }

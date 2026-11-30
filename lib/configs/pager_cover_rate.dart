@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 
-enum PagerCoverRate {
-  rate3x4,
-  rateSquare,
-}
+enum PagerCoverRate { rate3x4, rateSquare }
 
 const _propertyName = "pager_cover_rate";
 late PagerCoverRate _pagerCoverRate;

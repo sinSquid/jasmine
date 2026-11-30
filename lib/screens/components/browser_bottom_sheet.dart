@@ -174,11 +174,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
               icon: Column(
                 children: [
                   Container(height: 3),
-                  Icon(
-                    icon,
-                    size: 25,
-                    color: Colors.white,
-                  ),
+                  Icon(icon, size: 25, color: Colors.white),
                   Container(height: 3),
                   Text(
                     title,
@@ -190,7 +186,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
                 ],
               ),
               onPressed: onPressed,
-            )
+            ),
           ],
         ),
       ),

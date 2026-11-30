@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 
-enum ReaderSliderPosition {
-  bottom,
-  right,
-  left,
-}
+enum ReaderSliderPosition { bottom, right, left }
 
 const _positionNames = {
   ReaderSliderPosition.bottom: '下方',

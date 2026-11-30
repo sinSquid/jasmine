@@ -16,8 +16,11 @@ bool currentWebDavSyncSwitch() {
 }
 
 Future<void> _chooseWebDavSyncSwitch(BuildContext context) async {
-  String? result = await chooseListDialog<String>(context,
-      title: "开开启时自动同步历史记录到WebDAV", values: ["是", "否"]);
+  String? result = await chooseListDialog<String>(
+    context,
+    title: "开开启时自动同步历史记录到WebDAV",
+    values: ["是", "否"],
+  );
   if (result != null) {
     var target = result == "是";
     await methods.saveProperty(_propertyName, "$target");

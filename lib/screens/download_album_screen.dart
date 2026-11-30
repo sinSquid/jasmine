@@ -87,17 +87,17 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
                 _future = methods.downloadById(widget.album.id);
               });
             },
-            successBuilder: (BuildContext context,
-                AsyncSnapshot<DownloadCreate?> snapshot) {
-              final data = snapshot.data;
-              if (data == null) return const Center(child: Text("下载记录不存在"));
-              return Column(
-                children: [
-                  _buildContinueButton(data),
-                  _buildSeries(data),
-                ],
-              );
-            },
+            successBuilder:
+                (
+                  BuildContext context,
+                  AsyncSnapshot<DownloadCreate?> snapshot,
+                ) {
+                  final data = snapshot.data;
+                  if (data == null) return const Center(child: Text("下载记录不存在"));
+                  return Column(
+                    children: [_buildContinueButton(data), _buildSeries(data)],
+                  );
+                },
           ),
         ],
       ),
@@ -115,9 +115,11 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
               return InkWell(
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (BuildContext context) {
-                      return ComicSearchScreen(initKeywords: e);
-                    }),
+                    MaterialPageRoute(
+                      builder: (BuildContext context) {
+                        return ComicSearchScreen(initKeywords: e);
+                      },
+                    ),
                   );
                 },
                 child: Container(
@@ -143,13 +145,8 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
                   ),
                   child: CcText(
                     e,
-                    style: TextStyle(
-                      color: Colors.pink.shade500,
-                      height: 1.4,
-                    ),
-                    strutStyle: const StrutStyle(
-                      height: 1.4,
-                    ),
+                    style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                    strutStyle: const StrutStyle(height: 1.4),
                   ),
                 ),
               );
@@ -166,9 +163,11 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
       builder: (BuildContext context, AsyncSnapshot<ViewLog?> snapshot) {
         if (snapshot.hasError) {
           return MyFlatButton(
-              title: "出错了, 点击重试",
-              onPressed: () => setState(
-                  () => _viewFuture = methods.findViewLog(widget.album.id)));
+            title: "出错了, 点击重试",
+            onPressed: () => setState(
+              () => _viewFuture = methods.findViewLog(widget.album.id),
+            ),
+          );
         }
         if (snapshot.connectionState != ConnectionState.done) {
           return const MyFlatButton(title: "加载中", onPressed: null);
@@ -189,11 +188,12 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
           title: "从头开始",
           onPressed: () {
             _push(
-                create,
-                create.chapters.isEmpty
-                    ? create.album.id
-                    : create.chapters.first.id,
-                0);
+              create,
+              create.chapters.isEmpty
+                  ? create.album.id
+                  : create.chapters.first.id,
+              0,
+            );
           },
         );
       },
@@ -231,11 +231,7 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
     return Container(padding: const EdgeInsets.all(10), child: list);
   }
 
-  Future<void> _push(
-    DownloadCreate create,
-    int seriesId,
-    int initRank,
-  ) async {
+  Future<void> _push(DownloadCreate create, int seriesId, int initRank) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -263,7 +259,9 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
   }
 
   Future<ChapterResponse> _loadChapter(
-      DownloadCreate create, int seriesId) async {
+    DownloadCreate create,
+    int seriesId,
+  ) async {
     var i = await methods.dlImageByChapterId(seriesId);
     var name = "";
     for (var element in create.chapters) {

@@ -45,13 +45,14 @@ class _RecommendLinksPanelState extends State<RecommendLinksPanel> {
       return const SizedBox.shrink();
     }
 
-    final captionStyle =
-        Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey);
+    final captionStyle = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: Colors.grey);
     final linkStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-          decoration: TextDecoration.underline,
-          decorationColor: Colors.grey.shade600,
-          color: Colors.grey.shade600,
-        );
+      decoration: TextDecoration.underline,
+      decorationColor: Colors.grey.shade600,
+      color: Colors.grey.shade600,
+    );
 
     return Container(
       child: Column(

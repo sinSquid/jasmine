@@ -162,9 +162,7 @@ String _periodText() {
     return "自动检查更新已开启";
   }
   return "下次检查时间 : " +
-      formatDateTimeToDateTime(
-        DateTime.fromMillisecondsSinceEpoch(_period),
-      );
+      formatDateTimeToDateTime(DateTime.fromMillisecondsSinceEpoch(_period));
 }
 
 Future _choosePeriod(BuildContext context) async {
@@ -270,7 +268,8 @@ void versionPop(BuildContext context) {
 }
 
 Future<void> _announcementPop(BuildContext context) async {
-  if (currentHideAnnouncement() || _announcementDone || _announcementBusy) return;
+  if (currentHideAnnouncement() || _announcementDone || _announcementBusy)
+    return;
   final text = _announcement.trim();
   if (text.isEmpty) return;
   _announcementBusy = true;
@@ -331,81 +330,82 @@ Future<void> _openRelease() async {
 }
 
 class TopConfirm {
-  static topConfirm(BuildContext context, String title, String message,
-      {bool force = false,
-      String primaryText = "朕知道了",
-      Future<void> Function()? onPrimary,
-      Function()? afterIKnown}) {
+  static topConfirm(
+    BuildContext context,
+    String title,
+    String message, {
+    bool force = false,
+    String primaryText = "朕知道了",
+    Future<void> Function()? onPrimary,
+    Function()? afterIKnown,
+  }) {
     late OverlayEntry overlayEntry;
-    overlayEntry = OverlayEntry(builder: (BuildContext context) {
-      return LayoutBuilder(
-        builder: (
-          BuildContext context,
-          BoxConstraints constraints,
-        ) {
-          var mq = MediaQuery.of(context).size.width - 30;
-          return Material(
-            color: Colors.transparent,
-            child: Container(
-              width: constraints.maxWidth,
-              height: constraints.maxHeight,
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(.35),
-              ),
-              child: Column(
-                children: [
-                  Expanded(child: Container()),
-                  Container(
-                    width: mq,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      children: [
-                        Container(height: 30),
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 28,
+    overlayEntry = OverlayEntry(
+      builder: (BuildContext context) {
+        return LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            var mq = MediaQuery.of(context).size.width - 30;
+            return Material(
+              color: Colors.transparent,
+              child: Container(
+                width: constraints.maxWidth,
+                height: constraints.maxHeight,
+                decoration: BoxDecoration(color: Colors.black.withOpacity(.35)),
+                child: Column(
+                  children: [
+                    Expanded(child: Container()),
+                    Container(
+                      width: mq,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Column(
+                        children: [
+                          Container(height: 30),
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 28,
+                            ),
                           ),
-                        ),
-                        Container(height: 15),
-                        Text(
-                          message,
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 16,
+                          Container(height: 15),
+                          Text(
+                            message,
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 16,
+                            ),
                           ),
-                        ),
-                        Container(height: 25),
-                        MaterialButton(
-                          elevation: 0,
-                          color: Colors.black.withOpacity(.1),
-                          onPressed: () {
-                            if (onPrimary != null) {
-                              onPrimary();
-                            }
-                            if (!force) {
-                              overlayEntry.remove();
-                            }
-                            afterIKnown?.call();
-                          },
-                          child: Text(primaryText),
-                        ),
-                        Container(height: 30),
-                      ],
+                          Container(height: 25),
+                          MaterialButton(
+                            elevation: 0,
+                            color: Colors.black.withOpacity(.1),
+                            onPressed: () {
+                              if (onPrimary != null) {
+                                onPrimary();
+                              }
+                              if (!force) {
+                                overlayEntry.remove();
+                              }
+                              afterIKnown?.call();
+                            },
+                            child: Text(primaryText),
+                          ),
+                          Container(height: 30),
+                        ],
+                      ),
                     ),
-                  ),
-                  Expanded(child: Container()),
-                ],
+                    Expanded(child: Container()),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
-      );
-    });
+            );
+          },
+        );
+      },
+    );
     final overlay = Overlay.of(context);
     overlay.insert(overlayEntry);
   }

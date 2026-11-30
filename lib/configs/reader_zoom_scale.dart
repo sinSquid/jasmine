@@ -5,7 +5,7 @@ import 'package:jasmine/basic/methods.dart';
 const _keys = [
   'readerZoomMinScale',
   'readerZoomMaxScale',
-  'readerZoomDoubleTapScale'
+  'readerZoomDoubleTapScale',
 ];
 final _scales = ValueNotifier<List<double>>([1, 2, 2]);
 double get readerZoomMinScale => _scales.value[0];
@@ -26,6 +26,7 @@ Future<void> _setScale(int index, double value) async {
   _scales.value = _normalize(next);
   await _save();
 }
+
 Future<void> setReaderZoomMinScale(double v) => _setScale(0, v);
 Future<void> setReaderZoomMaxScale(double v) => _setScale(1, v);
 Future<void> setReaderZoomDoubleTapScale(double v) => _setScale(2, v);
@@ -33,8 +34,10 @@ Future<void> setReaderZoomDoubleTapScale(double v) => _setScale(2, v);
 Future<void> initReaderZoomScale() async {
   final values = <double>[];
   for (var i = 0; i < _keys.length; i++) {
-    values.add(double.tryParse(await methods.loadProperty(_keys[i])) ??
-        [1.0, 2.0, 2.0][i]);
+    values.add(
+      double.tryParse(await methods.loadProperty(_keys[i])) ??
+          [1.0, 2.0, 2.0][i],
+    );
   }
   _scales.value = _normalize(values);
   _savedScales = List.of(_scales.value);
@@ -61,7 +64,12 @@ Future<void> _save() async {
 }
 
 Widget _setting(
-    int index, String title, double min, double max, int divisions) {
+  int index,
+  String title,
+  double min,
+  double max,
+  int divisions,
+) {
   return ListenableBuilder(
     listenable: Listenable.merge([_scales, _saving]),
     builder: (context, _) {
@@ -86,8 +94,9 @@ Widget _setting(
               await _save();
             } catch (_) {
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('缩放设置保存失败，请重试')));
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('缩放设置保存失败，请重试')));
               }
             }
           },

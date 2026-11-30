@@ -97,11 +97,12 @@ class _SettingsState extends State<SettingsScreen> {
     try {
       descriptor = await ui.ImageDescriptor.encoded(buffer);
       final scale = math.min(
-          1.0,
-          math.min(
-            screenSize.width / descriptor.width,
-            screenSize.height / descriptor.height,
-          ));
+        1.0,
+        math.min(
+          screenSize.width / descriptor.width,
+          screenSize.height / descriptor.height,
+        ),
+      );
       codec = await descriptor.instantiateCodec(
         targetWidth: math.max(1, (descriptor.width * scale).round()),
         targetHeight: math.max(1, (descriptor.height * scale).round()),
@@ -109,8 +110,12 @@ class _SettingsState extends State<SettingsScreen> {
       image = (await codec.getNextFrame()).image;
       final pngData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (pngData == null) throw StateError('图片编码失败');
-      return base64Encode(pngData.buffer
-          .asUint8List(pngData.offsetInBytes, pngData.lengthInBytes));
+      return base64Encode(
+        pngData.buffer.asUint8List(
+          pngData.offsetInBytes,
+          pngData.lengthInBytes,
+        ),
+      );
     } finally {
       image?.dispose();
       codec?.dispose();
@@ -209,9 +214,7 @@ class _SettingsState extends State<SettingsScreen> {
 
   Widget buildScreen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("设置"),
-      ),
+      appBar: AppBar(title: const Text("设置")),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -266,7 +269,10 @@ class _SettingsState extends State<SettingsScreen> {
                 ListTile(
                   onTap: () => runUiAction(context, () async {
                     if (await confirmDialog(
-                        context, "清除账号信息", "您确定要清除账号信息并退出APP吗?")) {
+                      context,
+                      "清除账号信息",
+                      "您确定要清除账号信息并退出APP吗?",
+                    )) {
                       await methods.logout();
                       exit(0);
                     }
@@ -307,8 +313,11 @@ class _SettingsState extends State<SettingsScreen> {
                 const Divider(),
                 ListTile(
                   onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                        builder: (c) => const DownloadsExportScreen2()));
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (c) => const DownloadsExportScreen2(),
+                      ),
+                    );
                   },
                   title: const Text("导出下载到目录(即使没有下载完)"),
                 ),
@@ -357,12 +366,7 @@ class _SettingsState extends State<SettingsScreen> {
                 const Divider(),
               ],
             ),
-            SafeArea(
-              top: false,
-              child: Container(
-                height: 50,
-              ),
-            ),
+            SafeArea(top: false, child: Container(height: 50)),
           ],
         ),
       ),

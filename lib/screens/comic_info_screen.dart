@@ -22,7 +22,7 @@ class ComicInfoScreen extends StatefulWidget {
   final ComicBasic? simple;
 
   const ComicInfoScreen(this.comicId, this.simple, {Key? key})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicInfoScreenState();
@@ -69,70 +69,67 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
             ? CcText(widget.simple?.name ?? "")
             : FutureBuilder(
                 future: _albumFuture,
-                builder: (BuildContext context,
-                    AsyncSnapshot<AlbumResponse> snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done ||
-                      snapshot.hasError) {
-                    return const Text("");
-                  }
-                  return CcText(snapshot.requireData.name);
-                },
+                builder:
+                    (
+                      BuildContext context,
+                      AsyncSnapshot<AlbumResponse> snapshot,
+                    ) {
+                      if (snapshot.connectionState != ConnectionState.done ||
+                          snapshot.hasError) {
+                        return const Text("");
+                      }
+                      return CcText(snapshot.requireData.name);
+                    },
               ), //
         actions: [
           FutureBuilder(
             future: _albumFuture,
-            builder: (
-              BuildContext context,
-              AsyncSnapshot<AlbumResponse> snapshot,
-            ) {
-              if (snapshot.connectionState != ConnectionState.done ||
-                  snapshot.hasError) {
-                return Container();
-              }
-              return IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (BuildContext context) {
-                      return ComicDownloadScreen(
-                        snapshot.requireData,
+            builder:
+                (BuildContext context, AsyncSnapshot<AlbumResponse> snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done ||
+                      snapshot.hasError) {
+                    return Container();
+                  }
+                  return IconButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (BuildContext context) {
+                            return ComicDownloadScreen(snapshot.requireData);
+                          },
+                        ),
                       );
-                    }),
+                    },
+                    icon: const Icon(Icons.download),
                   );
                 },
-                icon: const Icon(Icons.download),
-              );
-            },
           ),
           FutureBuilder(
             future: _albumFuture,
-            builder: (
-              BuildContext context,
-              AsyncSnapshot<AlbumResponse> snapshot,
-            ) {
-              if (snapshot.hasError ||
-                  snapshot.connectionState != ConnectionState.done) {
-                return Container();
-              }
-              if (_favouriteLoading) {
-                return IconButton(
-                  onPressed: () {},
-                  icon: const Icon(
-                    Icons.sync,
-                  ),
-                );
-              }
-              return IconButton(
-                onPressed: () {
-                  _changeFavourite(snapshot.requireData);
+            builder:
+                (BuildContext context, AsyncSnapshot<AlbumResponse> snapshot) {
+                  if (snapshot.hasError ||
+                      snapshot.connectionState != ConnectionState.done) {
+                    return Container();
+                  }
+                  if (_favouriteLoading) {
+                    return IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.sync),
+                    );
+                  }
+                  return IconButton(
+                    onPressed: () {
+                      _changeFavourite(snapshot.requireData);
+                    },
+                    icon: Icon(
+                      snapshot.requireData.isFavorite
+                          ? Icons.bookmark
+                          : Icons.bookmark_border,
+                    ),
+                  );
                 },
-                icon: Icon(
-                  snapshot.requireData.isFavorite
-                      ? Icons.bookmark
-                      : Icons.bookmark_border,
-                ),
-              );
-            },
           ),
         ],
       ),
@@ -147,7 +144,8 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                         return ComicInfoCard(widget.simple!, link: true);
                       }
                       return Container();
-                    })
+                    },
+                  )
                 : Container(),
             ItemBuilder(
               future: _albumFuture,
@@ -159,81 +157,83 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                   );
                 });
               },
-              successBuilder: (
-                BuildContext context,
-                AsyncSnapshot<AlbumResponse> snapshot,
-              ) {
-                AlbumResponse album = snapshot.requireData;
+              successBuilder:
+                  (
+                    BuildContext context,
+                    AsyncSnapshot<AlbumResponse> snapshot,
+                  ) {
+                    AlbumResponse album = snapshot.requireData;
 
-                var _tabs = <Widget>[
-                  Tab(text: '章节 (${album.series.length})'),
-                  Tab(text: '评论 (${album.commentTotal})'),
-                  Tab(text: '推荐 (${album.relatedList.length})'),
-                ];
+                    var _tabs = <Widget>[
+                      Tab(text: '章节 (${album.series.length})'),
+                      Tab(text: '评论 (${album.commentTotal})'),
+                      Tab(text: '推荐 (${album.relatedList.length})'),
+                    ];
 
-                final _views = [
-                  _ComicSerials(
-                    albumToSimple(album, widget.simple),
-                    album,
-                    _viewFuture,
-                  ),
-                  ComicCommentsList(mode: "manhua", aid: widget.comicId),
-                  _ComicRelatedList(album.relatedList),
-                ];
-
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ComicInfoCard(
-                      albumToSimple(album, widget.simple),
-                      link: true,
-                    ),
-                    _buildTags(album.tags),
-                    ...(album.description.isEmpty
-                        ? []
-                        : [
-                            const Divider(),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              child: SelectableText(album.description),
-                            ),
-                          ]),
-                    const Divider(),
-                    DefaultTabController(
-                      length: _tabs.length,
-                      child: Column(
-                        children: [
-                          Container(
-                            height: 40,
-                            color:
-                                theme.colorScheme.secondary.withOpacity(.025),
-                            child: TabBar(
-                              tabs: _tabs,
-                              indicatorColor: theme.colorScheme.secondary,
-                              labelColor: theme.colorScheme.secondary,
-                              unselectedLabelColor:
-                                  theme.textTheme.bodyMedium?.color,
-                              onTap: (val) async {
-                                setState(() {
-                                  _tabIndex = val;
-                                });
-                              },
-                            ),
-                          ),
-                          SafeArea(
-                            top: false,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 46),
-                              child: _views[_tabIndex],
-                            ),
-                          ),
-                        ],
+                    final _views = [
+                      _ComicSerials(
+                        albumToSimple(album, widget.simple),
+                        album,
+                        _viewFuture,
                       ),
-                    ),
-                  ],
-                );
-              },
+                      ComicCommentsList(mode: "manhua", aid: widget.comicId),
+                      _ComicRelatedList(album.relatedList),
+                    ];
+
+                    return Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ComicInfoCard(
+                          albumToSimple(album, widget.simple),
+                          link: true,
+                        ),
+                        _buildTags(album.tags),
+                        ...(album.description.isEmpty
+                            ? []
+                            : [
+                                const Divider(),
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  child: SelectableText(album.description),
+                                ),
+                              ]),
+                        const Divider(),
+                        DefaultTabController(
+                          length: _tabs.length,
+                          child: Column(
+                            children: [
+                              Container(
+                                height: 40,
+                                color: theme.colorScheme.secondary.withOpacity(
+                                  .025,
+                                ),
+                                child: TabBar(
+                                  tabs: _tabs,
+                                  indicatorColor: theme.colorScheme.secondary,
+                                  labelColor: theme.colorScheme.secondary,
+                                  unselectedLabelColor:
+                                      theme.textTheme.bodyMedium?.color,
+                                  onTap: (val) async {
+                                    setState(() {
+                                      _tabIndex = val;
+                                    });
+                                  },
+                                ),
+                              ),
+                              SafeArea(
+                                top: false,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 46),
+                                  child: _views[_tabIndex],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
             ),
           ],
         ),
@@ -252,9 +252,11 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
               return InkWell(
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(builder: (BuildContext context) {
-                      return ComicSearchScreen(initKeywords: e);
-                    }),
+                    MaterialPageRoute(
+                      builder: (BuildContext context) {
+                        return ComicSearchScreen(initKeywords: e);
+                      },
+                    ),
                   );
                 },
                 child: Container(
@@ -280,13 +282,8 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                   ),
                   child: CcText(
                     e,
-                    style: TextStyle(
-                      color: Colors.pink.shade500,
-                      height: 1.4,
-                    ),
-                    strutStyle: const StrutStyle(
-                      height: 1.4,
-                    ),
+                    style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                    strutStyle: const StrutStyle(height: 1.4),
                   ),
                 ),
               );
@@ -389,23 +386,20 @@ class _ComicSerialsState extends State<_ComicSerials> {
           return MaterialButton(
             elevation:
                 Theme.of(context).colorScheme.brightness == Brightness.light
-                    ? 1
-                    : 0,
+                ? 1
+                : 0,
             focusElevation: 0,
             onPressed: () {
               _push(widget.comicSimple, widget.album.series, e.id, 0);
             },
             color: Theme.of(context).colorScheme.brightness == Brightness.light
                 ? Colors.white
-                : Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.color
-                    ?.withOpacity(.17),
+                : Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.color?.withOpacity(.17),
             child: CcBuilder(
               (context) => Text(
-                e.sort +
-                    (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),
+                e.sort + (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),
               ),
             ),
           );
@@ -422,23 +416,20 @@ class _ComicSerialsState extends State<_ComicSerials> {
           return MaterialButton(
             elevation:
                 Theme.of(context).colorScheme.brightness == Brightness.light
-                    ? 1
-                    : 0,
+                ? 1
+                : 0,
             focusElevation: 0,
             onPressed: () {
               _push(widget.comicSimple, widget.album.series, e.id, 0);
             },
             color: Theme.of(context).colorScheme.brightness == Brightness.light
                 ? Colors.white
-                : Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.color
-                    ?.withOpacity(.17),
+                : Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.color?.withOpacity(.17),
             child: CcBuilder(
               (context) => Text(
-                e.sort +
-                    (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),
+                e.sort + (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),
               ),
             ),
           );
@@ -468,12 +459,7 @@ class _ComicSerialsState extends State<_ComicSerials> {
   }
 
   void _onChoose(int epOrder, int pictureRank) {
-    _push(
-      widget.comicSimple,
-      widget.album.series,
-      epOrder,
-      pictureRank,
-    );
+    _push(widget.comicSimple, widget.album.series, epOrder, pictureRank);
   }
 }
 

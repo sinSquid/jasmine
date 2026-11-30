@@ -5,12 +5,7 @@ import 'package:jasmine/basic/log.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/configs/login.dart';
 
-enum DailySignStatus {
-  unchecked,
-  checking,
-  signed,
-  error,
-}
+enum DailySignStatus { unchecked, checking, signed, error }
 
 DailySignStatus dailySignStatus = DailySignStatus.unchecked;
 
@@ -40,8 +35,10 @@ String dailySignStatusLabel() {
   }
 }
 
-Future<void> checkDailySignStatus(BuildContext context,
-    {bool toast = false}) async {
+Future<void> checkDailySignStatus(
+  BuildContext context, {
+  bool toast = false,
+}) async {
   if (loginStatus != LoginStatus.loginSuccess) {
     _setDailySignStatus(DailySignStatus.unchecked);
     return;

@@ -20,7 +20,7 @@ class BrowserScreenWrapper extends StatefulWidget {
   final FloatingSearchBarController searchBarController;
 
   const BrowserScreenWrapper({Key? key, required this.searchBarController})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _BrowserScreenWrapperState();
@@ -55,9 +55,7 @@ class _BrowserScreenWrapperState extends State<BrowserScreenWrapper> {
           onRefresh: () async {},
         );
       case LoginStatus.logging:
-        return const ContentLoading(
-          label: "登录中",
-        );
+        return const ContentLoading(label: "登录中");
       case LoginStatus.notSet:
         return ContentError(
           error: "请先登录",
@@ -72,7 +70,7 @@ class BrowserScreen extends StatefulWidget {
   final FloatingSearchBarController searchBarController;
 
   const BrowserScreen({Key? key, required this.searchBarController})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _BrowserScreenState();
@@ -136,15 +134,20 @@ class _BrowserScreenState extends State<BrowserScreen>
         actions: [
           IconButton(
             onPressed: () async {
-              Navigator.push(context,
-                  MaterialPageRoute(builder: (context) => const WeekScreen()));
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const WeekScreen()),
+              );
             },
             icon: const Icon(Icons.calendar_month),
           ),
           IconButton(
             onPressed: () async {
-              await showComicSearch(context, widget.searchBarController,
-                  keywords: "");
+              await showComicSearch(
+                context,
+                widget.searchBarController,
+                keywords: "",
+              );
             },
             icon: const Icon(Icons.search),
           ),
@@ -154,34 +157,32 @@ class _BrowserScreenState extends State<BrowserScreen>
       body: FutureBuilder<CategoriesResponse>(
         key: _key,
         future: _future,
-        builder: (
-          BuildContext context,
-          AsyncSnapshot<CategoriesResponse> snapshot,
-        ) {
-          final loading = snapshot.connectionState != ConnectionState.done;
-          Widget content;
-          if (loading) {
-            content = const SizedBox.expand();
-          } else if (snapshot.hasError) {
-            content = ContentError(
-              error: snapshot.error,
-              stackTrace: snapshot.stackTrace,
-              onRefresh: () async {
-                setState(() {
-                  _future = _loadCategories();
-                  _key = UniqueKey();
-                });
-              },
-            );
-          } else {
-            content = _buildCategories(snapshot.requireData.categories);
-          }
-          return ComicLoadingTransition(
-            loading: loading,
-            placeholder: const _BrowserPlaceholder(),
-            child: content,
-          );
-        },
+        builder:
+            (BuildContext context, AsyncSnapshot<CategoriesResponse> snapshot) {
+              final loading = snapshot.connectionState != ConnectionState.done;
+              Widget content;
+              if (loading) {
+                content = const SizedBox.expand();
+              } else if (snapshot.hasError) {
+                content = ContentError(
+                  error: snapshot.error,
+                  stackTrace: snapshot.stackTrace,
+                  onRefresh: () async {
+                    setState(() {
+                      _future = _loadCategories();
+                      _key = UniqueKey();
+                    });
+                  },
+                );
+              } else {
+                content = _buildCategories(snapshot.requireData.categories);
+              }
+              return ComicLoadingTransition(
+                loading: loading,
+                placeholder: const _BrowserPlaceholder(),
+                child: content,
+              );
+            },
       ),
     );
   }
@@ -195,48 +196,50 @@ class _BrowserScreenState extends State<BrowserScreen>
     // while the user switches category or sort order.
     final slug = _slug;
     final sortBy = _sortBy;
-    return Column(children: [
-      SizedBox(
-        height: 56,
-        child: Container(
-          padding: const EdgeInsets.only(top: 8),
-          color: Theme.of(context).appBarTheme.backgroundColor,
-          child: Row(
-            children: [
-              Expanded(
-                child: _MTabBar(
-                  categories,
-                  categories.indexWhere((category) => category.slug == _slug),
-                  (index) {
-                    setState(() {
-                      _slug = categories[index].slug;
-                    });
-                  },
+    return Column(
+      children: [
+        SizedBox(
+          height: 56,
+          child: Container(
+            padding: const EdgeInsets.only(top: 8),
+            color: Theme.of(context).appBarTheme.backgroundColor,
+            child: Row(
+              children: [
+                Expanded(
+                  child: _MTabBar(
+                    categories,
+                    categories.indexWhere((category) => category.slug == _slug),
+                    (index) {
+                      setState(() {
+                        _slug = categories[index].slug;
+                      });
+                    },
+                  ),
                 ),
-              ),
-              buildOrderSwitch(context, _sortBy, (value) {
-                setState(() {
-                  _sortBy = value;
-                });
-              }),
-            ],
+                buildOrderSwitch(context, _sortBy, (value) {
+                  setState(() {
+                    _sortBy = value;
+                  });
+                }),
+              ],
+            ),
           ),
         ),
-      ),
-      Expanded(
-        child: ComicPager(
-          key: Key("$_slug:$_sortBy"),
-          smoothLoading: true,
-          onPage: (int page) async {
-            final response = await methods.comics(slug, sortBy, page);
-            return InnerComicPage(
-              total: response.total,
-              list: response.content,
-            );
-          },
+        Expanded(
+          child: ComicPager(
+            key: Key("$_slug:$_sortBy"),
+            smoothLoading: true,
+            onPage: (int page) async {
+              final response = await methods.comics(slug, sortBy, page);
+              return InnerComicPage(
+                total: response.total,
+                list: response.content,
+              );
+            },
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -266,46 +269,58 @@ class _BrowserPlaceholderState extends State<_BrowserPlaceholder> {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: .08);
+    final color = Theme.of(
+      context,
+    ).colorScheme.onSurface.withValues(alpha: .08);
     Widget bar() => Container(
-        height: 24,
-        decoration: BoxDecoration(
-            color: color, borderRadius: BorderRadius.circular(5)));
+      height: 24,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(5),
+      ),
+    );
     return Semantics(
       label: '正在加载分类',
       child: ExcludeSemantics(
         child: IgnorePointer(
-          child: Column(children: [
-            SizedBox(
-              height: 56,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(children: [
-                  for (var i = 0; i < 3; i++) ...[
-                    Expanded(child: bar()),
-                    const SizedBox(width: 8),
-                  ],
-                  SizedBox(width: 36, child: bar()),
-                ]),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 56,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < 3; i++) ...[
+                        Expanded(child: bar()),
+                        const SizedBox(width: 8),
+                      ],
+                      SizedBox(width: 36, child: bar()),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            SizedBox(
-              height: currentPagerControllerMode == PagerControllerMode.stream
-                  ? 30
-                  : 50,
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                child: Row(children: [
-                  Expanded(child: bar()),
-                  const Spacer(),
-                  Expanded(child: bar()),
-                ]),
+              SizedBox(
+                height: currentPagerControllerMode == PagerControllerMode.stream
+                    ? 30
+                    : 50,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(child: bar()),
+                      const Spacer(),
+                      Expanded(child: bar()),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            const Expanded(child: ComicListPlaceholder()),
-          ]),
+              const Expanded(child: ComicListPlaceholder()),
+            ],
+          ),
         ),
       ),
     );
@@ -325,18 +340,20 @@ class _MTabBar extends StatefulWidget {
 
 class _MTabBarState extends State<_MTabBar> with TickerProviderStateMixin {
   late TabController _tabController = TabController(
-      length: widget.categories.length,
-      initialIndex: widget.selectedIndex,
-      vsync: this);
+    length: widget.categories.length,
+    initialIndex: widget.selectedIndex,
+    vsync: this,
+  );
   @override
   void didUpdateWidget(covariant _MTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.categories.length != widget.categories.length) {
       _tabController.dispose();
       _tabController = TabController(
-          length: widget.categories.length,
-          initialIndex: widget.selectedIndex,
-          vsync: this);
+        length: widget.categories.length,
+        initialIndex: widget.selectedIndex,
+        vsync: this,
+      );
     } else if (_tabController.index != widget.selectedIndex) {
       _tabController.index = widget.selectedIndex;
     }
@@ -353,23 +370,20 @@ class _MTabBarState extends State<_MTabBar> with TickerProviderStateMixin {
     return SizedBox(
       height: 50,
       child: TabBar(
-          onTap: widget.onTab,
-          controller: _tabController,
-          isScrollable: true,
-          indicatorSize: TabBarIndicatorSize.tab,
-          padding: const EdgeInsets.only(left: 10, right: 10),
-          indicator: BoxDecoration(
-            color: Colors.grey.shade500.withOpacity(.3),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(5),
-              topRight: Radius.circular(5),
-            ),
+        onTap: widget.onTab,
+        controller: _tabController,
+        isScrollable: true,
+        indicatorSize: TabBarIndicatorSize.tab,
+        padding: const EdgeInsets.only(left: 10, right: 10),
+        indicator: BoxDecoration(
+          color: Colors.grey.shade500.withOpacity(.3),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(5),
+            topRight: Radius.circular(5),
           ),
-          tabs: widget.categories
-              .map((e) => Tab(
-                    text: e.name,
-                  ))
-              .toList()),
+        ),
+        tabs: widget.categories.map((e) => Tab(text: e.name)).toList(),
+      ),
     );
   }
 }

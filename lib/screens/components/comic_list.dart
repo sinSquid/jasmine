@@ -52,59 +52,59 @@ class _ComicListState extends State<ComicList> {
   }
 
   Widget _placeholderCover({bool title = false}) => Card(
-        shape: coverShape,
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(builder: (context, constraints) {
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              const ReaderImagePlaceholder(),
-              if (title)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    height: math.min(40, constraints.maxHeight),
-                    color: Colors.black.withAlpha(180),
-                    padding: const EdgeInsets.all(3),
-                    child: const _ComicPlaceholderText(light: true),
-                  ),
+    shape: coverShape,
+    clipBehavior: Clip.antiAlias,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            const ReaderImagePlaceholder(),
+            if (title)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  height: math.min(40, constraints.maxHeight),
+                  color: Colors.black.withAlpha(180),
+                  padding: const EdgeInsets.all(3),
+                  child: const _ComicPlaceholderText(light: true),
                 ),
-            ],
-          );
-        }),
-      );
+              ),
+          ],
+        );
+      },
+    ),
+  );
 
   Widget _placeholderInfo() => Container(
-        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-        decoration: BoxDecoration(
-          border:
-              Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+    padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+    ),
+    child: Row(
+      children: [
+        SizedBox(width: 83, height: 108, child: _placeholderCover()),
+        const SizedBox(width: 10),
+        const Expanded(
+          child: SizedBox(height: 64, child: _ComicPlaceholderText(lines: 3)),
         ),
-        child: Row(
-          children: [
-            SizedBox(width: 83, height: 108, child: _placeholderCover()),
-            const SizedBox(width: 10),
-            const Expanded(
-              child:
-                  SizedBox(height: 64, child: _ComicPlaceholderText(lines: 3)),
-            ),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 
   Widget _placeholderTitleAndCover(double width, double height) => Column(
-        children: [
-          SizedBox(width: width, height: height, child: _placeholderCover()),
-          SizedBox(
-            width: width,
-            height: 50,
-            child: const Padding(
-              padding: EdgeInsets.only(left: 5, right: 5, bottom: 10),
-              child: _ComicPlaceholderText(),
-            ),
-          ),
-        ],
-      );
+    children: [
+      SizedBox(width: width, height: height, child: _placeholderCover()),
+      SizedBox(
+        width: width,
+        height: 50,
+        child: const Padding(
+          padding: EdgeInsets.only(left: 5, right: 5, bottom: 10),
+          child: _ComicPlaceholderText(),
+        ),
+      ),
+    ],
+  );
 
   bool _isSealed(ComicBasic comic) {
     return comic is ComicSimple && comic.sealed;
@@ -155,9 +155,7 @@ class _ComicListState extends State<ComicList> {
         padding: const EdgeInsets.only(top: 5, bottom: 5, left: 10, right: 10),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(
-              color: Theme.of(context).dividerColor,
-            ),
+            bottom: BorderSide(color: Theme.of(context).dividerColor),
           ),
         ),
         child: Row(
@@ -262,24 +260,28 @@ class _ComicListState extends State<ComicList> {
         break;
     }
     if (widget.inScroll) {
-      return LayoutBuilder(builder: (context, constraints) {
-        final availableWidth = constraints.hasBoundedWidth
-            ? constraints.maxWidth
-            : MediaQuery.of(context).size.width;
-        final columnWidth = availableWidth / _columns;
-        return Wrap(
-          alignment: WrapAlignment.spaceAround,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          runAlignment: WrapAlignment.spaceBetween,
-          children: List.generate(itemCount, itemAt)
-              .map((e) => SizedBox(
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final availableWidth = constraints.hasBoundedWidth
+              ? constraints.maxWidth
+              : MediaQuery.of(context).size.width;
+          final columnWidth = availableWidth / _columns;
+          return Wrap(
+            alignment: WrapAlignment.spaceAround,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runAlignment: WrapAlignment.spaceBetween,
+            children: List.generate(itemCount, itemAt)
+                .map(
+                  (e) => SizedBox(
                     width: columnWidth,
                     height: columnWidth / childAspectRatio,
                     child: e,
-                  ))
-              .toList(),
-        );
-      });
+                  ),
+                )
+                .toList(),
+          );
+        },
+      );
     }
     final view = GridView.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -376,9 +378,7 @@ class _ComicListState extends State<ComicList> {
                           color: Colors.white,
                           height: 1.3,
                         ),
-                        strutStyle: const StrutStyle(
-                          height: 1.3,
-                        ),
+                        strutStyle: const StrutStyle(height: 1.3),
                       ),
                     ),
                   ),
@@ -401,24 +401,28 @@ class _ComicListState extends State<ComicList> {
         break;
     }
     if (widget.inScroll) {
-      return LayoutBuilder(builder: (context, constraints) {
-        final availableWidth = constraints.hasBoundedWidth
-            ? constraints.maxWidth
-            : MediaQuery.of(context).size.width;
-        final columnWidth = availableWidth / _columns;
-        return Wrap(
-          alignment: WrapAlignment.spaceAround,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          runAlignment: WrapAlignment.spaceBetween,
-          children: List.generate(itemCount, itemAt)
-              .map((e) => SizedBox(
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final availableWidth = constraints.hasBoundedWidth
+              ? constraints.maxWidth
+              : MediaQuery.of(context).size.width;
+          final columnWidth = availableWidth / _columns;
+          return Wrap(
+            alignment: WrapAlignment.spaceAround,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runAlignment: WrapAlignment.spaceBetween,
+            children: List.generate(itemCount, itemAt)
+                .map(
+                  (e) => SizedBox(
                     width: columnWidth,
                     height: columnWidth / childAspectRatio,
                     child: e,
-                  ))
-              .toList(),
-        );
-      });
+                  ),
+                )
+                .toList(),
+          );
+        },
+      );
     }
     final view = GridView.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -440,108 +444,116 @@ class _ComicListState extends State<ComicList> {
   }
 
   Widget _buildTitleAndCoverMode() {
-    return LayoutBuilder(builder: (context, constraints) {
-      final availableWidth = constraints.hasBoundedWidth
-          ? constraints.maxWidth
-          : MediaQuery.of(context).size.width;
-      final width = math.max(
-          1.0, (availableWidth - (widget.inScroll ? 0 : 20)) / _columns);
-      late final double height;
-      switch (currentPagerCoverRate) {
-        case PagerCoverRate.rate3x4:
-          height = width * 4 / 3;
-          break;
-        case PagerCoverRate.rateSquare:
-          height = width;
-          break;
-      }
-      Widget itemAt(int i) {
-        if (i >= widget.data.length) {
-          return _afterData(i, () => _placeholderTitleAndCover(width, height));
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.of(context).size.width;
+        final width = math.max(
+          1.0,
+          (availableWidth - (widget.inScroll ? 0 : 20)) / _columns,
+        );
+        late final double height;
+        switch (currentPagerCoverRate) {
+          case PagerCoverRate.rate3x4:
+            height = width * 4 / 3;
+            break;
+          case PagerCoverRate.rateSquare:
+            height = width;
+            break;
         }
-        final sealed = _isSealed(widget.data[i]);
-        return GestureDetector(
-          onTap: sealed
-              ? null
-              : () {
-                  _pushToComicInfo(widget.data[i]);
-                },
-          onLongPress: sealed ? null : _longPressCallback(i),
-          child: Column(
-            children: [
-              SizedBox(
-                width: width,
-                height: height,
-                child: Card(
-                  shape: coverShape,
-                  clipBehavior: Clip.antiAlias,
-                  child: LayoutBuilder(
-                    builder:
-                        (BuildContext context, BoxConstraints constraints) {
-                      return _buildCoverByRate(
-                        comic: widget.data[i],
-                        constraints: constraints,
-                        index: i,
-                      );
-                    },
+        Widget itemAt(int i) {
+          if (i >= widget.data.length) {
+            return _afterData(
+              i,
+              () => _placeholderTitleAndCover(width, height),
+            );
+          }
+          final sealed = _isSealed(widget.data[i]);
+          return GestureDetector(
+            onTap: sealed
+                ? null
+                : () {
+                    _pushToComicInfo(widget.data[i]);
+                  },
+            onLongPress: sealed ? null : _longPressCallback(i),
+            child: Column(
+              children: [
+                SizedBox(
+                  width: width,
+                  height: height,
+                  child: Card(
+                    shape: coverShape,
+                    clipBehavior: Clip.antiAlias,
+                    child: LayoutBuilder(
+                      builder:
+                          (BuildContext context, BoxConstraints constraints) {
+                            return _buildCoverByRate(
+                              comic: widget.data[i],
+                              constraints: constraints,
+                              index: i,
+                            );
+                          },
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                width: width,
-                height: 50,
-                padding: const EdgeInsets.only(left: 5, right: 5, bottom: 10),
-                child: CcText(
-                  "${widget.data[i].name}\n",
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    height: 1.3,
-                  ),
-                  strutStyle: const StrutStyle(
-                    height: 1.3,
+                Container(
+                  width: width,
+                  height: 50,
+                  padding: const EdgeInsets.only(left: 5, right: 5, bottom: 10),
+                  child: CcText(
+                    "${widget.data[i].name}\n",
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(height: 1.3),
+                    strutStyle: const StrutStyle(height: 1.3),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-      }
+              ],
+            ),
+          );
+        }
 
-      final itemCount = _itemCount;
-      if (widget.inScroll) {
-        return Wrap(
-          alignment: WrapAlignment.spaceAround,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          runAlignment: WrapAlignment.spaceBetween,
-          children: List.generate(itemCount, itemAt),
+        final itemCount = _itemCount;
+        if (widget.inScroll) {
+          return Wrap(
+            alignment: WrapAlignment.spaceAround,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runAlignment: WrapAlignment.spaceBetween,
+            children: List.generate(itemCount, itemAt),
+          );
+        }
+        final view = GridView.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: _columns,
+            childAspectRatio: width / (height + 50),
+          ),
+          controller: widget.controller,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(10.0),
+          itemCount: itemCount,
+          itemBuilder: (context, index) => itemAt(index),
         );
-      }
-      final view = GridView.builder(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: _columns,
-          childAspectRatio: width / (height + 50),
-        ),
-        controller: widget.controller,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(10.0),
-        itemCount: itemCount,
-        itemBuilder: (context, index) => itemAt(index),
-      );
-      return NotificationListener<ScrollNotification>(
-        child: view,
-        onNotification: (scrollNotification) {
-          if (scrollNotification.depth == 0) widget.onScroll?.call();
-          return false;
-        },
-      );
-    });
+        return NotificationListener<ScrollNotification>(
+          child: view,
+          onNotification: (scrollNotification) {
+            if (scrollNotification.depth == 0) widget.onScroll?.call();
+            return false;
+          },
+        );
+      },
+    );
   }
 
   void _pushToComicInfo(ComicBasic data) {
-    Navigator.push(context, MaterialPageRoute(builder: (BuildContext context) {
-      return ComicInfoScreen(data.id, data);
-    }));
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (BuildContext context) {
+          return ComicInfoScreen(data.id, data);
+        },
+      ),
+    );
   }
 
   GestureLongPressCallback? _longPressCallback(int index) {
@@ -553,10 +565,7 @@ class _ComicListState extends State<ComicList> {
           context: context,
           position: const RelativeRect.fromLTRB(0, 0, 0, 0),
           items: widget.longPressMenuItems!
-              .map((e) => PopupMenuItem(
-                    child: Text(e.title),
-                    value: e,
-                  ))
+              .map((e) => PopupMenuItem(child: Text(e.title), value: e))
               .toList(),
         ).then((value) {
           if (mounted && value != null) {
@@ -573,9 +582,11 @@ class _ComicListState extends State<ComicList> {
         widget.longPressMenuItems!.isNotEmpty) {
       final comic = widget.data[index];
       return widget.longPressMenuItems!
-          .map((e) => LongPressMenuItem(e.title, () {
-                if (mounted) e.onChoose(comic);
-              }))
+          .map(
+            (e) => LongPressMenuItem(e.title, () {
+              if (mounted) e.onChoose(comic);
+            }),
+          )
           .toList();
     }
     return null;
@@ -590,14 +601,14 @@ class _ComicPlaceholderText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: _ComicPlaceholderTextPainter(
-          light
-              ? Colors.white.withValues(alpha: 0.32)
-              : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
-          lines,
-        ),
-        child: const SizedBox.expand(),
-      );
+    painter: _ComicPlaceholderTextPainter(
+      light
+          ? Colors.white.withValues(alpha: 0.32)
+          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
+      lines,
+    ),
+    child: const SizedBox.expand(),
+  );
 }
 
 class _ComicPlaceholderTextPainter extends CustomPainter {
@@ -613,8 +624,12 @@ class _ComicPlaceholderTextPainter extends CustomPainter {
     for (var i = 0; i < lines; i++) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(0, spacing * (i + 1) - height / 2,
-              size.width * (i == 0 ? 0.86 : 0.62), height),
+          Rect.fromLTWH(
+            0,
+            spacing * (i + 1) - height / 2,
+            size.width * (i == 0 ? 0.86 : 0.62),
+            height,
+          ),
           const Radius.circular(3),
         ),
         paint,

@@ -9,10 +9,7 @@ final currentPagerControllerModeEvent = Event();
 
 PagerControllerMode get currentPagerControllerMode => _value;
 
-enum PagerControllerMode {
-  stream,
-  pager,
-}
+enum PagerControllerMode { stream, pager }
 
 Map<PagerControllerMode, String> _nameMap = {
   PagerControllerMode.stream: "流式",
@@ -22,9 +19,11 @@ Map<PagerControllerMode, String> _nameMap = {
 String get currentPagerControllerModeName => _nameMap[_value]!;
 
 Future choosePagerControllerMode(BuildContext context) async {
-  final target = await chooseMapDialog(context,
-      title: "请选择分页模式",
-      values: _nameMap.map((key, value) => MapEntry(value, key)));
+  final target = await chooseMapDialog(
+    context,
+    title: "请选择分页模式",
+    values: _nameMap.map((key, value) => MapEntry(value, key)),
+  );
   if (target != null && target != _value) {
     await methods.saveProperty(_propertyKey, "$target");
     _value = target;

@@ -285,17 +285,15 @@ class _HostDialogState extends State<_HostDialog> {
                       custom: options.isCustom(host),
                       ping: widget.ping(host),
                       onTap: () => Navigator.of(context).pop(host),
-                      onDelete:
-                          options.isCustom(host) ? () => _remove(host) : null,
+                      onDelete: options.isCustom(host)
+                          ? () => _remove(host)
+                          : null,
                     ),
                 ],
               ),
       ),
       actions: [
-        TextButton(
-          onPressed: _add,
-          child: const Text("自定义域名"),
-        ),
+        TextButton(onPressed: _add, child: const Text("自定义域名")),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text("取消"),
@@ -306,7 +304,11 @@ class _HostDialogState extends State<_HostDialog> {
 }
 
 Future<String?> _inputHost(BuildContext context, String title) async {
-  final result = (await displayTextInputDialog(context, title: title, hint: "www.example.com"))?.trim();
+  final result = (await displayTextInputDialog(
+    context,
+    title: title,
+    hint: "www.example.com",
+  ))?.trim();
   if (result == null || result.isEmpty) {
     return null;
   }

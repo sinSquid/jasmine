@@ -30,12 +30,15 @@ class NetworkSettingScreen extends StatelessWidget {
               await initAuthentication();
               if (!context.mounted) return;
               if (currentAuthentication() &&
-                  !await verifyAuthentication(context)) return;
+                  !await verifyAuthentication(context))
+                return;
               if (!context.mounted) return;
               Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (BuildContext context) {
-                  return const DownloadsScreen();
-                }),
+                MaterialPageRoute(
+                  builder: (BuildContext context) {
+                    return const DownloadsScreen();
+                  },
+                ),
               );
             }, failureMessage: '无法验证身份，请重试'),
             icon: const Icon(Icons.download),
@@ -43,9 +46,11 @@ class NetworkSettingScreen extends StatelessWidget {
           IconButton(
             onPressed: () {
               Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (BuildContext context) {
-                  return const InitScreen();
-                }),
+                MaterialPageRoute(
+                  builder: (BuildContext context) {
+                    return const InitScreen();
+                  },
+                ),
               );
             },
             icon: const Icon(Icons.save),

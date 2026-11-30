@@ -17,8 +17,11 @@ void main() {
   testWidgets('page provider decodes a native file path', (tester) async {
     final directory = (await tester.runAsync(() async {
       final directory = await Directory.systemTemp.createTemp('jasmine-codec-');
-      await File('${directory.path}/page.png').writeAsBytes(base64Decode(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'));
+      await File('${directory.path}/page.png').writeAsBytes(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+        ),
+      );
       return directory;
     }))!;
     addTearDown(() => directory.delete(recursive: true));
@@ -30,9 +33,11 @@ void main() {
       return jsonEncode({'error_message': '', 'response_data': path});
     });
 
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: Image(image: PageImageProvider(7, 'page.png'))),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: Image(image: PageImageProvider(7, 'page.png'))),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

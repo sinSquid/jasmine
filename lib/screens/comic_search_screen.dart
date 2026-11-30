@@ -12,7 +12,7 @@ class ComicSearchScreen extends StatefulWidget {
   final String initKeywords;
 
   const ComicSearchScreen({required this.initKeywords, Key? key})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicSearchScreenState();
@@ -42,8 +42,11 @@ class _ComicSearchScreenState extends State<ComicSearchScreen> {
           actions: [
             IconButton(
               onPressed: () async {
-                await showComicSearch(context, _controller,
-                    keywords: _keywords);
+                await showComicSearch(
+                  context,
+                  _controller,
+                  keywords: _keywords,
+                );
               },
               icon: const Icon(Icons.search),
             ),

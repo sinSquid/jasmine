@@ -76,7 +76,9 @@ class _FirstLoginScreenState extends State<FirstLoginScreen> {
           defaultToast(context, loginMessage);
         } else {
           Navigator.pushReplacement(
-              context, MaterialPageRoute(builder: (_) => const AppScreen()));
+            context,
+            MaterialPageRoute(builder: (_) => const AppScreen()),
+          );
         }
       } finally {
         if (mounted) setState(() => _logging = false);
@@ -99,8 +101,13 @@ class _FirstLoginScreenState extends State<FirstLoginScreen> {
                       _onClickVersion++;
                     });
                     if (_onClickVersion >= 7) {
-                      openUrl(String.fromCharCodes(base64Decode(
-                          "aHR0cHM6Ly9qbWNvbWljMS5yb2Nrcy9zaWdudXA=")));
+                      openUrl(
+                        String.fromCharCodes(
+                          base64Decode(
+                            "aHR0cHM6Ly9qbWNvbWljMS5yb2Nrcy9zaWdudXA=",
+                          ),
+                        ),
+                      );
                     }
                   },
                   icon: Text(currentVersion()),
@@ -126,9 +133,7 @@ class _FirstLoginScreenState extends State<FirstLoginScreen> {
         updateShuntsSetting(),
         Container(
           padding: const EdgeInsets.all(15),
-          child: const LoginAgreementHint(
-            padding: EdgeInsets.zero,
-          ),
+          child: const LoginAgreementHint(padding: EdgeInsets.zero),
         ),
         const RecommendLinksPanel(),
       ],

@@ -18,9 +18,9 @@ import 'network_setting_screen.dart';
 Future<void> activateApp(BuildContext context) async {
   if (!context.mounted) return;
   if (currentAuthentication()) {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const AuthScreen()),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const AuthScreen()));
     return;
   }
   if (loginStatus == LoginStatus.notSet) {
@@ -29,9 +29,10 @@ Future<void> activateApp(BuildContext context) async {
   }
   Navigator.of(context).pushReplacement(
     MaterialPageRoute(
-        builder: (_) => loginStatus == LoginStatus.notSet
-            ? firstLoginScreen
-            : const AppScreen()),
+      builder: (_) => loginStatus == LoginStatus.notSet
+          ? firstLoginScreen
+          : const AppScreen(),
+    ),
   );
 }
 
@@ -63,9 +64,7 @@ class _InitScreenState extends State<InitScreen> {
                 height: MediaQuery.of(context).size.height,
               ),
             )
-          : const Center(
-              child: Text("initializing..."),
-            ),
+          : const Center(child: Text("initializing...")),
     );
   }
 
@@ -94,9 +93,9 @@ class _InitScreenState extends State<InitScreen> {
       } else {
         nextScreen = const AppScreen();
       }
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => nextScreen),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => nextScreen));
     } catch (e, st) {
       debugPrient("$e\n$st");
       if (!mounted) return;
@@ -104,9 +103,11 @@ class _InitScreenState extends State<InitScreen> {
       Future.delayed(Duration.zero, () {
         if (!mounted) return;
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (BuildContext context) {
-            return const NetworkSettingScreen();
-          }),
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const NetworkSettingScreen();
+            },
+          ),
         );
       });
     }
@@ -143,9 +144,10 @@ class _AuthScreenState extends State<AuthScreen> {
       }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-            builder: (_) => loginStatus == LoginStatus.notSet
-                ? firstLoginScreen
-                : const AppScreen()),
+          builder: (_) => loginStatus == LoginStatus.notSet
+              ? firstLoginScreen
+              : const AppScreen(),
+        ),
       );
     } catch (_) {
       if (mounted) defaultToast(context, "身份验证失败，请重试");
@@ -157,17 +159,13 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("身份验证"),
-      ),
+      appBar: AppBar(title: const Text("身份验证")),
       body: Center(
         child: Container(
           padding: const EdgeInsets.all(20),
           child: MaterialButton(
             onPressed: _verifying ? null : test,
-            child: const Text(
-              '您在之前使用APP时开启了身份验证, 请点这段文字进行身份核查, 核查通过后将会进入APP',
-            ),
+            child: const Text('您在之前使用APP时开启了身份验证, 请点这段文字进行身份核查, 核查通过后将会进入APP'),
           ),
         ),
       ),

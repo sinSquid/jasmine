@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 
-enum TwoPageDirection {
-  leftToRight,
-  rightToLeft,
-}
+enum TwoPageDirection { leftToRight, rightToLeft }
 
 const _propertyName = "twoPageDirection";
 TwoPageDirection _twoPageDirection = TwoPageDirection.leftToRight;

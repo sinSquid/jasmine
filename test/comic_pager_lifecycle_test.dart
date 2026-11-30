@@ -42,8 +42,8 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   Widget pager(Future<InnerComicPage> Function(int) onPage) => MaterialApp(
-        home: Scaffold(body: ComicPager(onPage: onPage)),
-      );
+    home: Scaffold(body: ComicPager(onPage: onPage)),
+  );
 
   InnerComicPage response(int page) {
     final category = ComicSimpleCategory(id: '1', title: 'Test');
@@ -76,14 +76,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('$mode handles an empty page with a nonzero total',
-        (tester) async {
+    testWidgets('$mode handles an empty page with a nonzero total', (
+      tester,
+    ) async {
       await configure(mode);
       var calls = 0;
-      await tester.pumpWidget(pager((_) async {
-        calls++;
-        return InnerComicPage(total: 200, list: []);
-      }));
+      await tester.pumpWidget(
+        pager((_) async {
+          calls++;
+          return InnerComicPage(total: 200, list: []);
+        }),
+      );
       await tester.pumpAndSettle();
       expect(calls, 1);
       expect(find.textContaining(' / 1 页'), findsOneWidget);
@@ -91,16 +94,19 @@ void main() {
     });
   }
 
-  testWidgets('stream jump ignores a late response from an earlier jump',
-      (tester) async {
+  testWidgets('stream jump ignores a late response from an earlier jump', (
+    tester,
+  ) async {
     await configure(PagerControllerMode.stream);
     final earlier = Completer<InnerComicPage>();
     final latest = Completer<InnerComicPage>();
-    await tester.pumpWidget(pager((page) {
-      if (page == 10) return earlier.future;
-      if (page == 15) return latest.future;
-      return Future.value(response(page));
-    }));
+    await tester.pumpWidget(
+      pager((page) {
+        if (page == 10) return earlier.future;
+        if (page == 15) return latest.future;
+        return Future.value(response(page));
+      }),
+    );
     await tester.pumpAndSettle();
 
     Future<void> jump(int page) async {
@@ -124,44 +130,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets(
-      'stream windows release previous records without limiting later pages',
-      (tester) async {
-    await configure(PagerControllerMode.stream);
-    final calls = <int>[];
-    await tester.pumpWidget(pager((page) async {
-      calls.add(page);
-      final base = response(page).list.first;
-      return InnerComicPage(
-          total: 3000,
-          list: List.generate(
+    'stream windows release previous records without limiting later pages',
+    (tester) async {
+      await configure(PagerControllerMode.stream);
+      final calls = <int>[];
+      await tester.pumpWidget(
+        pager((page) async {
+          calls.add(page);
+          final base = response(page).list.first;
+          return InnerComicPage(
+            total: 3000,
+            list: List.generate(
               1000,
               (i) => ComicSimple(
-                    id: page * 1000 + i,
-                    author: '',
-                    description: '',
-                    name: 'Window $page item $i',
-                    image: '',
-                    category: base.category!,
-                    categorySub: base.categorySub!,
-                    sealed: true,
-                  )));
-    }));
-    await tester.pumpAndSettle();
-    var list = tester.widget<ComicList>(find.byType(ComicList));
-    expect(list.data.length, 1000);
-    list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
-    await tester.pumpAndSettle();
-    expect(calls, [1]);
-    await tester.tap(find.text('继续浏览下一段'));
-    await tester.pumpAndSettle();
-    list = tester.widget<ComicList>(find.byType(ComicList));
-    expect(list.data.length, 1000);
-    expect(list.data.first.name, 'Window 2 item 0');
-    await tester.tap(find.text('返回上一段'));
-    await tester.pumpAndSettle();
-    expect(tester.widget<ComicList>(find.byType(ComicList)).data.first.name,
-        'Window 1 item 0');
-    expect(calls, [1, 2, 1]);
-    expect(tester.takeException(), isNull);
-  });
+                id: page * 1000 + i,
+                author: '',
+                description: '',
+                name: 'Window $page item $i',
+                image: '',
+                category: base.category!,
+                categorySub: base.categorySub!,
+                sealed: true,
+              ),
+            ),
+          );
+        }),
+      );
+      await tester.pumpAndSettle();
+      var list = tester.widget<ComicList>(find.byType(ComicList));
+      expect(list.data.length, 1000);
+      list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(calls, [1]);
+      await tester.tap(find.text('继续浏览下一段'));
+      await tester.pumpAndSettle();
+      list = tester.widget<ComicList>(find.byType(ComicList));
+      expect(list.data.length, 1000);
+      expect(list.data.first.name, 'Window 2 item 0');
+      await tester.tap(find.text('返回上一段'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ComicList>(find.byType(ComicList)).data.first.name,
+        'Window 1 item 0',
+      );
+      expect(calls, [1, 2, 1]);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

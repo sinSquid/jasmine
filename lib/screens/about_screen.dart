@@ -21,9 +21,7 @@ class _AboutState extends State<AboutScreen> {
 
   Widget buildScreen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("关于"),
-      ),
+      appBar: AppBar(title: const Text("关于")),
       body: ListView(
         children: [
           const Divider(),
@@ -61,13 +59,7 @@ class _AboutState extends State<AboutScreen> {
                 constraints: const BoxConstraints.expand(),
                 child: Container(
                   padding: const EdgeInsets.all(10),
-                  child: Opacity(
-                    opacity: 0.9,
-                    child: Icon(
-                      Icons.abc,
-                      size: l,
-                    ),
-                  ),
+                  child: Opacity(opacity: 0.9, child: Icon(Icons.abc, size: l)),
                 ),
               ),
             ),
@@ -88,12 +80,14 @@ class _AboutState extends State<AboutScreen> {
   Widget _buildNewestVersion() {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-      child: Text.rich(TextSpan(
-        children: [
-          const TextSpan(text: "最新版本 : "),
-          _buildNewestVersionSpan(),
-        ],
-      )),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            const TextSpan(text: "最新版本 : "),
+            _buildNewestVersionSpan(),
+          ],
+        ),
+      ),
     );
   }
 
@@ -101,11 +95,7 @@ class _AboutState extends State<AboutScreen> {
     return WidgetSpan(
       child: Container(
         padding: const EdgeInsets.only(right: 20),
-        child: VersionBadged(
-          child: Text(
-            "${latestVersion ?? "没有检测到新版本"}    ",
-          ),
-        ),
+        child: VersionBadged(child: Text("${latestVersion ?? "没有检测到新版本"}    ")),
       ),
     );
   }
@@ -114,10 +104,7 @@ class _AboutState extends State<AboutScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
       child: GestureDetector(
-        child: const Text(
-          "去下载地址",
-          style: TextStyle(color: Colors.blue),
-        ),
+        child: const Text("去下载地址", style: TextStyle(color: Colors.blue)),
         onTap: () async {
           await openUrl(latestDownloadUrl());
         },

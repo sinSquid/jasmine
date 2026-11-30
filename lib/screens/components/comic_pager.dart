@@ -18,13 +18,13 @@ class ComicPager extends StatefulWidget {
   final List<Widget>? appendList;
   final bool smoothLoading;
 
-  const ComicPager(
-      {required this.onPage,
-      this.longPressMenuItems,
-      this.appendList,
-      this.smoothLoading = false,
-      Key? key})
-      : super(key: key);
+  const ComicPager({
+    required this.onPage,
+    this.longPressMenuItems,
+    this.appendList,
+    this.smoothLoading = false,
+    Key? key,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicPagerState();
@@ -52,16 +52,18 @@ class _ComicPagerState extends State<ComicPager> {
     switch (currentPagerControllerMode) {
       case PagerControllerMode.stream:
         return _StreamPager(
-            onPage: widget.onPage,
-            smoothLoading: widget.smoothLoading,
-            longPressMenuItems: widget.longPressMenuItems,
-            appendList: widget.appendList);
+          onPage: widget.onPage,
+          smoothLoading: widget.smoothLoading,
+          longPressMenuItems: widget.longPressMenuItems,
+          appendList: widget.appendList,
+        );
       case PagerControllerMode.pager:
         return _PagerPager(
-            onPage: widget.onPage,
-            smoothLoading: widget.smoothLoading,
-            longPressMenuItems: widget.longPressMenuItems,
-            appendList: widget.appendList);
+          onPage: widget.onPage,
+          smoothLoading: widget.smoothLoading,
+          longPressMenuItems: widget.longPressMenuItems,
+          appendList: widget.appendList,
+        );
     }
   }
 }
@@ -72,13 +74,13 @@ class _StreamPager extends StatefulWidget {
   final List<Widget>? appendList;
   final bool smoothLoading;
 
-  const _StreamPager(
-      {Key? key,
-      required this.onPage,
-      required this.smoothLoading,
-      this.longPressMenuItems,
-      this.appendList})
-      : super(key: key);
+  const _StreamPager({
+    Key? key,
+    required this.onPage,
+    required this.smoothLoading,
+    this.longPressMenuItems,
+    this.appendList,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _StreamPagerState();
@@ -165,9 +167,7 @@ class _StreamPagerState extends State<_StreamPager> {
           content: Card(
             child: TextField(
               controller: _textEditController,
-              decoration: const InputDecoration(
-                labelText: "请输入页数：",
-              ),
+              decoration: const InputDecoration(labelText: "请输入页数："),
               keyboardType: TextInputType.number,
               inputFormatters: <TextInputFormatter>[
                 FilteringTextInputFormatter.allow(RegExp(r'\d+')),
@@ -234,8 +234,9 @@ class _StreamPagerState extends State<_StreamPager> {
   Widget? _buildLoadingCard() {
     if (!_joining && _windowFull && _nextPage <= _maxPage) {
       return TextButton(
-          onPressed: () => _changeWindow(_nextPage),
-          child: const Text('继续浏览下一段'));
+        onPressed: () => _changeWindow(_nextPage),
+        child: const Text('继续浏览下一段'),
+      );
     }
     if (_joining) {
       if (widget.smoothLoading) {
@@ -246,9 +247,7 @@ class _StreamPagerState extends State<_StreamPager> {
           children: [
             Container(
               padding: const EdgeInsets.only(top: 10, bottom: 10),
-              child: const CupertinoActivityIndicator(
-                radius: 14,
-              ),
+              child: const CupertinoActivityIndicator(radius: 14),
             ),
             const Text('加载中'),
           ],
@@ -257,8 +256,11 @@ class _StreamPagerState extends State<_StreamPager> {
     }
     if (!_joinSuccess) {
       if (widget.smoothLoading) {
-        return _smoothStatusCard(Icons.sync_problem_rounded, '重试',
-            onTap: () => _join());
+        return _smoothStatusCard(
+          Icons.sync_problem_rounded,
+          '重试',
+          onTap: () => _join(),
+        );
       }
       return Card(
         child: InkWell(
@@ -340,12 +342,11 @@ class _StreamPagerState extends State<_StreamPager> {
         _buildPagerBar(),
         if (_previousWindows.isNotEmpty)
           TextButton(
-              onPressed: () =>
-                  _changeWindow(_previousWindows.last, previous: true),
-              child: const Text('返回上一段')),
-        Expanded(
-          child: content,
-        ),
+            onPressed: () =>
+                _changeWindow(_previousWindows.last, previous: true),
+            child: const Text('返回上一段'),
+          ),
+        Expanded(child: content),
       ],
     );
   }
@@ -376,14 +377,16 @@ class _StreamPagerState extends State<_StreamPager> {
                 if (widget.smoothLoading) ...[
                   Flexible(
                     child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text("已加载 ${_nextPage - 1} / $_maxPage 页")),
+                      fit: BoxFit.scaleDown,
+                      child: Text("已加载 ${_nextPage - 1} / $_maxPage 页"),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Flexible(
                     child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text("已加载 ${_data.length} / $_total 项")),
+                      fit: BoxFit.scaleDown,
+                      child: Text("已加载 ${_data.length} / $_total 项"),
+                    ),
                   ),
                 ] else ...[
                   Text("已加载 ${_nextPage - 1} / $_maxPage 页"),
@@ -404,21 +407,22 @@ class _PagerPager extends StatefulWidget {
   final List<Widget>? appendList;
   final bool smoothLoading;
 
-  const _PagerPager(
-      {Key? key,
-      required this.onPage,
-      required this.smoothLoading,
-      this.longPressMenuItems,
-      this.appendList})
-      : super(key: key);
+  const _PagerPager({
+    Key? key,
+    required this.onPage,
+    required this.smoothLoading,
+    this.longPressMenuItems,
+    this.appendList,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _PagerPagerState();
 }
 
 class _PagerPagerState extends State<_PagerPager> {
-  final TextEditingController _textEditController =
-      TextEditingController(text: '');
+  final TextEditingController _textEditController = TextEditingController(
+    text: '',
+  );
   late int _currentPage = 1;
   late int _maxPage = 1;
   late final List<ComicSimple> _data = [];
@@ -493,19 +497,19 @@ class _PagerPagerState extends State<_PagerPager> {
               child: waiting
                   ? const SizedBox.expand()
                   : snapshot.hasError
-                      ? ContentError(
-                          error: snapshot.error,
-                          stackTrace: snapshot.stackTrace,
-                          onRefresh: () async => _replacePage(_currentPage),
-                        )
-                      : _data.isEmpty
-                          ? const Center(child: Text('暂无漫画'))
-                          : ComicList(
-                              key: _pageKey,
-                              appendList: widget.appendList,
-                              data: _data,
-                              longPressMenuItems: widget.longPressMenuItems,
-                            ),
+                  ? ContentError(
+                      error: snapshot.error,
+                      stackTrace: snapshot.stackTrace,
+                      onRefresh: () async => _replacePage(_currentPage),
+                    )
+                  : _data.isEmpty
+                  ? const Center(child: Text('暂无漫画'))
+                  : ComicList(
+                      key: _pageKey,
+                      appendList: widget.appendList,
+                      data: _data,
+                      longPressMenuItems: widget.longPressMenuItems,
+                    ),
             );
           },
         ),
@@ -565,7 +569,8 @@ class _PagerPagerState extends State<_PagerPager> {
                                   keyboardType: TextInputType.number,
                                   inputFormatters: <TextInputFormatter>[
                                     FilteringTextInputFormatter.allow(
-                                        RegExp(r'\d+')),
+                                      RegExp(r'\d+'),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -596,11 +601,7 @@ class _PagerPagerState extends State<_PagerPager> {
                           },
                         );
                       },
-                child: Row(
-                  children: [
-                    Text("第 $_currentPage / $_maxPage 页"),
-                  ],
-                ),
+                child: Row(children: [Text("第 $_currentPage / $_maxPage 页")]),
               ),
               Row(
                 children: [
@@ -625,7 +626,7 @@ class _PagerPagerState extends State<_PagerPager> {
                             }
                           },
                     child: const Text('下一页'),
-                  )
+                  ),
                 ],
               ),
             ],
@@ -638,10 +639,13 @@ class _PagerPagerState extends State<_PagerPager> {
 
 bool _redirectAid(int? redirectAid, BuildContext context) {
   if (redirectAid != null) {
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (BuildContext context) {
-      return ComicInfoScreen(redirectAid, null);
-    }));
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (BuildContext context) {
+          return ComicInfoScreen(redirectAid, null);
+        },
+      ),
+    );
     return true;
   }
   return false;

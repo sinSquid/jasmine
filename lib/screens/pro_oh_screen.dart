@@ -20,14 +20,17 @@ class _ProScreenState extends State<ProOhScreen> {
 
   @override
   void initState() {
-    methods.loadLastLoginUsername().then((value) {
-      if (!mounted) return;
-      setState(() {
-        _username = value;
-      });
-    }, onError: (Object error) {
-      if (mounted) defaultToast(context, '账号读取失败');
-    });
+    methods.loadLastLoginUsername().then(
+      (value) {
+        if (!mounted) return;
+        setState(() {
+          _username = value;
+        });
+      },
+      onError: (Object error) {
+        if (mounted) defaultToast(context, '账号读取失败');
+      },
+    );
     super.initState();
   }
 
@@ -40,9 +43,7 @@ class _ProScreenState extends State<ProOhScreen> {
     var size = MediaQuery.of(context).size;
     var min = size.width < size.height ? size.width : size.height;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("发电中心"),
-      ),
+      appBar: AppBar(title: const Text("发电中心")),
       body: ListView(
         children: [
           SizedBox(

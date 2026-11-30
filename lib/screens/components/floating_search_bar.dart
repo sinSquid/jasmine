@@ -76,11 +76,7 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
           widget.child,
           ..._animationController.isDismissed
               ? []
-              : [
-                  _buildBackdrop(),
-                  _buildSearchBar(),
-                  _buildOnPop(),
-                ],
+              : [_buildBackdrop(), _buildSearchBar(), _buildOnPop()],
         ],
       ),
     );

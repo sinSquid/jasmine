@@ -29,8 +29,12 @@ void defaultToast(BuildContext context, String title) {
   );
 }
 
-Future<T?> chooseListDialog<T>(BuildContext context,
-    {required List<T> values, required String title, String? tips}) async {
+Future<T?> chooseListDialog<T>(
+  BuildContext context, {
+  required List<T> values,
+  required String title,
+  String? tips,
+}) async {
   if (!context.mounted) return null;
   return showDialog<T>(
     context: context,
@@ -38,12 +42,14 @@ Future<T?> chooseListDialog<T>(BuildContext context,
       return SimpleDialog(
         title: Text(title),
         children: [
-          ...values.map((e) => SimpleDialogOption(
-                onPressed: () {
-                  Navigator.of(context).pop(e);
-                },
-                child: Text('$e'),
-              )),
+          ...values.map(
+            (e) => SimpleDialogOption(
+              onPressed: () {
+                Navigator.of(context).pop(e);
+              },
+              child: Text('$e'),
+            ),
+          ),
           ...tips != null
               ? [
                   Container(
@@ -70,12 +76,14 @@ Future<T?> chooseMapDialog<T>(
       return SimpleDialog(
         title: Text(title),
         children: values.entries
-            .map((e) => SimpleDialogOption(
-                  child: Text(e.key),
-                  onPressed: () {
-                    Navigator.of(context).pop(e.value);
-                  },
-                ))
+            .map(
+              (e) => SimpleDialogOption(
+                child: Text(e.key),
+                onPressed: () {
+                  Navigator.of(context).pop(e.value);
+                },
+              ),
+            )
             .toList(),
       );
     },
@@ -155,24 +163,28 @@ String add0(int num, int len) {
 /// 打开web页面
 Future<dynamic> openUrl(String url) async {
   if (await canLaunch(url)) {
-    await launch(
-      url,
-      forceSafariVC: false,
-    );
+    await launch(url, forceSafariVC: false);
   }
 }
 
-Future<String?> displayTextInputDialog(BuildContext context,
-    {String? title,
-    String src = "",
-    String? hint,
-    String? desc,
-    bool isPasswd = false}) {
+Future<String?> displayTextInputDialog(
+  BuildContext context, {
+  String? title,
+  String src = "",
+  String? hint,
+  String? desc,
+  bool isPasswd = false,
+}) {
   if (!context.mounted) return Future.value();
   return showDialog<String>(
     context: context,
     builder: (_) => _TextInputDialog(
-        title: title, src: src, hint: hint, desc: desc, isPasswd: isPasswd),
+      title: title,
+      src: src,
+      hint: hint,
+      desc: desc,
+      isPasswd: isPasswd,
+    ),
   );
 }
 
@@ -180,12 +192,13 @@ class _TextInputDialog extends StatefulWidget {
   final String? title, hint, desc;
   final String src;
   final bool isPasswd;
-  const _TextInputDialog(
-      {this.title,
-      required this.src,
-      this.hint,
-      this.desc,
-      required this.isPasswd});
+  const _TextInputDialog({
+    this.title,
+    required this.src,
+    this.hint,
+    this.desc,
+    required this.isPasswd,
+  });
 
   @override
   State<_TextInputDialog> createState() => _TextInputDialogState();
@@ -202,30 +215,36 @@ class _TextInputDialogState extends State<_TextInputDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: widget.title == null ? null : Text(widget.title!),
-        content: SingleChildScrollView(
-            child: ListBody(children: [
+    title: widget.title == null ? null : Text(widget.title!),
+    content: SingleChildScrollView(
+      child: ListBody(
+        children: [
           TextField(
-              controller: _controller,
-              decoration: InputDecoration(hintText: widget.hint),
-              obscureText: widget.isPasswd,
-              autocorrect: !widget.isPasswd,
-              enableSuggestions: !widget.isPasswd),
+            controller: _controller,
+            decoration: InputDecoration(hintText: widget.hint),
+            obscureText: widget.isPasswd,
+            autocorrect: !widget.isPasswd,
+            enableSuggestions: !widget.isPasswd,
+          ),
           if (widget.desc != null)
             Padding(
-                padding: const EdgeInsets.only(top: 20, bottom: 10),
-                child:
-                    Text(widget.desc!, style: const TextStyle(fontSize: 12))),
-        ])),
-        actions: [
-          MaterialButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('取消')),
-          MaterialButton(
-              onPressed: () => Navigator.of(context).pop(_controller.text),
-              child: const Text('确认')),
+              padding: const EdgeInsets.only(top: 20, bottom: 10),
+              child: Text(widget.desc!, style: const TextStyle(fontSize: 12)),
+            ),
         ],
-      );
+      ),
+    ),
+    actions: [
+      MaterialButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('取消'),
+      ),
+      MaterialButton(
+        onPressed: () => Navigator.of(context).pop(_controller.text),
+        child: const Text('确认'),
+      ),
+    ],
+  );
 }
 
 /// 复制内容到剪切板
@@ -240,34 +259,34 @@ Future<void> copyToClipBoard(BuildContext context, String string) async {
 
 /// 显示一个确认框, 用户关闭弹窗以及选择否都会返回false, 仅当用户选择确定时返回true
 Future<bool> confirmDialog(
-    BuildContext context, String title, String content) async {
+  BuildContext context,
+  String title,
+  String content,
+) async {
   if (!context.mounted) return false;
   return await showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-                title: Text(title),
-                content: new SingleChildScrollView(
-                  child: new ListBody(
-                    children: <Widget>[
-                      new Text(content),
-                    ],
-                  ),
-                ),
-                actions: <Widget>[
-                  new MaterialButton(
-                    child: new Text('取消'),
-                    onPressed: () {
-                      Navigator.of(context).pop(false);
-                    },
-                  ),
-                  new MaterialButton(
-                    child: new Text('确定'),
-                    onPressed: () {
-                      Navigator.of(context).pop(true);
-                    },
-                  ),
-                ],
-              )) ??
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: new SingleChildScrollView(
+            child: new ListBody(children: <Widget>[new Text(content)]),
+          ),
+          actions: <Widget>[
+            new MaterialButton(
+              child: new Text('取消'),
+              onPressed: () {
+                Navigator.of(context).pop(false);
+              },
+            ),
+            new MaterialButton(
+              child: new Text('确定'),
+              onPressed: () {
+                Navigator.of(context).pop(true);
+              },
+            ),
+          ],
+        ),
+      ) ??
       false;
 }
 
@@ -280,7 +299,5 @@ void confirmCopy(BuildContext context, String content) async {
 
 /// 选择一个文件夹用于保存文件
 Future<String?> chooseFolder(BuildContext context) async {
-  return FilePicker.platform.getDirectoryPath(
-    dialogTitle: "选择一个文件夹, 将文件保存到这里",
-  );
+  return FilePicker.platform.getDirectoryPath(dialogTitle: "选择一个文件夹, 将文件保存到这里");
 }

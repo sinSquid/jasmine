@@ -2,8 +2,11 @@ import 'dart:async';
 
 /// One write in flight and one latest pending value, regardless of event rate.
 class DebouncedWriter<T> {
-  DebouncedWriter(this.write,
-      {this.delay = const Duration(milliseconds: 350), required this.onError});
+  DebouncedWriter(
+    this.write, {
+    this.delay = const Duration(milliseconds: 350),
+    required this.onError,
+  });
   final Future<void> Function(T) write;
   final void Function(Object, StackTrace) onError;
   final Duration delay;

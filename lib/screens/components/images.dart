@@ -26,12 +26,18 @@ class BoundedFileImage extends ImageProvider<BoundedFileImage> {
       SynchronousFuture(this);
   @override
   ImageStreamCompleter loadImage(
-          BoundedFileImage key, ImageDecoderCallback decode) =>
-      MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1);
-  Future<ui.Codec> _load(ImageDecoderCallback decode) async =>
-      decode(await ui.ImmutableBuffer.fromFilePath(path),
-          getTargetSize: (w, h) => fittedPageImageSize(w, h,
-              targetWidth: targetWidth, targetHeight: targetHeight));
+    BoundedFileImage key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(codec: _load(decode), scale: 1);
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async => decode(
+    await ui.ImmutableBuffer.fromFilePath(path),
+    getTargetSize: (w, h) => fittedPageImageSize(
+      w,
+      h,
+      targetWidth: targetWidth,
+      targetHeight: targetHeight,
+    ),
+  );
   @override
   bool operator ==(Object other) =>
       other is BoundedFileImage &&
@@ -51,7 +57,9 @@ class JM3x4ImageProvider extends ImageProvider<JM3x4ImageProvider> {
 
   @override
   ImageStreamCompleter loadImage(
-      JM3x4ImageProvider key, ImageDecoderCallback decode) {
+    JM3x4ImageProvider key,
+    ImageDecoderCallback decode,
+  ) {
     return MultiFrameImageStreamCompleter(
       codec: _loadAsync(key, decode),
       scale: key.scale,
@@ -64,7 +72,9 @@ class JM3x4ImageProvider extends ImageProvider<JM3x4ImageProvider> {
   }
 
   Future<ui.Codec> _loadAsync(
-      JM3x4ImageProvider key, ImageDecoderCallback decode) async {
+    JM3x4ImageProvider key,
+    ImageDecoderCallback decode,
+  ) async {
     assert(key == this);
     final path = await methods.jm3x4Cover(comicId);
     return decode(await ui.ImmutableBuffer.fromFilePath(path));
@@ -80,7 +90,8 @@ class JM3x4ImageProvider extends ImageProvider<JM3x4ImageProvider> {
   int get hashCode => Object.hash(comicId, scale);
 
   @override
-  String toString() => '$runtimeType('
+  String toString() =>
+      '$runtimeType('
       ' comicId: ${describeIdentity(comicId)},'
       ' scale: $scale'
       ')';
@@ -94,16 +105,22 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
 
   final int? targetWidth;
   final int? targetHeight;
-  PageImageProvider(this.id, this.imageName,
-      {this.scale = 1.0, this.targetWidth, this.targetHeight});
+  PageImageProvider(
+    this.id,
+    this.imageName, {
+    this.scale = 1.0,
+    this.targetWidth,
+    this.targetHeight,
+  });
 
   // Bounded registry allows retry to evict every resolution of one page.
   // Evict cache entries when dropping keys so no untracked stale variant survives.
   static final _variants = <PageImageProvider>{};
   static Future<void> evictPage(int id, String imageName) async {
-    for (final key in _variants
-        .where((p) => p.id == id && p.imageName == imageName)
-        .toList()) {
+    for (final key
+        in _variants
+            .where((p) => p.id == id && p.imageName == imageName)
+            .toList()) {
       PaintingBinding.instance.imageCache.evict(key);
       _variants.remove(key);
     }
@@ -111,7 +128,9 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
 
   @override
   ImageStreamCompleter loadImage(
-      PageImageProvider key, ImageDecoderCallback decode) {
+    PageImageProvider key,
+    ImageDecoderCallback decode,
+  ) {
     return MultiFrameImageStreamCompleter(
       codec: _loadAsync(key, decode),
       scale: key.scale,
@@ -131,12 +150,20 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
   }
 
   Future<ui.Codec> _loadAsync(
-      PageImageProvider key, ImageDecoderCallback decode) async {
+    PageImageProvider key,
+    ImageDecoderCallback decode,
+  ) async {
     assert(key == this);
     final path = await methods.jmPageImage(id, imageName);
-    return decode(await ui.ImmutableBuffer.fromFilePath(path),
-        getTargetSize: (w, h) => fittedPageImageSize(w, h,
-            targetWidth: targetWidth, targetHeight: targetHeight));
+    return decode(
+      await ui.ImmutableBuffer.fromFilePath(path),
+      getTargetSize: (w, h) => fittedPageImageSize(
+        w,
+        h,
+        targetWidth: targetWidth,
+        targetHeight: targetHeight,
+      ),
+    );
   }
 
   @override
@@ -154,7 +181,8 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
       Object.hash(id, imageName, scale, targetWidth, targetHeight);
 
   @override
-  String toString() => '$runtimeType('
+  String toString() =>
+      '$runtimeType('
       ' id: ${describeIdentity(id)},'
       ' imageName: ${describeIdentity(imageName)},'
       ' scale: $scale'
@@ -324,14 +352,16 @@ class JMPageImage extends StatefulWidget {
   final bool decodeToDisplayWidth;
   final Size? knownSize;
 
-  const JMPageImage(this.id, this.imageName,
-      {Key? key,
-      this.width,
-      this.height,
-      this.onTrueSize,
-      this.knownSize,
-      this.decodeToDisplayWidth = false})
-      : super(key: key);
+  const JMPageImage(
+    this.id,
+    this.imageName, {
+    Key? key,
+    this.width,
+    this.height,
+    this.onTrueSize,
+    this.knownSize,
+    this.decodeToDisplayWidth = false,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _JMPageImageState();
@@ -393,8 +423,12 @@ class _JMPageImageState extends State<JMPageImage> {
           widget.onTrueSize != null) {
         if (dimensionsGeneration == readerImageDimensions.generation &&
             isValidReaderImageSize(size)) {
-          readerImageDimensions.put(id, imageName, size!,
-              generation: dimensionsGeneration);
+          readerImageDimensions.put(
+            id,
+            imageName,
+            size!,
+            generation: dimensionsGeneration,
+          );
           widget.onTrueSize!(size);
         } else {
           // The first decoded frame can recover its aspect ratio even when
@@ -410,8 +444,12 @@ class _JMPageImageState extends State<JMPageImage> {
   void _onDecodedSize(Size size) {
     if (!mounted || !_needsDecodedSize || !isValidReaderImageSize(size)) return;
     _needsDecodedSize = false;
-    readerImageDimensions.put(widget.id, widget.imageName, size,
-        generation: _sizeGeneration);
+    readerImageDimensions.put(
+      widget.id,
+      widget.imageName,
+      size,
+      generation: _sizeGeneration,
+    );
     widget.onTrueSize?.call(size);
   }
 
@@ -423,13 +461,15 @@ class _JMPageImageState extends State<JMPageImage> {
     final name = widget.imageName;
     readerImageDimensions.invalidate(id, name);
     final oldPath = _path;
-    final width = widget.decodeToDisplayWidth &&
+    final width =
+        widget.decodeToDisplayWidth &&
             widget.width != null &&
             widget.width!.isFinite &&
             widget.width! > 0
-        ? (widget.width! * MediaQuery.devicePixelRatioOf(context))
-            .ceil()
-            .clamp(1, 4096)
+        ? (widget.width! * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
+            1,
+            4096,
+          )
         : null;
     setState(() {
       _futureKey = UniqueKey();
@@ -454,11 +494,7 @@ class _JMPageImageState extends State<JMPageImage> {
   Widget build(BuildContext context) {
     // 如果 future 为 null，显示加载状态
     if (_future == null) {
-      return buildLoading(
-        context,
-        widget.width,
-        widget.height,
-      );
+      return buildLoading(context, widget.width, widget.height);
     }
     return pathFutureImage(
       context,
@@ -475,53 +511,61 @@ class _JMPageImageState extends State<JMPageImage> {
 }
 
 Widget pathFutureImage(
-    BuildContext context, Future<String> future, double? width, double? height,
-    {BoxFit fit = BoxFit.cover,
-    List<LongPressMenuItem>? longPressMenuItems,
-    Key? key,
-    VoidCallback? onReload,
-    ValueChanged<Size>? onImageSize,
-    int? maxCacheWidth}) {
+  BuildContext context,
+  Future<String> future,
+  double? width,
+  double? height, {
+  BoxFit fit = BoxFit.cover,
+  List<LongPressMenuItem>? longPressMenuItems,
+  Key? key,
+  VoidCallback? onReload,
+  ValueChanged<Size>? onImageSize,
+  int? maxCacheWidth,
+}) {
   // 使用 key 来确保 FutureBuilder 完全重建
   return FutureBuilder<String>(
-      key: key,
-      future: future,
-      builder: (BuildContext context, AsyncSnapshot<String> snapshot) {
-        // 检查是否有错误
-        if (snapshot.hasError) {
-          debugPrient("${snapshot.error}");
-          debugPrient("${snapshot.stackTrace}");
-          return buildError(
-            context,
-            width,
-            height,
-            longPressMenuItems: longPressMenuItems,
-            onReload: onReload,
-          );
-        }
-        // Keep one image state from path lookup through decode, so an already
-        // visible placeholder also fades when the decoded frame is cached.
-        return buildFile(
+    key: key,
+    future: future,
+    builder: (BuildContext context, AsyncSnapshot<String> snapshot) {
+      // 检查是否有错误
+      if (snapshot.hasError) {
+        debugPrient("${snapshot.error}");
+        debugPrient("${snapshot.stackTrace}");
+        return buildError(
           context,
-          snapshot.connectionState == ConnectionState.done
-              ? snapshot.data
-              : null,
           width,
           height,
-          imageIdentity: future,
-          fit: fit,
           longPressMenuItems: longPressMenuItems,
-          maxCacheWidth: maxCacheWidth,
           onReload: onReload,
-          onImageSize: onImageSize,
         );
-      });
+      }
+      // Keep one image state from path lookup through decode, so an already
+      // visible placeholder also fades when the decoded frame is cached.
+      return buildFile(
+        context,
+        snapshot.connectionState == ConnectionState.done ? snapshot.data : null,
+        width,
+        height,
+        imageIdentity: future,
+        fit: fit,
+        longPressMenuItems: longPressMenuItems,
+        maxCacheWidth: maxCacheWidth,
+        onReload: onReload,
+        onImageSize: onImageSize,
+      );
+    },
+  );
 }
 
 // 通用方法
 
-Widget buildSvg(String source, double? width, double? height,
-    {Color? color, double? margin}) {
+Widget buildSvg(
+  String source,
+  double? width,
+  double? height, {
+  Color? color,
+  double? margin,
+}) {
   var widget = Container(
     width: width,
     height: height,
@@ -555,8 +599,13 @@ Widget buildMock(double? width, double? height) {
   return GestureDetector(onLongPress: () {}, child: widget);
 }
 
-Widget buildError(BuildContext context, double? width, double? height,
-    {List<LongPressMenuItem>? longPressMenuItems, VoidCallback? onReload}) {
+Widget buildError(
+  BuildContext context,
+  double? width,
+  double? height, {
+  List<LongPressMenuItem>? longPressMenuItems,
+  VoidCallback? onReload,
+}) {
   double? size;
   if (width != null && height != null) {
     size = width < height ? width : height;
@@ -565,11 +614,7 @@ Widget buildError(BuildContext context, double? width, double? height,
     width: width,
     height: height,
     child: Center(
-      child: Icon(
-        Icons.error_outline,
-        size: size,
-        color: Colors.grey,
-      ),
+      child: Icon(Icons.error_outline, size: size, color: Colors.grey),
     ),
   );
   if (onReload != null ||
@@ -608,8 +653,12 @@ Widget buildError(BuildContext context, double? width, double? height,
   return error;
 }
 
-Widget buildLoading(BuildContext context, double? width, double? height,
-    {List<LongPressMenuItem>? longPressMenuItems}) {
+Widget buildLoading(
+  BuildContext context,
+  double? width,
+  double? height, {
+  List<LongPressMenuItem>? longPressMenuItems,
+}) {
   final loading = ReaderImagePlaceholder(width: width, height: height);
   if (longPressMenuItems != null && longPressMenuItems.isNotEmpty) {
     return GestureDetector(
@@ -633,21 +682,27 @@ Widget buildLoading(BuildContext context, double? width, double? height,
 }
 
 Widget buildFile(
-    BuildContext context, String? file, double? width, double? height,
-    {BoxFit fit = BoxFit.cover,
-    Object? imageIdentity,
-    List<LongPressMenuItem>? longPressMenuItems,
-    int? maxCacheWidth,
-    ValueChanged<Size>? onImageSize,
-    VoidCallback? onReload}) {
+  BuildContext context,
+  String? file,
+  double? width,
+  double? height, {
+  BoxFit fit = BoxFit.cover,
+  Object? imageIdentity,
+  List<LongPressMenuItem>? longPressMenuItems,
+  int? maxCacheWidth,
+  ValueChanged<Size>? onImageSize,
+  VoidCallback? onReload,
+}) {
   final pixelWidth =
       maxCacheWidth != null && width != null && width.isFinite && width > 0
-          ? (width * MediaQuery.devicePixelRatioOf(context))
-              .ceil()
-              .clamp(1, maxCacheWidth)
-          : null;
-  final provider =
-      file == null ? null : BoundedFileImage(file, targetWidth: pixelWidth);
+      ? (width * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
+          1,
+          maxCacheWidth,
+        )
+      : null;
+  final provider = file == null
+      ? null
+      : BoundedFileImage(file, targetWidth: pixelWidth);
   final image = FadingReaderImage(
     image: provider,
     identity: imageIdentity ?? file ?? 'pending-file',
@@ -658,7 +713,8 @@ Widget buildFile(
     onImageSize: onImageSize,
   );
   return GestureDetector(
-    onLongPress: file == null &&
+    onLongPress:
+        file == null &&
             (longPressMenuItems == null || longPressMenuItems.isEmpty)
         ? null
         : () async {
@@ -668,16 +724,8 @@ Widget buildFile(
               values: [
                 if (file != null) ...[
                   '预览图片',
-                  ...Platform.isAndroid || Platform.isIOS
-                      ? [
-                          '保存图片到相册',
-                        ]
-                      : [],
-                  ...!Platform.isIOS
-                      ? [
-                          '保存图片到文件',
-                        ]
-                      : [],
+                  ...Platform.isAndroid || Platform.isIOS ? ['保存图片到相册'] : [],
+                  ...!Platform.isIOS ? ['保存图片到文件'] : [],
                 ],
                 ...longPressMenuItems?.map((e) => e.title) ?? [],
               ],
@@ -686,10 +734,14 @@ Widget buildFile(
             switch (choose) {
               case '预览图片':
                 if (file == null) return;
-                Navigator.of(context).push(MaterialPageRoute(
-                  builder: (context) =>
-                      FilePhotoViewScreen(file, initialImageProvider: provider),
-                ));
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => FilePhotoViewScreen(
+                      file,
+                      initialImageProvider: provider,
+                    ),
+                  ),
+                );
                 break;
               case '保存图片到相册':
                 if (file == null) return;
@@ -716,41 +768,55 @@ Widget buildFile(
 /// Bound a decoded page to 16 megapixels / 4096 pixels wide. Tall strips keep
 /// their aspect ratio; small images are never upscaled.
 ui.TargetImageSize boundedPageImageSize(int width, int height) {
-  final ratio = math.min(1.0,
-      math.min(4096 / width, math.sqrt(16 * 1024 * 1024 / (width * height))));
+  final ratio = math.min(
+    1.0,
+    math.min(4096 / width, math.sqrt(16 * 1024 * 1024 / (width * height))),
+  );
   return ui.TargetImageSize(
-      width: math.max(1, (width * ratio).floor()),
-      height: math.max(1, (height * ratio).floor()));
+    width: math.max(1, (width * ratio).floor()),
+    height: math.max(1, (height * ratio).floor()),
+  );
 }
 
 /// Fit inside physical viewport pixels while retaining the page memory budget.
-ui.TargetImageSize fittedPageImageSize(int width, int height,
-    {int? targetWidth, int? targetHeight}) {
+ui.TargetImageSize fittedPageImageSize(
+  int width,
+  int height, {
+  int? targetWidth,
+  int? targetHeight,
+}) {
   final bounded = boundedPageImageSize(width, height);
   final ratio = math.min(
-      bounded.width! / width,
-      math.min(targetWidth == null ? 1.0 : math.max(1, targetWidth) / width,
-          targetHeight == null ? 1.0 : math.max(1, targetHeight) / height));
+    bounded.width! / width,
+    math.min(
+      targetWidth == null ? 1.0 : math.max(1, targetWidth) / width,
+      targetHeight == null ? 1.0 : math.max(1, targetHeight) / height,
+    ),
+  );
   return ui.TargetImageSize(
-      width: math.max(1, (width * ratio).floor()),
-      height: math.max(1, (height * ratio).floor()));
+    width: math.max(1, (width * ratio).floor()),
+    height: math.max(1, (height * ratio).floor()),
+  );
 }
 
 /// Rounded physical-pixel buckets prevent tiny layout changes from redecoding.
-int viewportImagePixels(double logical, double pixelRatio,
-        {int maxDimension = 4096}) =>
-    ((logical * pixelRatio / 64).ceil() * 64).clamp(64, maxDimension);
+int viewportImagePixels(
+  double logical,
+  double pixelRatio, {
+  int maxDimension = 4096,
+}) => ((logical * pixelRatio / 64).ceil() * 64).clamp(64, maxDimension);
 
 class ViewportPageImage extends StatelessWidget {
-  const ViewportPageImage(
-      {super.key,
-      required this.id,
-      required this.imageName,
-      this.decodeScale = 1,
-      this.canvasScale = 1,
-      this.alignment = Alignment.center,
-      this.revision = 0,
-      this.onReload});
+  const ViewportPageImage({
+    super.key,
+    required this.id,
+    required this.imageName,
+    this.decodeScale = 1,
+    this.canvasScale = 1,
+    this.alignment = Alignment.center,
+    this.revision = 0,
+    this.onReload,
+  });
   final int id;
   final String imageName;
   final double decodeScale;
@@ -761,25 +827,32 @@ class ViewportPageImage extends StatelessWidget {
   final VoidCallback? onReload;
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, constraints) {
-        final ratio =
-            MediaQuery.devicePixelRatioOf(context) * decodeScale * canvasScale;
-        return FadingReaderImage(
-          identity: (id, imageName, revision),
-          alignment: alignment,
-          statusScale: 1 / canvasScale,
-          image: PageImageProvider(id, imageName,
-              targetWidth: !constraints.hasBoundedWidth
-                  ? null
-                  : viewportImagePixels(constraints.maxWidth, ratio),
-              targetHeight: !constraints.hasBoundedHeight
-                  ? null
-                  : viewportImagePixels(constraints.maxHeight, ratio,
-                      maxDimension: 16384)),
-          width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
-          height: constraints.hasBoundedHeight ? constraints.maxHeight : null,
-          onReload: onReload,
-        );
-      });
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final ratio =
+          MediaQuery.devicePixelRatioOf(context) * decodeScale * canvasScale;
+      return FadingReaderImage(
+        identity: (id, imageName, revision),
+        alignment: alignment,
+        statusScale: 1 / canvasScale,
+        image: PageImageProvider(
+          id,
+          imageName,
+          targetWidth: !constraints.hasBoundedWidth
+              ? null
+              : viewportImagePixels(constraints.maxWidth, ratio),
+          targetHeight: !constraints.hasBoundedHeight
+              ? null
+              : viewportImagePixels(
+                  constraints.maxHeight,
+                  ratio,
+                  maxDimension: 16384,
+                ),
+        ),
+        width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
+        height: constraints.hasBoundedHeight ? constraints.maxHeight : null,
+        onReload: onReload,
+      );
+    },
+  );
 }

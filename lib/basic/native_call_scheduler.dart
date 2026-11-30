@@ -25,18 +25,22 @@ class NativeCallScheduler {
   static final _backgroundKey = Object();
   static final _cancelledKey = Object();
 
-  static Future<T> speculative<T>(Future<T> Function() action,
-      {required bool Function() isCancelled}) {
-    return runZoned(action, zoneValues: {
-      _backgroundKey: true,
-      _cancelledKey: isCancelled,
-    });
+  static Future<T> speculative<T>(
+    Future<T> Function() action, {
+    required bool Function() isCancelled,
+  }) {
+    return runZoned(
+      action,
+      zoneValues: {_backgroundKey: true, _cancelledKey: isCancelled},
+    );
   }
 
-  Future<T> run<T>(Future<T> Function() action,
-      {Duration timeout = const Duration(seconds: 60),
-      Object? serialKey,
-      Object? sharedKey}) {
+  Future<T> run<T>(
+    Future<T> Function() action, {
+    Duration timeout = const Duration(seconds: 60),
+    Object? serialKey,
+    Object? sharedKey,
+  }) {
     final background = Zone.current[_backgroundKey] == true;
     final cancelled = Zone.current[_cancelledKey] as bool Function()?;
     if (cancelled?.call() == true) {
@@ -62,26 +66,42 @@ class NativeCallScheduler {
       }
     }
 
-    call = _Call(background, serialKey, cancelled, () {
-      _active++;
-      if (serialKey != null) _activeKeys.add(serialKey);
-      final runningBackground = call.background;
-      if (runningBackground) _activeBackground++;
-      final native = Future<T>.sync(action);
-      void release() {
-        forget();
-        _release(runningBackground, serialKey);
-      }
+    call = _Call(
+      background,
+      serialKey,
+      cancelled,
+      () {
+        _active++;
+        if (serialKey != null) _activeKeys.add(serialKey);
+        final runningBackground = call.background;
+        if (runningBackground) _activeBackground++;
+        final native = Future<T>.sync(action);
+        void release() {
+          forget();
+          _release(runningBackground, serialKey);
+        }
 
-      native.then<void>((_) => release(),
-          onError: (Object _, StackTrace __) => release());
-      native.timeout(timeout, onTimeout: () {
-        throw TimeoutException('操作超时，结果尚未确认；请勿重复提交，持续无响应时重启应用', timeout);
-      }).then(result.complete, onError: result.completeError);
-    }, (Object error) {
-      forget();
-      if (!result.isCompleted) result.completeError(error);
-    });
+        native.then<void>(
+          (_) => release(),
+          onError: (Object _, StackTrace __) => release(),
+        );
+        native
+            .timeout(
+              timeout,
+              onTimeout: () {
+                throw TimeoutException(
+                  '操作超时，结果尚未确认；请勿重复提交，持续无响应时重启应用',
+                  timeout,
+                );
+              },
+            )
+            .then(result.complete, onError: result.completeError);
+      },
+      (Object error) {
+        forget();
+        if (!result.isCompleted) result.completeError(error);
+      },
+    );
     if (sharedKey != null) {
       _shared[sharedKey] = _SharedCall(call, result.future);
     }
@@ -131,7 +151,8 @@ class NativeCallScheduler {
 
   void _drain() {
     while (_active < maxActive) {
-      final call = _takeEligible(_foreground) ??
+      final call =
+          _takeEligible(_foreground) ??
           (_activeBackground < maxBackground
               ? _takeEligible(_background)
               : null);

@@ -29,25 +29,28 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
   void _reload({bool rebuild = true}) {
     final revision = ++_loadRevision;
     _loading = true;
-    _downloadsFuture = methods.allDownloads().then((albums) {
-      final available = albums.where((album) => album.dlStatus == 1).toList();
-      if (mounted && revision == _loadRevision) {
-        final ids = available.map((album) => album.id).toSet();
-        setState(() {
-          selected.retainWhere(ids.contains);
-          _loading = false;
-        });
-      }
-      return available;
-    }, onError: (Object error, StackTrace stack) {
-      if (mounted && revision == _loadRevision) {
-        setState(() {
-          selected.clear();
-          _loading = false;
-        });
-      }
-      Error.throwWithStackTrace(error, stack);
-    });
+    _downloadsFuture = methods.allDownloads().then(
+      (albums) {
+        final available = albums.where((album) => album.dlStatus == 1).toList();
+        if (mounted && revision == _loadRevision) {
+          final ids = available.map((album) => album.id).toSet();
+          setState(() {
+            selected.retainWhere(ids.contains);
+            _loading = false;
+          });
+        }
+        return available;
+      },
+      onError: (Object error, StackTrace stack) {
+        if (mounted && revision == _loadRevision) {
+          setState(() {
+            selected.clear();
+            _loading = false;
+          });
+        }
+        Error.throwWithStackTrace(error, stack);
+      },
+    );
     // Own errors even if the route is removed before FutureBuilder subscribes.
     _downloadsFuture.then<void>((_) {}, onError: (Object _, StackTrace __) {});
     if (rebuild && mounted) setState(() {});
@@ -69,8 +72,11 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
         return;
       }
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => DownloadsExportingScreen(idList: ids)));
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => DownloadsExportingScreen(idList: ids),
+        ),
+      );
       if (mounted) _reload();
     } catch (_) {
       if (mounted) defaultToast(context, '无法打开导出，请重试');
@@ -95,18 +101,21 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
         actions: [
           FutureBuilder(
             future: _downloadsFuture,
-            builder: (BuildContext context,
-                AsyncSnapshot<List<DownloadAlbum>> snapshot) {
-              if (snapshot.connectionState != ConnectionState.done ||
-                  !snapshot.hasData) {
-                return Container();
-              }
-              List<int> exportableIds = [];
-              for (var value in snapshot.requireData) {
-                exportableIds.add(value.id);
-              }
-              return _selectAllButton(exportableIds);
-            },
+            builder:
+                (
+                  BuildContext context,
+                  AsyncSnapshot<List<DownloadAlbum>> snapshot,
+                ) {
+                  if (snapshot.connectionState != ConnectionState.done ||
+                      !snapshot.hasData) {
+                    return Container();
+                  }
+                  List<int> exportableIds = [];
+                  for (var value in snapshot.requireData) {
+                    exportableIds.add(value.id);
+                  }
+                  return _selectAllButton(exportableIds);
+                },
           ),
           _goToExport(),
         ],
@@ -117,43 +126,48 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
         onRefresh: () async {
           _reload();
         },
-        successBuilder: (
-          BuildContext context,
-          AsyncSnapshot<List<DownloadAlbum>> snapshot,
-        ) {
-          final downloads = snapshot.requireData;
-          return ListView.builder(
-            itemCount: downloads.length,
-            itemBuilder: (context, index) {
-              final e = downloads[index];
-              return GestureDetector(
-                onTap: () {
-                  if (selected.contains(e.id)) {
-                    selected.remove(e.id);
-                  } else {
-                    selected.add(e.id);
-                  }
-                  if (mounted) setState(() {});
-                },
-                child: Stack(children: [
-                  ComicDownloadCard(e),
-                  Row(children: [
-                    Expanded(child: Container()),
-                    Padding(
-                      padding: const EdgeInsets.all(5),
-                      child: Icon(
-                        selected.contains(e.id)
-                            ? Icons.check_circle_sharp
-                            : Icons.circle_outlined,
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
+        successBuilder:
+            (
+              BuildContext context,
+              AsyncSnapshot<List<DownloadAlbum>> snapshot,
+            ) {
+              final downloads = snapshot.requireData;
+              return ListView.builder(
+                itemCount: downloads.length,
+                itemBuilder: (context, index) {
+                  final e = downloads[index];
+                  return GestureDetector(
+                    onTap: () {
+                      if (selected.contains(e.id)) {
+                        selected.remove(e.id);
+                      } else {
+                        selected.add(e.id);
+                      }
+                      if (mounted) setState(() {});
+                    },
+                    child: Stack(
+                      children: [
+                        ComicDownloadCard(e),
+                        Row(
+                          children: [
+                            Expanded(child: Container()),
+                            Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: Icon(
+                                selected.contains(e.id)
+                                    ? Icons.check_circle_sharp
+                                    : Icons.circle_outlined,
+                                color: Theme.of(context).colorScheme.secondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ]),
-                ]),
+                  );
+                },
               );
             },
-          );
-        },
       ),
     );
   }
@@ -174,9 +188,7 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
           });
         }
       },
-      icon: const Icon(
-        Icons.select_all,
-      ),
+      icon: const Icon(Icons.select_all),
     );
   }
 

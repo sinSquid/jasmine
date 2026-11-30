@@ -42,11 +42,8 @@ class _ProbeState extends State<_Probe> {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: ElevatedButton(
-          onPressed: widget.onTap,
-          child: const Text('真实内容'),
-        ),
-      );
+    child: ElevatedButton(onPressed: widget.onTap, child: const Text('真实内容')),
+  );
 }
 
 void main() {
@@ -79,7 +76,10 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   Future<void> configure(
-      PagerViewMode nextMode, PagerCoverRate nextRatio, int nextColumns) async {
+    PagerViewMode nextMode,
+    PagerCoverRate nextRatio,
+    int nextColumns,
+  ) async {
     mode = nextMode;
     ratio = nextRatio;
     columns = nextColumns;
@@ -89,178 +89,227 @@ void main() {
     nativeCalls = 0;
   }
 
-  Widget host(Widget child,
-          {double width = 180,
-          double height = 280,
-          bool reduceMotion = false}) =>
-      MaterialApp(
-        home: MediaQuery(
-          data: MediaQueryData(
-              size: const Size(800, 600), disableAnimations: reduceMotion),
-          child: Scaffold(
-            body: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(width: width, height: height, child: child),
-            ),
-          ),
+  Widget host(
+    Widget child, {
+    double width = 180,
+    double height = 280,
+    bool reduceMotion = false,
+  }) => MaterialApp(
+    home: MediaQuery(
+      data: MediaQueryData(
+        size: const Size(800, 600),
+        disableAnimations: reduceMotion,
+      ),
+      child: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(width: width, height: height, child: child),
         ),
-      );
+      ),
+    ),
+  );
 
   ComicSimple sealedComic() => ComicSimple(
-        id: 7,
-        author: '',
-        description: '',
-        name: 'existing comic',
-        image: '',
-        category: ComicSimpleCategory(id: '1', title: 'test'),
-        categorySub: ComicSimpleCategory(id: '1', title: 'test'),
-        sealed: true,
-      );
+    id: 7,
+    author: '',
+    description: '',
+    name: 'existing comic',
+    image: '',
+    category: ComicSimpleCategory(id: '1', title: 'test'),
+    categorySub: ComicSimpleCategory(id: '1', title: 'test'),
+    sealed: true,
+  );
 
   testWidgets(
-      'all modes and ratios use bounded native-free narrow placeholders',
-      (tester) async {
-    final semantics = tester.ensureSemantics();
-    for (final nextMode in PagerViewMode.values) {
-      for (final nextRatio in PagerCoverRate.values) {
-        for (final nextColumns in [1, 10]) {
-          await configure(nextMode, nextRatio, nextColumns);
-          await tester.pumpWidget(host(ComicListPlaceholder(
-              key: ValueKey('$nextMode/$nextRatio/$nextColumns'))));
-          await tester.pump();
-          final list = tester.widget<ComicList>(find.byType(ComicList));
-          expect(list.data, isEmpty);
-          expect(list.placeholderCount, inInclusiveRange(1, 40));
-          expect(find.byType(ReaderImagePlaceholder).evaluate().length,
-              inInclusiveRange(1, 40));
-          expect(find.byType(JM3x4Cover), findsNothing);
-          expect(find.byType(JMSquareCover), findsNothing);
-          expect(find.bySemanticsLabel('图片加载中'), findsNothing);
-          if (nextMode == PagerViewMode.info) {
-            final view = tester.widget<ListView>(find.byType(ListView));
-            expect(view.childrenDelegate, isA<SliverChildBuilderDelegate>());
-          } else {
-            final view = tester.widget<GridView>(find.byType(GridView));
-            final delegate =
-                view.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-            expect(delegate.crossAxisCount, nextColumns);
-            final coverRatio =
-                nextRatio == PagerCoverRate.rate3x4 ? 3 / 4 : 1.0;
-            if (nextMode == PagerViewMode.titleAndCover) {
-              final width = 160 / nextColumns;
-              expect(delegate.childAspectRatio,
-                  closeTo(width / (width / coverRatio + 50), 0.0001));
+    'all modes and ratios use bounded native-free narrow placeholders',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      for (final nextMode in PagerViewMode.values) {
+        for (final nextRatio in PagerCoverRate.values) {
+          for (final nextColumns in [1, 10]) {
+            await configure(nextMode, nextRatio, nextColumns);
+            await tester.pumpWidget(
+              host(
+                ComicListPlaceholder(
+                  key: ValueKey('$nextMode/$nextRatio/$nextColumns'),
+                ),
+              ),
+            );
+            await tester.pump();
+            final list = tester.widget<ComicList>(find.byType(ComicList));
+            expect(list.data, isEmpty);
+            expect(list.placeholderCount, inInclusiveRange(1, 40));
+            expect(
+              find.byType(ReaderImagePlaceholder).evaluate().length,
+              inInclusiveRange(1, 40),
+            );
+            expect(find.byType(JM3x4Cover), findsNothing);
+            expect(find.byType(JMSquareCover), findsNothing);
+            expect(find.bySemanticsLabel('图片加载中'), findsNothing);
+            if (nextMode == PagerViewMode.info) {
+              final view = tester.widget<ListView>(find.byType(ListView));
+              expect(view.childrenDelegate, isA<SliverChildBuilderDelegate>());
             } else {
-              expect(delegate.childAspectRatio, coverRatio);
+              final view = tester.widget<GridView>(find.byType(GridView));
+              final delegate =
+                  view.gridDelegate
+                      as SliverGridDelegateWithFixedCrossAxisCount;
+              expect(delegate.crossAxisCount, nextColumns);
+              final coverRatio = nextRatio == PagerCoverRate.rate3x4
+                  ? 3 / 4
+                  : 1.0;
+              if (nextMode == PagerViewMode.titleAndCover) {
+                final width = 160 / nextColumns;
+                expect(
+                  delegate.childAspectRatio,
+                  closeTo(width / (width / coverRatio + 50), 0.0001),
+                );
+              } else {
+                expect(delegate.childAspectRatio, coverRatio);
+              }
             }
+            expect(nativeCalls, 0);
+            expect(tester.binding.transientCallbackCount, 0);
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '$nextMode / $nextRatio / $nextColumns columns',
+            );
           }
-          expect(nativeCalls, 0);
-          expect(tester.binding.transientCallbackCount, 0);
-          expect(tester.takeException(), isNull,
-              reason: '$nextMode / $nextRatio / $nextColumns columns');
         }
       }
-    }
-    semantics.dispose();
-  });
+      semantics.dispose();
+    },
+  );
 
-  testWidgets('real cells, placeholders and appendices share the grid geometry',
-      (tester) async {
-    for (final nextMode in PagerViewMode.values) {
-      for (final nextRatio in PagerCoverRate.values) {
-        await configure(nextMode, nextRatio, 2);
-        await tester.pumpWidget(host(ComicList(
-          key: ValueKey('$nextMode/$nextRatio'),
-          data: [sealedComic()],
-          placeholderCount: 1,
-          appendList: const [SizedBox(key: ValueKey('append'), height: 30)],
-        )));
-        await tester.pump();
-        if (nextMode == PagerViewMode.info) {
-          final view = tester.widget<ListView>(find.byType(ListView));
-          expect(
+  testWidgets(
+    'real cells, placeholders and appendices share the grid geometry',
+    (tester) async {
+      for (final nextMode in PagerViewMode.values) {
+        for (final nextRatio in PagerCoverRate.values) {
+          await configure(nextMode, nextRatio, 2);
+          await tester.pumpWidget(
+            host(
+              ComicList(
+                key: ValueKey('$nextMode/$nextRatio'),
+                data: [sealedComic()],
+                placeholderCount: 1,
+                appendList: const [
+                  SizedBox(key: ValueKey('append'), height: 30),
+                ],
+              ),
+            ),
+          );
+          await tester.pump();
+          if (nextMode == PagerViewMode.info) {
+            final view = tester.widget<ListView>(find.byType(ListView));
+            expect(
               (view.childrenDelegate as SliverChildBuilderDelegate).childCount,
-              3);
-        } else {
-          final view = tester.widget<GridView>(find.byType(GridView));
-          expect(
+              3,
+            );
+          } else {
+            final view = tester.widget<GridView>(find.byType(GridView));
+            expect(
               (view.childrenDelegate as SliverChildBuilderDelegate).childCount,
-              3);
-          final cards = find.byType(Card);
-          expect(tester.getSize(cards.at(0)), tester.getSize(cards.at(1)));
-          expect(tester.getTopLeft(cards.at(1)).dx, lessThan(180));
+              3,
+            );
+            final cards = find.byType(Card);
+            expect(tester.getSize(cards.at(0)), tester.getSize(cards.at(1)));
+            expect(tester.getTopLeft(cards.at(1)).dx, lessThan(180));
+          }
+          expect(find.byKey(const ValueKey('append')), findsOneWidget);
+          expect(find.byType(ReaderImagePlaceholder), findsOneWidget);
+          expect(nativeCalls, 0);
+          expect(tester.takeException(), isNull);
         }
+      }
+    },
+  );
+
+  testWidgets(
+    'placeholder item count clamps without shifting real appendices',
+    (tester) async {
+      await configure(PagerViewMode.cover, PagerCoverRate.rate3x4, 4);
+      for (final requested in [-20, 100000]) {
+        await tester.pumpWidget(
+          host(
+            SingleChildScrollView(
+              child: ComicList(
+                data: [sealedComic()],
+                inScroll: true,
+                placeholderCount: requested,
+                appendList: const [
+                  SizedBox(key: ValueKey('append'), height: 20),
+                ],
+              ),
+            ),
+          ),
+        );
+        final expected = requested < 0 ? 0 : 40;
+        expect(find.byType(ReaderImagePlaceholder).evaluate().length, expected);
         expect(find.byKey(const ValueKey('append')), findsOneWidget);
-        expect(find.byType(ReaderImagePlaceholder), findsOneWidget);
+        final wrap = tester.widget<Wrap>(find.byType(Wrap));
+        expect(wrap.children.length, 1 + expected + 1);
+        expect(tester.getSize(find.byType(Card).first).width, 45);
         expect(nativeCalls, 0);
         expect(tester.takeException(), isNull);
       }
-    }
-  });
-
-  testWidgets('placeholder item count clamps without shifting real appendices',
-      (tester) async {
-    await configure(PagerViewMode.cover, PagerCoverRate.rate3x4, 4);
-    for (final requested in [-20, 100000]) {
-      await tester.pumpWidget(host(SingleChildScrollView(
-        child: ComicList(
-          data: [sealedComic()],
-          inScroll: true,
-          placeholderCount: requested,
-          appendList: const [SizedBox(key: ValueKey('append'), height: 20)],
-        ),
-      )));
-      final expected = requested < 0 ? 0 : 40;
-      expect(find.byType(ReaderImagePlaceholder).evaluate().length, expected);
-      expect(find.byKey(const ValueKey('append')), findsOneWidget);
-      final wrap = tester.widget<Wrap>(find.byType(Wrap));
-      expect(wrap.children.length, 1 + expected + 1);
-      expect(tester.getSize(find.byType(Card).first).width, 45);
-      expect(nativeCalls, 0);
-      expect(tester.takeException(), isNull);
-    }
-  });
-
-  testWidgets('placeholder listens to all settings and releases subscriptions',
-      (tester) async {
-    await configure(PagerViewMode.cover, PagerCoverRate.rate3x4, -10);
-    await tester.pumpWidget(host(const ComicListPlaceholder()));
-    expect(pagerColumnNumber, 1);
-    final firstCount =
-        tester.widget<ComicList>(find.byType(ComicList)).placeholderCount;
-    await configure(PagerViewMode.cover, PagerCoverRate.rate3x4, 500);
-    pageColumnEvent.broadcast();
-    await tester.pump();
-    expect(pagerColumnNumber, 10);
-    expect(tester.widget<ComicList>(find.byType(ComicList)).placeholderCount,
-        greaterThan(firstCount));
-    expect(
-        tester.widget<ComicList>(find.byType(ComicList)).placeholderCount, 40);
-    await configure(PagerViewMode.titleAndCover, PagerCoverRate.rateSquare, 2);
-    currentPagerViewModeEvent.broadcast();
-    pagerCoverRateEvent.broadcast();
-    pageColumnEvent.broadcast();
-    await tester.pump();
-    final delegate = tester.widget<GridView>(find.byType(GridView)).gridDelegate
-        as SliverGridDelegateWithFixedCrossAxisCount;
-    expect(delegate.crossAxisCount, 2);
-    expect(delegate.childAspectRatio, closeTo(80 / 130, 0.0001));
-    expect(nativeCalls, 0);
-    await tester.pumpWidget(const SizedBox.shrink());
-    pageColumnEvent.broadcast();
-    currentPagerViewModeEvent.broadcast();
-    pagerCoverRateEvent.broadcast();
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-  });
+    },
+  );
 
   testWidgets(
-      'loading fades without remounting or interacting with the content',
-      (tester) async {
-    var mounts = 0;
-    var disposals = 0;
-    var taps = 0;
-    Widget page(bool loading) => host(ComicLoadingTransition(
+    'placeholder listens to all settings and releases subscriptions',
+    (tester) async {
+      await configure(PagerViewMode.cover, PagerCoverRate.rate3x4, -10);
+      await tester.pumpWidget(host(const ComicListPlaceholder()));
+      expect(pagerColumnNumber, 1);
+      final firstCount = tester
+          .widget<ComicList>(find.byType(ComicList))
+          .placeholderCount;
+      await configure(PagerViewMode.cover, PagerCoverRate.rate3x4, 500);
+      pageColumnEvent.broadcast();
+      await tester.pump();
+      expect(pagerColumnNumber, 10);
+      expect(
+        tester.widget<ComicList>(find.byType(ComicList)).placeholderCount,
+        greaterThan(firstCount),
+      );
+      expect(
+        tester.widget<ComicList>(find.byType(ComicList)).placeholderCount,
+        40,
+      );
+      await configure(
+        PagerViewMode.titleAndCover,
+        PagerCoverRate.rateSquare,
+        2,
+      );
+      currentPagerViewModeEvent.broadcast();
+      pagerCoverRateEvent.broadcast();
+      pageColumnEvent.broadcast();
+      await tester.pump();
+      final delegate =
+          tester.widget<GridView>(find.byType(GridView)).gridDelegate
+              as SliverGridDelegateWithFixedCrossAxisCount;
+      expect(delegate.crossAxisCount, 2);
+      expect(delegate.childAspectRatio, closeTo(80 / 130, 0.0001));
+      expect(nativeCalls, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+      pageColumnEvent.broadcast();
+      currentPagerViewModeEvent.broadcast();
+      pagerCoverRateEvent.broadcast();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'loading fades without remounting or interacting with the content',
+    (tester) async {
+      var mounts = 0;
+      var disposals = 0;
+      var taps = 0;
+      Widget page(bool loading) => host(
+        ComicLoadingTransition(
           loading: loading,
           child: _Probe(
             key: const ValueKey('content'),
@@ -269,44 +318,55 @@ void main() {
             onTap: () => taps++,
           ),
           placeholder: const ColoredBox(
-              key: ValueKey('placeholder'), color: Colors.grey),
-        ));
-    final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(page(true));
-    final element = tester.element(find.byType(_Probe));
-    expect(mounts, 1);
-    expect(find.bySemanticsLabel('正在加载'), findsOneWidget);
-    expect(find.bySemanticsLabel('真实内容'), findsNothing);
-    await tester.tap(find.text('真实内容'), warnIfMissed: false);
-    expect(taps, 0);
-    expect(tester.binding.transientCallbackCount, 0);
-    await tester.pumpWidget(page(false));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
-    final transitions = tester.widgetList<FadeTransition>(find.descendant(
-        of: find.byType(ComicLoadingTransition),
-        matching: find.byType(FadeTransition)));
-    expect(transitions.first.opacity.value, inExclusiveRange(0, 1));
-    expect(transitions.last.opacity.value,
-        closeTo(1 - transitions.first.opacity.value, 0.0001));
-    expect(tester.element(find.byType(_Probe)), same(element));
-    await tester.pump(const Duration(milliseconds: 130));
-    expect(find.byKey(const ValueKey('placeholder')), findsNothing);
-    expect(find.bySemanticsLabel('正在加载'), findsNothing);
-    expect(mounts, 1);
-    expect(disposals, 0);
-    await tester.tap(find.text('真实内容'));
-    expect(taps, 1);
-    await tester.pumpAndSettle();
-    expect(tester.binding.transientCallbackCount, 0);
-    semantics.dispose();
-  });
+            key: ValueKey('placeholder'),
+            color: Colors.grey,
+          ),
+        ),
+      );
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(page(true));
+      final element = tester.element(find.byType(_Probe));
+      expect(mounts, 1);
+      expect(find.bySemanticsLabel('正在加载'), findsOneWidget);
+      expect(find.bySemanticsLabel('真实内容'), findsNothing);
+      await tester.tap(find.text('真实内容'), warnIfMissed: false);
+      expect(taps, 0);
+      expect(tester.binding.transientCallbackCount, 0);
+      await tester.pumpWidget(page(false));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      final transitions = tester.widgetList<FadeTransition>(
+        find.descendant(
+          of: find.byType(ComicLoadingTransition),
+          matching: find.byType(FadeTransition),
+        ),
+      );
+      expect(transitions.first.opacity.value, inExclusiveRange(0, 1));
+      expect(
+        transitions.last.opacity.value,
+        closeTo(1 - transitions.first.opacity.value, 0.0001),
+      );
+      expect(tester.element(find.byType(_Probe)), same(element));
+      await tester.pump(const Duration(milliseconds: 130));
+      expect(find.byKey(const ValueKey('placeholder')), findsNothing);
+      expect(find.bySemanticsLabel('正在加载'), findsNothing);
+      expect(mounts, 1);
+      expect(disposals, 0);
+      await tester.tap(find.text('真实内容'));
+      expect(taps, 1);
+      await tester.pumpAndSettle();
+      expect(tester.binding.transientCallbackCount, 0);
+      semantics.dispose();
+    },
+  );
 
-  testWidgets('new loading cancels a fade without retaining the previous child',
-      (tester) async {
-    var mounts = 0;
-    var disposals = 0;
-    Widget page(bool loading, int generation) => host(ComicLoadingTransition(
+  testWidgets(
+    'new loading cancels a fade without retaining the previous child',
+    (tester) async {
+      var mounts = 0;
+      var disposals = 0;
+      Widget page(bool loading, int generation) => host(
+        ComicLoadingTransition(
           loading: loading,
           child: _Probe(
             key: ValueKey(generation),
@@ -315,38 +375,45 @@ void main() {
             onTap: () {},
           ),
           placeholder: const ColoredBox(
-              key: ValueKey('placeholder'), color: Colors.grey),
-        ));
-    await tester.pumpWidget(page(true, 1));
-    await tester.pumpWidget(page(false, 1));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
-    await tester.pumpWidget(page(true, 2));
-    expect(find.byKey(const ValueKey(1)), findsNothing);
-    expect(mounts, 2);
-    expect(disposals, 1);
-    expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
-    expect(tester.binding.transientCallbackCount, 0);
-    await tester.pumpWidget(page(false, 2));
-    await tester.pump();
-    await tester.pumpWidget(const SizedBox.shrink());
-    expect(disposals, 2);
-    expect(tester.binding.transientCallbackCount, 0);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('reduced motion and initially ready content show immediately',
-      (tester) async {
-    Widget page(bool loading, {bool reduceMotion = true}) => host(
-          ComicLoadingTransition(
-            loading: loading,
-            child: const SizedBox.expand(key: ValueKey('content')),
-            placeholder: const ColoredBox(
-                key: ValueKey('placeholder'), color: Colors.grey),
+            key: ValueKey('placeholder'),
+            color: Colors.grey,
           ),
-          reduceMotion: reduceMotion,
-        );
+        ),
+      );
+      await tester.pumpWidget(page(true, 1));
+      await tester.pumpWidget(page(false, 1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.binding.transientCallbackCount, greaterThan(0));
+      await tester.pumpWidget(page(true, 2));
+      expect(find.byKey(const ValueKey(1)), findsNothing);
+      expect(mounts, 2);
+      expect(disposals, 1);
+      expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
+      expect(tester.binding.transientCallbackCount, 0);
+      await tester.pumpWidget(page(false, 2));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(disposals, 2);
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('reduced motion and initially ready content show immediately', (
+    tester,
+  ) async {
+    Widget page(bool loading, {bool reduceMotion = true}) => host(
+      ComicLoadingTransition(
+        loading: loading,
+        child: const SizedBox.expand(key: ValueKey('content')),
+        placeholder: const ColoredBox(
+          key: ValueKey('placeholder'),
+          color: Colors.grey,
+        ),
+      ),
+      reduceMotion: reduceMotion,
+    );
     await tester.pumpWidget(page(true));
     expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
     await tester.pumpWidget(page(false));

@@ -33,7 +33,8 @@ Future<bool> verifyAuthentication(BuildContext context) async {
   }
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     return await Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => const VerifyPassword())) ==
+          MaterialPageRoute(builder: (context) => const VerifyPassword()),
+        ) ==
         true;
   }
   return false;
@@ -55,27 +56,30 @@ Widget authenticationSetting() {
     );
   }
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    return SettingsBuilder(builder: (
-      BuildContext context,
-      void Function(void Function()) setState,
-    ) {
-      return ListTile(
-        title: const Text("设置应用程序密码"),
-        onTap: () => runUiAction(context, () async {
-          await Navigator.of(context).push(
-              MaterialPageRoute(builder: (context) => const SetPassword()));
-          await initAuthentication();
-        }),
-      );
-    });
+    return SettingsBuilder(
+      builder: (BuildContext context, void Function(void Function()) setState) {
+        return ListTile(
+          title: const Text("设置应用程序密码"),
+          onTap: () => runUiAction(context, () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute(builder: (context) => const SetPassword()),
+            );
+            await initAuthentication();
+          }),
+        );
+      },
+    );
   }
   return Container();
 }
 
 Future<void> _chooseAuthentication(BuildContext context) async {
   if (await methods.verifyAuthentication()) {
-    String? result = await chooseListDialog<String>(context,
-        title: "进入APP时验证身份", values: ["是", "否"]);
+    String? result = await chooseListDialog<String>(
+      context,
+      title: "进入APP时验证身份",
+      values: ["是", "否"],
+    );
     if (result != null) {
       var target = result == "是";
       await methods.saveProperty(_propertyName, "$target");

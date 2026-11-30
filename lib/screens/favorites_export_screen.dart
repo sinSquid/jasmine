@@ -27,10 +27,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
   dynamic _exportError;
   bool _cancelled = false;
 
-  static const _sortLabels = {
-    "mr": "收藏时间",
-    "mp": "更新时间",
-  };
+  static const _sortLabels = {"mr": "收藏时间", "mp": "更新时间"};
 
   Map<String, dynamic> _rowFromComic(ComicSimple comic) {
     return {
@@ -54,12 +51,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
   }
 
   Future<void> _startExport() async {
-    final username = await methods.loadUsername();
-    if (username.isEmpty) {
-      defaultToast(context, "请先登录");
-      return;
-    }
-
+    if (_exporting) return;
     setState(() {
       _exporting = true;
       _exportDone = false;
@@ -77,6 +69,13 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
     int? maxPage;
 
     try {
+      final username = await methods.loadUsername();
+      if (!mounted) return;
+      if (username.isEmpty) {
+        defaultToast(context, "请先登录");
+        return;
+      }
+
       while (true) {
         if (_cancelled) {
           setState(() {
@@ -91,6 +90,8 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
         if (requestCount > 0) {
           await Future.delayed(const Duration(milliseconds: 100));
         }
+        if (!mounted) return;
+        if (_cancelled) continue;
         requestCount++;
 
         setState(() {
@@ -103,6 +104,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
           page,
           _sort,
         );
+        if (!mounted) return;
 
         if (_cancelled) {
           setState(() {
@@ -154,7 +156,13 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
       });
 
       final dir = await attachExportPath();
+      if (!mounted) return;
+      if (_cancelled) {
+        setState(() => _exportCancelled = true);
+        return;
+      }
       final path = await methods.writeFavoritesXlsx(dir, rows);
+      if (!mounted) return;
 
       setState(() {
         _exportDone = true;
@@ -162,14 +170,13 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
         _exportMessage = "导出成功";
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _exportFail = true;
         _exportError = e;
       });
     } finally {
-      setState(() {
-        _exporting = false;
-      });
+      if (mounted) setState(() => _exporting = false);
     }
   }
 
@@ -200,10 +207,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
         const SizedBox(height: 8),
         displayExportPathInfo(),
         const SizedBox(height: 24),
-        MaterialButton(
-          onPressed: _startExport,
-          child: const Text("开始导出"),
-        ),
+        MaterialButton(onPressed: _startExport, child: const Text("开始导出")),
       ],
     );
   }
@@ -283,9 +287,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
           return true;
         },
         child: Scaffold(
-          appBar: AppBar(
-            title: const Text("导出收藏夹到表格"),
-          ),
+          appBar: AppBar(title: const Text("导出收藏夹到表格")),
           body: _buildBody(),
         ),
       ),

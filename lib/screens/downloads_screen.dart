@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
@@ -70,8 +72,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           exportButton(),
           importButton(),
           IconButton(
-            onPressed:
-                _mutating ? null : () => _mutate(methods.renewAllDownloads),
+            onPressed: _mutating
+                ? null
+                : () => _mutate(methods.renewAllDownloads),
             icon: const Icon(Icons.autorenew),
           ),
         ],
@@ -89,6 +92,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     });
     try {
       await action();
+      unawaited(syncDownloadOngoingNotification());
       await _load();
     } catch (_) {
       if (mounted) defaultToast(context, '下载操作失败，请重试');
@@ -107,7 +111,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     // if (_loading) 可以加个浮层, 极为短暂, 性价比比较低
     if (_error != null) {
       return ContentError(
-          error: _error, stackTrace: _stackTrace, onRefresh: _load);
+        error: _error,
+        stackTrace: _stackTrace,
+        onRefresh: _load,
+      );
     }
     return _listView();
   }
@@ -124,14 +131,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               return;
             }
             Navigator.of(context).push(
-              MaterialPageRoute(builder: (BuildContext context) {
-                return DownloadAlbumScreen(e);
-              }),
+              MaterialPageRoute(
+                builder: (BuildContext context) {
+                  return DownloadAlbumScreen(e);
+                },
+              ),
             );
           },
           onLongPress: () async {
-            String? action =
-                await chooseListDialog(context, values: ["删除"], title: "请选择");
+            String? action = await chooseListDialog(
+              context,
+              values: ["删除"],
+              title: "请选择",
+            );
             if (action != null && action == "删除") {
               await _mutate(() => methods.deleteDownload(e.id));
             }
@@ -147,15 +159,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       onPressed: () async {
         await Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => const DownloadImportScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const DownloadImportScreen()),
         );
         _load();
       },
-      icon: const Icon(
-        Icons.drive_folder_upload,
-      ),
+      icon: const Icon(Icons.drive_folder_upload),
     );
   }
 
@@ -170,9 +178,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         );
         _load();
       },
-      icon: const Icon(
-        Icons.sim_card_download_outlined,
-      ),
+      icon: const Icon(Icons.sim_card_download_outlined),
     );
   }
 
@@ -183,9 +189,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         if (mounted) setState(() {});
       },
       minWidth: 0,
-      child: Text(
-        "$downloadThreadCount图并发",
-      ),
+      child: Text("$downloadThreadCount图并发"),
     );
   }
 }

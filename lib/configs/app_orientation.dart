@@ -7,11 +7,7 @@ import 'package:flutter/services.dart';
 import '../basic/commons.dart';
 import '../basic/methods.dart';
 
-enum AppOrientation {
-  normal,
-  landscape,
-  portrait,
-}
+enum AppOrientation { normal, landscape, portrait }
 
 String appOrientationName(AppOrientation type, BuildContext context) {
   switch (type) {

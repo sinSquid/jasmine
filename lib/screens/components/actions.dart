@@ -18,10 +18,7 @@ Widget buildOrderSwitch(
     child: Column(
       children: [
         Expanded(child: Container()),
-        Icon(
-          Icons.sort,
-          color: iconColor,
-        ),
+        Icon(Icons.sort, color: iconColor),
         Expanded(child: Container()),
         Text(value.toString(), style: TextStyle(color: iconColor)),
         Expanded(child: Container()),

@@ -27,21 +27,22 @@ class _WeekScreenState extends State<WeekScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("每周必看"),
-      ),
+      appBar: AppBar(title: const Text("每周必看")),
       body: ContentBuilder<WeekData>(
-          key: _key,
-          future: _weekData,
-          onRefresh: () async {
-            _weekData = methods.week(0);
-            _key = UniqueKey();
-            setState(() {});
-          },
-          successBuilder: (context, data) {
-            return WeekContent(
-                key: ObjectKey(data.requireData), data: data.requireData);
-          }),
+        key: _key,
+        future: _weekData,
+        onRefresh: () async {
+          _weekData = methods.week(0);
+          _key = UniqueKey();
+          setState(() {});
+        },
+        successBuilder: (context, data) {
+          return WeekContent(
+            key: ObjectKey(data.requireData),
+            data: data.requireData,
+          );
+        },
+      ),
     );
   }
 }
@@ -63,10 +64,13 @@ class _WeekContentState extends State<WeekContent>
   @override
   void initState() {
     super.initState();
-    _tabController =
-        TabController(length: widget.data.types.length, vsync: this);
-    _categoryId =
-        widget.data.categories.isEmpty ? '' : widget.data.categories.first.id;
+    _tabController = TabController(
+      length: widget.data.types.length,
+      vsync: this,
+    );
+    _categoryId = widget.data.categories.isEmpty
+        ? ''
+        : widget.data.categories.first.id;
     _typeId = widget.data.types.isEmpty ? '' : widget.data.types.last.id;
   }
 
@@ -85,19 +89,16 @@ class _WeekContentState extends State<WeekContent>
       children: [
         Row(
           children: [
-            Expanded(
-              child: Container(),
-            ),
+            Expanded(child: Container()),
             Container(
               margin: const EdgeInsets.all(10),
               child: DropdownButton<String>(
                 underline: Container(),
                 value: _categoryId,
                 items: widget.data.categories
-                    .map((e) => DropdownMenuItem(
-                          value: e.id,
-                          child: Text(e.time),
-                        ))
+                    .map(
+                      (e) => DropdownMenuItem(value: e.id, child: Text(e.time)),
+                    )
                     .toList(),
                 onChanged: (value) {
                   setState(() {
@@ -106,10 +107,7 @@ class _WeekContentState extends State<WeekContent>
                 },
               ),
             ),
-            Container(
-              width: 30,
-              color: Colors.red,
-            ),
+            Container(width: 30, color: Colors.red),
           ],
         ),
         TabBar(
@@ -121,23 +119,19 @@ class _WeekContentState extends State<WeekContent>
             });
           },
         ),
-        Container(
-          height: 15,
-        ),
+        Container(height: 15),
         Expanded(
           child: ComicPager(
             key: Key("WeekFilter_${_categoryId}_${_typeId}"),
             onPage: (int page) async {
-              final response =
-                  await methods.weekFilter(_categoryId, _typeId, page);
-              return InnerComicPage(
-                total: response.total,
-                list: response.list,
+              final response = await methods.weekFilter(
+                _categoryId,
+                _typeId,
+                page,
               );
+              return InnerComicPage(total: response.total, list: response.list);
             },
-            appendList: [
-              _buildNextCard(),
-            ],
+            appendList: [_buildNextCard()],
           ),
         ),
       ],

@@ -21,7 +21,7 @@ class DownloadsExportingScreen extends StatefulWidget {
   final List<int> idList;
 
   const DownloadsExportingScreen({Key? key, required this.idList})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _DownloadsExportingScreenState();
@@ -98,38 +98,20 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
           },
         ),
         Container(height: 20),
-        _buildButtonInner(
-          _exportJmis,
-          "分别导出JMI",
-        ),
+        _buildButtonInner(_exportJmis, "分别导出JMI"),
         Container(height: 20),
-        _buildButtonInner(
-          _exportZips,
-          "分别导出JM.ZIP",
-        ),
+        _buildButtonInner(_exportZips, "分别导出JM.ZIP"),
         Container(height: 20),
-        _buildButtonInner(
-          _exportJpegZips,
-          "分别导出JPEGS.ZIP",
-        ),
+        _buildButtonInner(_exportJpegZips, "分别导出JPEGS.ZIP"),
         Container(height: 20),
-        _buildButtonInner(
-          _exportCbzsZips,
-          "分别导出CBZ",
-        ),
+        _buildButtonInner(_exportCbzsZips, "分别导出CBZ"),
         Container(height: 20),
         if (true) ...[
-          _buildButtonInner(
-            _exportPdf,
-            "分别导Pdf",
-          ),
+          _buildButtonInner(_exportPdf, "分别导Pdf"),
           Container(height: 20),
         ],
         Container(height: 20),
-        _buildButtonInner(
-          _exportEpubs,
-          "分别导出EPUB",
-        ),
+        _buildButtonInner(_exportEpubs, "分别导出EPUB"),
         Container(height: 20),
       ],
     );
@@ -148,10 +130,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
             color:
                 (Theme.of(context).textTheme.bodyMedium?.color ?? Colors.black)
                     .withOpacity(.05),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-            ),
+            child: Text(text, textAlign: TextAlign.center),
           );
         },
       ),
@@ -164,7 +143,10 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
     }
     if (!mounted) return;
     if (!await confirmDialog(
-        context, "导出确认", "将您所选的漫画分别导出JMI${showExportPath()}")) {
+      context,
+      "导出确认",
+      "将您所选的漫画分别导出JMI${showExportPath()}",
+    )) {
       return;
     }
     if (!mounted) return;
@@ -186,16 +168,14 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         String? rename;
         if (!mounted) return;
         if (currentExportRename()) {
-          rename = await displayTextInputDialog(context,
-              title: "导出重命名", src: ab?.album?.name ?? "");
+          rename = await displayTextInputDialog(
+            context,
+            title: "导出重命名",
+            src: ab?.album?.name ?? "",
+          );
           if (rename == null || !mounted) return;
         }
-        await methods.export_jm_jmi_single(
-          value,
-          path,
-          rename,
-          deleteExport,
-        );
+        await methods.export_jm_jmi_single(value, path, rename, deleteExport);
       }
       exported = true;
     } catch (err) {
@@ -216,7 +196,10 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
     }
     if (!mounted) return;
     if (!await confirmDialog(
-        context, "导出确认", "将您所选的漫画分别导出PDF${showExportPath()}")) {
+      context,
+      "导出确认",
+      "将您所选的漫画分别导出PDF${showExportPath()}",
+    )) {
       return;
     }
     if (!mounted) return;
@@ -235,11 +218,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
             exportMessage = "正在导出 : " + (ab?.album?.name ?? "");
           });
         }
-        await methods.export_jm_pdf(
-          value,
-          path,
-          deleteExport,
-        );
+        await methods.export_jm_pdf(value, path, deleteExport);
       }
       exported = true;
     } catch (err) {
@@ -260,7 +239,10 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
     }
     if (!mounted) return;
     if (!await confirmDialog(
-        context, "导出确认", "将您所选的漫画分别导出cbzs.zip${showExportPath()}")) {
+      context,
+      "导出确认",
+      "将您所选的漫画分别导出cbzs.zip${showExportPath()}",
+    )) {
       return;
     }
     if (!mounted) return;
@@ -282,16 +264,14 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         String? rename;
         if (!mounted) return;
         if (currentExportRename()) {
-          rename = await displayTextInputDialog(context,
-              title: "导出重命名", src: ab?.album?.name ?? "");
+          rename = await displayTextInputDialog(
+            context,
+            title: "导出重命名",
+            src: ab?.album?.name ?? "",
+          );
           if (rename == null || !mounted) return;
         }
-        await methods.export_cbzs_zip_single(
-          value,
-          path,
-          rename,
-          deleteExport,
-        );
+        await methods.export_cbzs_zip_single(value, path, rename, deleteExport);
       }
       exported = true;
     } catch (err) {
@@ -312,7 +292,10 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
     }
     if (!mounted) return;
     if (!await confirmDialog(
-        context, "导出确认", "将您所选的漫画分别导出ZIP${showExportPath()}")) {
+      context,
+      "导出确认",
+      "将您所选的漫画分别导出ZIP${showExportPath()}",
+    )) {
       return;
     }
     if (!mounted) return;
@@ -334,16 +317,14 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         String? rename;
         if (!mounted) return;
         if (currentExportRename()) {
-          rename = await displayTextInputDialog(context,
-              title: "导出重命名", src: ab?.album?.name ?? "");
+          rename = await displayTextInputDialog(
+            context,
+            title: "导出重命名",
+            src: ab?.album?.name ?? "",
+          );
           if (rename == null || !mounted) return;
         }
-        await methods.export_jm_zip_single(
-          value,
-          path,
-          rename,
-          deleteExport,
-        );
+        await methods.export_jm_zip_single(value, path, rename, deleteExport);
       }
       exported = true;
     } catch (err) {
@@ -364,7 +345,10 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
     }
     if (!mounted) return;
     if (!await confirmDialog(
-        context, "导出确认", "将您所选的漫画分别导出JPEGS.ZIP${showExportPath()}")) {
+      context,
+      "导出确认",
+      "将您所选的漫画分别导出JPEGS.ZIP${showExportPath()}",
+    )) {
       return;
     }
     if (!mounted) return;
@@ -386,8 +370,11 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         String? rename;
         if (!mounted) return;
         if (currentExportRename()) {
-          rename = await displayTextInputDialog(context,
-              title: "导出重命名", src: ab?.album?.name ?? "");
+          rename = await displayTextInputDialog(
+            context,
+            title: "导出重命名",
+            src: ab?.album?.name ?? "",
+          );
           if (rename == null || !mounted) return;
         }
         await methods.export_jm_jpegs_zip_single(
@@ -416,7 +403,10 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
     }
     if (!mounted) return;
     if (!await confirmDialog(
-        context, "导出确认", "将您所选的漫画分别导出EPUB${showExportPath()}")) {
+      context,
+      "导出确认",
+      "将您所选的漫画分别导出EPUB${showExportPath()}",
+    )) {
       return;
     }
     if (!mounted) return;
@@ -438,16 +428,14 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
         String? rename;
         if (!mounted) return;
         if (currentExportRename()) {
-          rename = await displayTextInputDialog(context,
-              title: "导出重命名", src: ab?.album?.name ?? "");
+          rename = await displayTextInputDialog(
+            context,
+            title: "导出重命名",
+            src: ab?.album?.name ?? "",
+          );
           if (rename == null || !mounted) return;
         }
-        await methods.export_jm_epub_single(
-          value,
-          path,
-          rename,
-          deleteExport,
-        );
+        await methods.export_jm_epub_single(value, path, rename, deleteExport);
       }
       exported = true;
     } catch (err) {
@@ -474,9 +462,7 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
   Widget buildScreen(BuildContext context) {
     return WillPopScope(
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text("批量导出"),
-        ),
+        appBar: AppBar(title: const Text("批量导出")),
         body: _body(),
       ),
       onWillPop: () async {

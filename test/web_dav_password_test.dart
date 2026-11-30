@@ -13,29 +13,29 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  testWidgets('WebDAV password is hidden in settings and in the editor',
-      (tester) async {
+  testWidgets('WebDAV password is hidden in settings and in the editor', (
+    tester,
+  ) async {
     const password = 'test-webdav-secret';
     messenger.setMockMethodCallHandler(channel, (call) async {
       final request = jsonDecode(call.arguments as String) as Map;
       expect(request['method'], 'load_property');
       expect(request['params'], 'WebDavPassword');
-      return jsonEncode({
-        'error_message': '',
-        'response_data': password,
-      });
+      return jsonEncode({'error_message': '', 'response_data': password});
     });
     await initWebDavPassword();
 
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: webDavPasswordSetting()),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: webDavPasswordSetting())),
+    );
     expect(find.text(password), findsNothing);
     expect(find.text('已设置'), findsOneWidget);
 
     await tester.tap(find.text('WebDAV密码'));
     await tester.pumpAndSettle();
     expect(
-        tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+      tester.widget<TextField>(find.byType(TextField)).obscureText,
+      isTrue,
+    );
   });
 }

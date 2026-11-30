@@ -2,12 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 
-enum ReaderType {
-  webtoon,
-  gallery,
-  webToonFreeZoom,
-  twoPageGallery,
-}
+enum ReaderType { webtoon, gallery, webToonFreeZoom, twoPageGallery }
 
 const _propertyName = "readerType";
 ReaderType _readerType = ReaderType.webtoon;

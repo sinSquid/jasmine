@@ -8,10 +8,10 @@ class ImagePathCache<K extends Object> {
     this.ttl = const Duration(minutes: 2),
     Future<bool> Function(String)? fileExists,
     Duration Function()? elapsed,
-  })  : assert(capacity > 0),
-        assert(ttl > Duration.zero),
-        _fileExists = fileExists ?? _exists,
-        _elapsed = elapsed ?? _monotonicClock();
+  }) : assert(capacity > 0),
+       assert(ttl > Duration.zero),
+       _fileExists = fileExists ?? _exists,
+       _elapsed = elapsed ?? _monotonicClock();
 
   final int capacity;
   final Duration ttl;
@@ -42,7 +42,10 @@ class ImagePathCache<K extends Object> {
   }
 
   Future<String> _validate(
-      K key, _ImagePathEntry entry, Future<String> Function() load) async {
+    K key,
+    _ImagePathEntry entry,
+    Future<String> Function() load,
+  ) async {
     bool exists;
     try {
       exists = await _fileExists(entry.path);

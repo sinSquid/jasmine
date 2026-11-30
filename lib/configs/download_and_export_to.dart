@@ -30,8 +30,9 @@ Widget downloadAndExportToSetting() {
           subtitle: Text(_currentDownloadAndExportTo),
           value: _currentDownloadAndExportTo.isNotEmpty,
           onChanged: (e) => runUiAction(context, () async {
-            var root =
-                e ? ((await methods.iosGetDocumentDir()) + "/exports") : "";
+            var root = e
+                ? ((await methods.iosGetDocumentDir()) + "/exports")
+                : "";
             await methods.setDownloadAndExportTo(root);
             _currentDownloadAndExportTo = root;
             setState(() {});
@@ -46,8 +47,11 @@ Widget downloadAndExportToSetting() {
         title: const Text("下载的同时导出到某个目录(填完整路径)"),
         subtitle: Text(currentDownloadAndExportToName()),
         onTap: () => runUiAction(context, () async {
-          var result = await chooseListDialog(context,
-              values: ["选择新位置", "清除设置"], title: "下载的时候同时导出");
+          var result = await chooseListDialog(
+            context,
+            values: ["选择新位置", "清除设置"],
+            title: "下载的时候同时导出",
+          );
           if (result != null) {
             if ("选择新位置" == result) {
               if (!await androidMangeStorageRequest()) {

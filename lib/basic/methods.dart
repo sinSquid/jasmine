@@ -4,6 +4,7 @@ import 'native_call_scheduler.dart';
 import 'reader_image_dimensions.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/services.dart';
 import 'package:jasmine/basic/comic_seal.dart';
@@ -19,10 +20,7 @@ class HostOptions {
   final List<String> official;
   final List<String> custom;
 
-  const HostOptions({
-    required this.official,
-    required this.custom,
-  });
+  const HostOptions({required this.official, required this.custom});
 
   factory HostOptions.fromJson(Map<String, dynamic> json) {
     return HostOptions(
@@ -108,19 +106,24 @@ class Methods {
     }
   }
 
-  Future<dynamic> _callNative(String method,
-      [dynamic arguments,
-      Duration? timeout,
-      Object? serialKey,
-      Object? sharedKey]) {
-    return _scheduler.run(() => _channel.invokeMethod(method, arguments),
-        timeout: timeout ?? const Duration(seconds: 60),
-        serialKey: serialKey,
-        sharedKey: sharedKey);
+  Future<dynamic> _callNative(
+    String method, [
+    dynamic arguments,
+    Duration? timeout,
+    Object? serialKey,
+    Object? sharedKey,
+  ]) {
+    return _scheduler.run(
+      () => _channel.invokeMethod(method, arguments),
+      timeout: timeout ?? const Duration(seconds: 60),
+      serialKey: serialKey,
+      sharedKey: sharedKey,
+    );
   }
 
   Future<String> _invoke(String method, dynamic params) async {
-    final longRunning = method.startsWith('export_') ||
+    final longRunning =
+        method.startsWith('export_') ||
         method.startsWith('import_') ||
         method == 'sync_webdav';
     final isPageRead = method == 'jm_page_image';
@@ -128,33 +131,36 @@ class Methods {
     final imageKey = isPageRead || isPageDelete
         ? ('page-image', (params as Map)['id'], params['image_name'])
         : null;
-    final sharedImageKey =
-        imageKey == null ? null : (imageKey, _pageImageGeneration);
+    final sharedImageKey = imageKey == null
+        ? null
+        : (imageKey, _pageImageGeneration);
     if (isPageDelete) _scheduler.invalidateShared(sharedImageKey!);
-    final Object? serialKey = imageKey ??
+    final Object? serialKey =
+        imageKey ??
         ((method == 'login' || method == 'pre_login')
             ? 'session'
             : method == 'save_property'
-                ? 'property:${(params as Map)['k']}'
-                : method == 'delete_property'
-                    ? 'property:$params'
-                    : method == 'update_view_log'
-                        ? 'view-log'
-                        : (method == 'clear_view_log' ||
-                                method == 'delete_view_log_by_comic_id')
-                            ? 'view-log'
-                            : method == 'sync_webdav'
-                                ? 'webdav'
-                                : null);
+            ? 'property:${(params as Map)['k']}'
+            : method == 'delete_property'
+            ? 'property:$params'
+            : method == 'update_view_log'
+            ? 'view-log'
+            : (method == 'clear_view_log' ||
+                  method == 'delete_view_log_by_comic_id')
+            ? 'view-log'
+            : method == 'sync_webdav'
+            ? 'webdav'
+            : null);
     Future<String> invoke() async => await _callNative(
-        'invoke',
-        jsonEncode({
-          'method': method,
-          'params': params is String ? params : jsonEncode(params),
-        }),
-        longRunning ? const Duration(minutes: 30) : const Duration(seconds: 60),
-        serialKey,
-        isPageRead ? sharedImageKey : null);
+      'invoke',
+      jsonEncode({
+        'method': method,
+        'params': params is String ? params : jsonEncode(params),
+      }),
+      longRunning ? const Duration(minutes: 30) : const Duration(seconds: 60),
+      serialKey,
+      isPageRead ? sharedImageKey : null,
+    );
     final String resp = await (longRunning
         ? NativeCallScheduler.speculative(invoke, isCancelled: () => false)
         : invoke());
@@ -254,7 +260,8 @@ class Methods {
 
   Future<CategoriesResponse> categories() async {
     return CategoriesResponse.fromJson(
-        jsonDecode(await _invoke("categories", "")));
+      jsonDecode(await _invoke("categories", "")),
+    );
   }
 
   Future saveImageFileToGallery(String path) {
@@ -270,10 +277,11 @@ class Methods {
   }
 
   Future<AlbumResponse> album(int id, {bool ignoreViewLog = false}) async {
-    return AlbumResponse.fromJson(jsonDecode(await _invoke("album", {
-      "id": id,
-      "ignore_view_log": ignoreViewLog,
-    })));
+    return AlbumResponse.fromJson(
+      jsonDecode(
+        await _invoke("album", {"id": id, "ignore_view_log": ignoreViewLog}),
+      ),
+    );
   }
 
   Future<ChapterResponse> chapter(int id) async {
@@ -281,31 +289,39 @@ class Methods {
   }
 
   Future<CommentPage> forum(String? mode, int? aid, int? uid, int page) async {
-    return CommentPage.fromJson(jsonDecode(await _invoke("forum", {
-      "mode": mode,
-      "aid": aid,
-      "uid": uid,
-      "page": page,
-    })));
+    return CommentPage.fromJson(
+      jsonDecode(
+        await _invoke("forum", {
+          "mode": mode,
+          "aid": aid,
+          "uid": uid,
+          "page": page,
+        }),
+      ),
+    );
   }
 
   Future<Favorite> favorites(int folderId, int page, String o) async {
     return Favorite.fromJson(
-      jsonDecode(await _invoke("favorites", {
-        "folder_id": folderId,
-        "page": page,
-        "o": o,
-      })),
+      jsonDecode(
+        await _invoke("favorites", {
+          "folder_id": folderId,
+          "page": page,
+          "o": o,
+        }),
+      ),
     );
   }
 
   Future<Favorite> favoritesForExport(int folderId, int page, String o) async {
     return Favorite.fromJson(
-      jsonDecode(await _invoke("favorites_for_export", {
-        "folder_id": folderId,
-        "page": page,
-        "o": o,
-      })),
+      jsonDecode(
+        await _invoke("favorites_for_export", {
+          "folder_id": folderId,
+          "page": page,
+          "o": o,
+        }),
+      ),
     );
   }
 
@@ -314,10 +330,7 @@ class Methods {
     List<Map<String, dynamic>> rows, {
     String? filenameHint,
   }) async {
-    final params = <String, dynamic>{
-      "dir": dir,
-      "rows": rows,
-    };
+    final params = <String, dynamic>{"dir": dir, "rows": rows};
     if (filenameHint != null && filenameHint.isNotEmpty) {
       params["filename_hint"] = filenameHint;
     }
@@ -325,9 +338,7 @@ class Methods {
   }
 
   Future<Favorite> favorite() async {
-    return Favorite.fromJson(
-      jsonDecode(await _invoke("favorite", "")),
-    );
+    return Favorite.fromJson(jsonDecode(await _invoke("favorite", "")));
   }
 
   Future<ActionResponse> setFavorite(int aid) async {
@@ -353,13 +364,14 @@ class Methods {
   }
 
   Future<GamePage> games(int page) async {
-    return GamePage.fromJson(
-      jsonDecode(await _invoke("games", page)),
-    );
+    return GamePage.fromJson(jsonDecode(await _invoke("games", page)));
   }
 
   Future<void> updateViewLog(
-      int id, int lastViewChapterId, int lastViewPage) async {
+    int id,
+    int lastViewChapterId,
+    int lastViewPage,
+  ) async {
     // Readers coalesce progress via DebouncedWriter; the shared scheduler
     // bounds remaining writes and serializes them with delete/clear.
     await _invoke("update_view_log", {
@@ -390,17 +402,19 @@ class Methods {
   }
 
   Future<String> jmPageImage(int id, String imageName) {
-    return _pageImagePaths.getOrLoad((id, imageName),
-        () => _invoke("jm_page_image", {"id": id, "image_name": imageName}));
+    return _pageImagePaths.getOrLoad((
+      id,
+      imageName,
+    ), () => _invoke("jm_page_image", {"id": id, "image_name": imageName}));
   }
 
   Future deleteJmPageImageCache(int id, String imageName) {
     _pageImagePaths.invalidate((id, imageName));
     readerImageDimensions.invalidate(id, imageName);
-    return _invoke(
-      "delete_jm_page_image_cache",
-      {"id": id, "image_name": imageName},
-    );
+    return _invoke("delete_jm_page_image_cache", {
+      "id": id,
+      "image_name": imageName,
+    });
   }
 
   Future<String> jmPhotoImage(String imageName) {
@@ -433,13 +447,17 @@ class Methods {
 
   Future<HostOptions> loadApiHostOptions() async {
     return HostOptions.fromJson(
-      Map<String, dynamic>.from(jsonDecode(await _invoke("load_api_host_options", ""))),
+      Map<String, dynamic>.from(
+        jsonDecode(await _invoke("load_api_host_options", "")),
+      ),
     );
   }
 
   Future<HostOptions> loadCdnHostOptions() async {
     return HostOptions.fromJson(
-      Map<String, dynamic>.from(jsonDecode(await _invoke("load_cdn_host_options", ""))),
+      Map<String, dynamic>.from(
+        jsonDecode(await _invoke("load_cdn_host_options", "")),
+      ),
     );
   }
 
@@ -473,10 +491,9 @@ class Methods {
 
   Future<SelfInfo> login(String username, String password) async {
     return SelfInfo.fromJson(
-      jsonDecode(await _invoke("login", {
-        "username": username,
-        "password": password,
-      })),
+      jsonDecode(
+        await _invoke("login", {"username": username, "password": password}),
+      ),
     );
   }
 
@@ -485,17 +502,15 @@ class Methods {
   }
 
   Future<CommentResponse> commentResponse(int aid, String comment) async {
-    return CommentResponse.fromJson(jsonDecode(await _invoke("comment", {
-      "aid": aid,
-      "comment": comment,
-    })));
+    return CommentResponse.fromJson(
+      jsonDecode(await _invoke("comment", {"aid": aid, "comment": comment})),
+    );
   }
 
   Future<CommentResponse> comment(int aid, String comment) async {
-    return CommentResponse.fromJson(jsonDecode(await _invoke("comment", {
-      "aid": aid,
-      "comment": comment,
-    })));
+    return CommentResponse.fromJson(
+      jsonDecode(await _invoke("comment", {"aid": aid, "comment": comment})),
+    );
   }
 
   Future<CommentResponse> childComment(
@@ -503,11 +518,15 @@ class Methods {
     String comment,
     int? commentId,
   ) async {
-    return CommentResponse.fromJson(jsonDecode(await _invoke("child_comment", {
-      "aid": aid,
-      "comment": comment,
-      "comment_id": commentId,
-    })));
+    return CommentResponse.fromJson(
+      jsonDecode(
+        await _invoke("child_comment", {
+          "aid": aid,
+          "comment": comment,
+          "comment_id": commentId,
+        }),
+      ),
+    );
   }
 
   Future<String> loadUsername() {
@@ -527,18 +546,30 @@ class Methods {
   }
 
   Future<List<SearchHistory>> lastSearchHistories(int count) async {
-    return List.of(jsonDecode(await _invoke("last_search_histories", "$count")))
-        .map((e) => SearchHistory.fromJson(e))
-        .toList()
-        .cast<SearchHistory>();
+    return List.of(
+      jsonDecode(await _invoke("last_search_histories", "$count")),
+    ).map((e) => SearchHistory.fromJson(e)).toList().cast<SearchHistory>();
   }
 
   /// 下载列表
   Future<List<DownloadAlbum>> allDownloads() async {
-    return List.of(jsonDecode(await _invoke("all_downloads", "")))
-        .map((e) => DownloadAlbum.fromJson(e))
-        .toList()
-        .cast<DownloadAlbum>();
+    return List.of(
+      jsonDecode(await _invoke("all_downloads", "")),
+    ).map((e) => DownloadAlbum.fromJson(e)).toList().cast<DownloadAlbum>();
+  }
+
+  Future<({int count, int downloaded, int total})> downloadProgress() async {
+    final String raw = await _invoke("all_downloads", "");
+    return Isolate.run(() {
+      var count = 0, downloaded = 0, total = 0;
+      for (final row in jsonDecode(raw) as List) {
+        if (row['dl_status'] != 0) continue;
+        count++;
+        downloaded += row['dled_image_count'] as int;
+        total += row['image_count'] as int;
+      }
+      return (count: count, downloaded: downloaded, total: total);
+    });
   }
 
   /// 寻找下载
@@ -557,10 +588,9 @@ class Methods {
 
   /// 下载图片列表
   Future<List<DlImage>> dlImageByChapterId(int id) async {
-    return List.of(jsonDecode(await _invoke("dl_image_by_chapter_id", "$id")))
-        .map((e) => DlImage.fromJson(e))
-        .toList()
-        .cast<DlImage>();
+    return List.of(
+      jsonDecode(await _invoke("dl_image_by_chapter_id", "$id")),
+    ).map((e) => DlImage.fromJson(e)).toList().cast<DlImage>();
   }
 
   Future<dynamic> deleteDownload(int id) async {
@@ -573,15 +603,16 @@ class Methods {
 
   /// 获取安卓的屏幕刷新率
   Future<List<String>> loadAndroidModes() async {
-    return List.of(await _callNative("androidGetModes"))
-        .map((e) => "$e")
-        .toList();
+    return List.of(
+      await _callNative("androidGetModes"),
+    ).map((e) => "$e").toList();
   }
 
   /// 设置安卓的屏幕刷新率
   Future setAndroidMode(String androidDisplayMode) {
-    return _channel
-        .invokeMethod("androidSetMode", {"mode": androidDisplayMode});
+    return _channel.invokeMethod("androidSetMode", {
+      "mode": androidDisplayMode,
+    });
   }
 
   /// 获取安卓的版本
@@ -639,7 +670,11 @@ class Methods {
   }
 
   Future export_jm_zip_single(
-      int id, String folder, String? rename, bool deleteExported) {
+    int id,
+    String folder,
+    String? rename,
+    bool deleteExported,
+  ) {
     return _invoke("export_jm_zip_single", {
       "id": id,
       "folder": folder,
@@ -649,7 +684,11 @@ class Methods {
   }
 
   Future export_jm_jpegs_zip_single(
-      int id, String folder, String? rename, bool deleteExported) {
+    int id,
+    String folder,
+    String? rename,
+    bool deleteExported,
+  ) {
     return _invoke("export_jm_jpegs_zip_single", {
       "id": id,
       "folder": folder,
@@ -667,7 +706,11 @@ class Methods {
   }
 
   Future export_jm_jmi_single(
-      int id, String folder, String? rename, bool deleteExported) {
+    int id,
+    String folder,
+    String? rename,
+    bool deleteExported,
+  ) {
     return _invoke("export_jm_jmi_single", {
       "id": id,
       "folder": folder,
@@ -677,7 +720,11 @@ class Methods {
   }
 
   Future export_cbzs_zip_single(
-      int id, String folder, String? rename, bool deleteExported) {
+    int id,
+    String folder,
+    String? rename,
+    bool deleteExported,
+  ) {
     return _invoke("export_cbzs_zip_single", {
       "id": id,
       "folder": folder,
@@ -711,7 +758,11 @@ class Methods {
   }
 
   Future export_jm_epub_single(
-      int id, String folder, String? rename, bool deleteExported) {
+    int id,
+    String folder,
+    String? rename,
+    bool deleteExported,
+  ) {
     return _invoke("export_jm_epub_single", {
       "id": id,
       "folder": folder,
@@ -761,11 +812,9 @@ class Methods {
 
   Future bindPatAccount(String accessKey, String username) {
     return _invoke(
-        "bind_pat",
-        jsonEncode({
-          "access_key": accessKey,
-          "username": username,
-        }));
+      "bind_pat",
+      jsonEncode({"access_key": accessKey, "username": username}),
+    );
   }
 
   Future reloadPatAccount() {
@@ -777,8 +826,10 @@ class Methods {
   }
 
   Future<int> load_download_thread() async {
-    return (int.tryParse(await _invoke("load_download_thread", "")) ?? 1)
-        .clamp(1, 5);
+    return (int.tryParse(await _invoke("load_download_thread", "")) ?? 1).clamp(
+      1,
+      5,
+    );
   }
 
   Future set_download_thread(int count) {
@@ -823,7 +874,8 @@ class Methods {
 
   Future setDownloadAndExportTo(String path) async {
     return _changingImageStorage(
-        () => _invoke("set_download_and_export_to", path));
+      () => _invoke("set_download_and_export_to", path),
+    );
   }
 
   Future<int> ping(String idx) async {
@@ -849,13 +901,10 @@ class Methods {
   }
 
   Future<String> copyPictureToFolder(String folder, String path) async {
-    return await _invoke(
-      "copyPictureToFolder",
-      {
-        "folder": folder,
-        "path": path,
-      },
-    );
+    return await _invoke("copyPictureToFolder", {
+      "folder": folder,
+      "path": path,
+    });
   }
 
   Future<String> getProServerName() async {
@@ -875,18 +924,23 @@ class Methods {
   }
 
   Future<WeekData> week(int page) async {
-    return WeekData.fromJson(jsonDecode(await _invoke("week", {
-      "page": page,
-    })));
+    return WeekData.fromJson(jsonDecode(await _invoke("week", {"page": page})));
   }
 
   Future<WeekFilterResponse> weekFilter(
-      String categoryId, String typeId, int page) async {
-    return WeekFilterResponse.fromJson(jsonDecode(await _invoke("week_filter", {
-      "category_id": categoryId,
-      "type_id": typeId,
-      "page": page,
-    })));
+    String categoryId,
+    String typeId,
+    int page,
+  ) async {
+    return WeekFilterResponse.fromJson(
+      jsonDecode(
+        await _invoke("week_filter", {
+          "category_id": categoryId,
+          "type_id": typeId,
+          "page": page,
+        }),
+      ),
+    );
   }
 }
 

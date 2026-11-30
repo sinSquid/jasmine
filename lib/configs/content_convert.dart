@@ -9,11 +9,7 @@ import 'package:flutter/material.dart';
 import '../basic/commons.dart';
 import '../basic/methods.dart';
 
-enum ContentConvertMode {
-  off,
-  s2t,
-  t2s,
-}
+enum ContentConvertMode { off, s2t, t2s }
 
 const _propertyName = "contentConvertMode";
 ContentConvertMode _mode = ContentConvertMode.off;
@@ -25,10 +21,12 @@ final contentConvertEvent = Event<EventArgs>();
 
 Future<void> initContentConvert() async {
   final value = await methods.loadProperty(_propertyName);
-  await _applyMode(ContentConvertMode.values.firstWhere(
-    (e) => e.name == value,
-    orElse: () => ContentConvertMode.off,
-  ));
+  await _applyMode(
+    ContentConvertMode.values.firstWhere(
+      (e) => e.name == value,
+      orElse: () => ContentConvertMode.off,
+    ),
+  );
 }
 
 Future<void> _applyMode(ContentConvertMode mode) async {

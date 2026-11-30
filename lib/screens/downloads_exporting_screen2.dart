@@ -21,7 +21,7 @@ class DownloadsExportingScreen2 extends StatefulWidget {
   final List<int> idList;
 
   const DownloadsExportingScreen2({Key? key, required this.idList})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _DownloadsExportingScreen2State();
@@ -99,30 +99,24 @@ class _DownloadsExportingScreen2State extends State<DownloadsExportingScreen2> {
         ),
         Container(height: 20),
         MaterialButton(
-          onPressed:
-              _preparing || exporting ? null : () => _runExport(_exportJpegs),
-          child: const Text(
-            "导出成文件夹",
-            textAlign: TextAlign.center,
-          ),
+          onPressed: _preparing || exporting
+              ? null
+              : () => _runExport(_exportJpegs),
+          child: const Text("导出成文件夹", textAlign: TextAlign.center),
         ),
         Container(height: 20),
         MaterialButton(
-          onPressed:
-              _preparing || exporting ? null : () => _runExport(_exportPdf2),
-          child: const Text(
-            "导出成PDF",
-            textAlign: TextAlign.center,
-          ),
+          onPressed: _preparing || exporting
+              ? null
+              : () => _runExport(_exportPdf2),
+          child: const Text("导出成PDF", textAlign: TextAlign.center),
         ),
         Container(height: 20),
         MaterialButton(
-          onPressed:
-              _preparing || exporting ? null : () => _runExport(_exportEpub),
-          child: const Text(
-            "导出成EPUB",
-            textAlign: TextAlign.center,
-          ),
+          onPressed: _preparing || exporting
+              ? null
+              : () => _runExport(_exportEpub),
+          child: const Text("导出成EPUB", textAlign: TextAlign.center),
         ),
         Container(height: 20),
       ],
@@ -148,11 +142,7 @@ class _DownloadsExportingScreen2State extends State<DownloadsExportingScreen2> {
             exporting = true;
           });
         }
-        await methods.export_jm_jpegs(
-          widget.idList,
-          path,
-          deleteExport,
-        );
+        await methods.export_jm_jpegs(widget.idList, path, deleteExport);
         exported = true;
       } catch (err) {
         e = err;
@@ -188,11 +178,7 @@ class _DownloadsExportingScreen2State extends State<DownloadsExportingScreen2> {
         }
         for (var id in widget.idList) {
           if (!mounted) return;
-          await methods.export_jm_pdf2(
-            id,
-            path,
-            deleteExport,
-          );
+          await methods.export_jm_pdf2(id, path, deleteExport);
         }
         exported = true;
       } catch (err) {
@@ -227,11 +213,7 @@ class _DownloadsExportingScreen2State extends State<DownloadsExportingScreen2> {
             exporting = true;
           });
         }
-        await methods.export_jm_epub(
-          widget.idList,
-          path,
-          deleteExport,
-        );
+        await methods.export_jm_epub(widget.idList, path, deleteExport);
         exported = true;
       } catch (err) {
         e = err;
@@ -258,9 +240,7 @@ class _DownloadsExportingScreen2State extends State<DownloadsExportingScreen2> {
   Widget buildScreen(BuildContext context) {
     return WillPopScope(
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text("批量导出(即使没有下载完)"),
-        ),
+        appBar: AppBar(title: const Text("批量导出(即使没有下载完)")),
         body: _body(),
       ),
       onWillPop: () async {

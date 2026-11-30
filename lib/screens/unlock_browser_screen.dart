@@ -18,8 +18,9 @@ class UnlockBrowserScreen extends StatefulWidget {
 class _UnlockBrowserScreenState extends State<UnlockBrowserScreen> {
   static const _defaultUrl = 'https://www.bing.com/';
 
-  final TextEditingController _addressController =
-      TextEditingController(text: _defaultUrl);
+  final TextEditingController _addressController = TextEditingController(
+    text: _defaultUrl,
+  );
   final FocusNode _addressFocusNode = FocusNode();
 
   InAppWebViewController? _webViewController;
@@ -106,8 +107,10 @@ class _UnlockBrowserScreenState extends State<UnlockBrowserScreen> {
             ),
             filled: true,
             fillColor: theme.cardColor,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 10,
+            ),
           ),
           onSubmitted: (value) async {
             await _loadFromAddressBar(value);
@@ -131,9 +134,7 @@ class _UnlockBrowserScreenState extends State<UnlockBrowserScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 8),
-                        ],
+                        children: [const SizedBox(height: 8)],
                       ),
                     ),
                   );

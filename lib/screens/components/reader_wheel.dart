@@ -181,8 +181,9 @@ Widget readerMouseWheel({
           event.scrollDelta == Offset.zero) {
         return;
       }
-      GestureBinding.instance.pointerSignalResolver.register(event,
-          (PointerSignalEvent event) {
+      GestureBinding.instance.pointerSignalResolver.register(event, (
+        PointerSignalEvent event,
+      ) {
         onScroll(event as PointerScrollEvent);
       });
     },

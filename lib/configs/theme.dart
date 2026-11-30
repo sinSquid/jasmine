@@ -18,8 +18,10 @@ final ColorScheme _darkColorScheme = ColorScheme.fromSeed(
   brightness: Brightness.dark,
 );
 
-final ThemeData _lightTheme =
-    _buildAppTheme(_lightColorScheme, Brightness.light);
+final ThemeData _lightTheme = _buildAppTheme(
+  _lightColorScheme,
+  Brightness.light,
+);
 final ThemeData _darkTheme = _buildAppTheme(_darkColorScheme, Brightness.dark);
 
 ThemeData get lightTheme => theme != "2" ? _lightTheme : _darkTheme;
@@ -29,21 +31,20 @@ ThemeData get darkTheme => theme != "1" ? _darkTheme : _lightTheme;
 const _propertyName = "theme";
 late String theme = "0";
 
-Map<String, String> _nameMap = {
-  "0": "自动 (如果设备支持)",
-  "1": "保持亮色",
-  "2": "保持暗色",
-};
+Map<String, String> _nameMap = {"0": "自动 (如果设备支持)", "1": "保持亮色", "2": "保持暗色"};
 
 ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
   final typography = Typography.material2021();
-  final textTheme =
-      brightness == Brightness.light ? typography.black : typography.white;
-  final navLabelStyle = (textTheme.labelSmall ??
-          const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))
-      .copyWith(fontWeight: FontWeight.w600);
-  final statusBarIconBrightness =
-      brightness == Brightness.light ? Brightness.dark : Brightness.light;
+  final textTheme = brightness == Brightness.light
+      ? typography.black
+      : typography.white;
+  final navLabelStyle =
+      (textTheme.labelSmall ??
+              const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))
+          .copyWith(fontWeight: FontWeight.w600);
+  final statusBarIconBrightness = brightness == Brightness.light
+      ? Brightness.dark
+      : Brightness.light;
   final statusBarBrightness = statusBarIconBrightness;
   final statusBarOverlay = SystemUiOverlayStyle(
     statusBarColor: scheme.surface,
@@ -66,8 +67,9 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
       foregroundColor: scheme.onSurface,
       elevation: 1,
       centerTitle: true,
-      titleTextStyle:
-          textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
     ),
     bottomAppBarTheme: BottomAppBarThemeData(
       color: scheme.surface,
@@ -101,14 +103,17 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      titleTextStyle:
-          textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
       contentTextStyle: textTheme.bodyMedium,
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: scheme.surfaceVariant,
-      contentTextStyle: textTheme.bodyMedium
-          ?.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w500),
+      contentTextStyle: textTheme.bodyMedium?.copyWith(
+        color: scheme.onSurface,
+        fontWeight: FontWeight.w500,
+      ),
       behavior: SnackBarBehavior.floating,
       elevation: 3,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -128,8 +133,9 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: scheme.primary),
       ),
-      labelStyle:
-          textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+      labelStyle: textTheme.bodyMedium?.copyWith(
+        color: scheme.onSurfaceVariant,
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
@@ -179,8 +185,9 @@ ThemeData _buildAppTheme(ColorScheme scheme, Brightness brightness) {
       selectedColor: scheme.secondaryContainer,
       secondarySelectedColor: scheme.primaryContainer,
       labelStyle: textTheme.bodyMedium,
-      secondaryLabelStyle:
-          textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+      secondaryLabelStyle: textTheme.bodyMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
@@ -214,9 +221,9 @@ Future initTheme() async {
     SystemUiMode.edgeToEdge,
     overlays: SystemUiOverlay.values,
   );
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
+  );
   theme = await methods.loadProperty(_propertyName);
   if (theme == "") {
     theme = "0";
@@ -229,9 +236,11 @@ String themeName() {
 }
 
 Future chooseTheme(BuildContext context) async {
-  String? choose = await chooseMapDialog(context,
-      title: "选择主题",
-      values: _nameMap.map((key, value) => MapEntry(value, key)));
+  String? choose = await chooseMapDialog(
+    context,
+    title: "选择主题",
+    values: _nameMap.map((key, value) => MapEntry(value, key)),
+  );
   if (choose != null) {
     await methods.saveProperty(_propertyName, choose);
     theme = choose;

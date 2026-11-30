@@ -17,12 +17,13 @@ class Avatar extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.all(_avatarMargin),
       decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: theme.colorScheme.secondary,
-            style: BorderStyle.solid,
-            width: _avatarBorderSize,
-          )),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: theme.colorScheme.secondary,
+          style: BorderStyle.solid,
+          width: _avatarBorderSize,
+        ),
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.all(Radius.circular(size)),
         child: photoName == "?v=0?v="
@@ -33,11 +34,7 @@ class Avatar extends StatelessWidget {
                     : Colors.white,
                 size: size,
               )
-            : JMPhotoImage(
-                photoName: photoName,
-                width: size,
-                height: size,
-              ),
+            : JMPhotoImage(photoName: photoName, width: size, height: size),
       ),
     );
   }

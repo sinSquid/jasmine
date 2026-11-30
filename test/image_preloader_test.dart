@@ -4,27 +4,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/screens/components/image_preloader.dart';
 
 void main() {
-  test('scrolling window loads all seven images with at most two active',
-      () async {
-    final started = <int>[];
-    final pending = <int, Completer<void>>{};
-    final preloader = ImagePreloader((index) {
-      started.add(index);
-      final response = Completer<void>();
-      pending[index] = response;
-      return response.future;
-    }, maxPending: 7);
-    preloader.schedule([11, 12, 13, 14, 15, 16, 9]);
-    expect(started, [11, 12]);
-    for (final index in [11, 12, 13, 14, 15, 16, 9]) {
-      expect(pending.values.where((value) => !value.isCompleted).length,
-          lessThanOrEqualTo(2));
-      pending[index]!.complete();
-      await pumpEventQueue();
-    }
-    expect(started, [11, 12, 13, 14, 15, 16, 9]);
-    preloader.dispose();
-  });
+  test(
+    'scrolling window loads all seven images with at most two active',
+    () async {
+      final started = <int>[];
+      final pending = <int, Completer<void>>{};
+      final preloader = ImagePreloader((index) {
+        started.add(index);
+        final response = Completer<void>();
+        pending[index] = response;
+        return response.future;
+      }, maxPending: 7);
+      preloader.schedule([11, 12, 13, 14, 15, 16, 9]);
+      expect(started, [11, 12]);
+      for (final index in [11, 12, 13, 14, 15, 16, 9]) {
+        expect(
+          pending.values.where((value) => !value.isCompleted).length,
+          lessThanOrEqualTo(2),
+        );
+        pending[index]!.complete();
+        await pumpEventQueue();
+      }
+      expect(started, [11, 12, 13, 14, 15, 16, 9]);
+      preloader.dispose();
+    },
+  );
 
   test('preloads at most two images and replaces stale pending work', () async {
     final started = <int>[];
@@ -79,22 +83,24 @@ void main() {
     preloader.schedule([4]);
     expect(started, [0, 1, 2]);
   });
-  test('repeated viewport updates do not reload completed nearby files',
-      () async {
-    final started = <int>[];
-    final preloader = ImagePreloader((index) async {
-      started.add(index);
-    });
-    for (var frame = 0; frame < 100; frame++) {
-      preloader.schedule([1, 2, 3]);
+  test(
+    'repeated viewport updates do not reload completed nearby files',
+    () async {
+      final started = <int>[];
+      final preloader = ImagePreloader((index) async {
+        started.add(index);
+      });
+      for (var frame = 0; frame < 100; frame++) {
+        preloader.schedule([1, 2, 3]);
+        await pumpEventQueue();
+      }
+      expect(started, [1, 2, 3]);
+      preloader.schedule([2, 3, 4]);
       await pumpEventQueue();
-    }
-    expect(started, [1, 2, 3]);
-    preloader.schedule([2, 3, 4]);
-    await pumpEventQueue();
-    expect(started, [1, 2, 3, 4]);
-    preloader.dispose();
-  });
+      expect(started, [1, 2, 3, 4]);
+      preloader.dispose();
+    },
+  );
 
   test('failed preloads remain retryable in the same viewport', () async {
     var attempts = 0;

@@ -60,18 +60,20 @@ class _AppScreenState extends State<AppScreen> {
     setState(() {
       _selectedIndex = index;
     });
-    _pageController.jumpToPage(
-      index,
-    );
+    _pageController.jumpToPage(index);
   }
 
   @override
   Widget build(BuildContext context) {
     return ComicFloatingSearchBarScreen(
       onQuery: (value) {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) {
-          return ComicSearchScreen(initKeywords: value);
-        }));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) {
+              return ComicSearchScreen(initKeywords: value);
+            },
+          ),
+        );
       },
       controller: _searchBarController,
       child: Scaffold(
@@ -90,11 +92,13 @@ class _AppScreenState extends State<AppScreen> {
           selectedIndex: _selectedIndex,
           onDestinationSelected: _onItemTapped,
           destinations: _screens
-              .map((e) => NavigationDestination(
-                    icon: e.icon,
-                    selectedIcon: e.activeIcon,
-                    label: e.title,
-                  ))
+              .map(
+                (e) => NavigationDestination(
+                  icon: e.icon,
+                  selectedIcon: e.activeIcon,
+                  label: e.title,
+                ),
+              )
               .toList(),
         ),
       ),

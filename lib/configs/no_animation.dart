@@ -21,8 +21,11 @@ Future<void> setNoAnimation(bool value) async {
 }
 
 Future<void> _chooseNoAnimation(BuildContext context) async {
-  String? result = await chooseListDialog<String>(context,
-      title: "取消键盘或音量翻页动画", values: ["是", "否"]);
+  String? result = await chooseListDialog<String>(
+    context,
+    title: "取消键盘或音量翻页动画",
+    values: ["是", "否"],
+  );
   if (result != null) {
     await setNoAnimation(result == "是");
   }

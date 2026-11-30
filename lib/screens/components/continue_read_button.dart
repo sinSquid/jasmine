@@ -33,11 +33,13 @@ class _ContinueReadButtonState extends State<ContinueReadButton> {
           text = '加载中';
         } else {
           ViewLog? viewLog = snapshot.data;
-          final validChapter = viewLog != null &&
+          final validChapter =
+              viewLog != null &&
               (widget.album.series.isEmpty
                   ? viewLog.lastViewChapterId == widget.album.id
                   : widget.album.series.any(
-                      (chapter) => chapter.id == viewLog.lastViewChapterId));
+                      (chapter) => chapter.id == viewLog.lastViewChapterId,
+                    ));
           if (!validChapter) {
             onPressed = () {
               if (widget.album.series.isEmpty) {
@@ -45,8 +47,9 @@ class _ContinueReadButtonState extends State<ContinueReadButton> {
               } else {
                 final chapters = [...widget.album.series];
                 chapters.sort(
-                  (a, b) => (int.tryParse(a.sort) ?? 0)
-                      .compareTo(int.tryParse(b.sort) ?? 0),
+                  (a, b) => (int.tryParse(a.sort) ?? 0).compareTo(
+                    int.tryParse(b.sort) ?? 0,
+                  ),
                 );
                 widget.onChoose(chapters.first.id, 0);
               }
@@ -55,10 +58,7 @@ class _ContinueReadButtonState extends State<ContinueReadButton> {
           } else {
             final log = viewLog;
             onPressed = () {
-              widget.onChoose(
-                log.lastViewChapterId,
-                log.lastViewPage,
-              );
+              widget.onChoose(log.lastViewChapterId, log.lastViewPage);
             };
             text = '继续阅读'; // todo names and pages
             if (widget.album.series.isNotEmpty) {

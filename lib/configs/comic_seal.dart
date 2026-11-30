@@ -63,9 +63,7 @@ Future<List<String>?> _showStringArrayEditor(
             controller: controller,
             minLines: 6,
             maxLines: 12,
-            decoration: InputDecoration(
-              hintText: hintText,
-            ),
+            decoration: InputDecoration(hintText: hintText),
           ),
         ),
         actions: [

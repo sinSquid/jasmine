@@ -6,14 +6,13 @@ Widget rightClickPop({
   required Widget child,
   required BuildContext context,
   bool canPop = true,
-}) =>
-    currentUsingRightClickPop()
-        ? GestureDetector(
-            onSecondaryTap: () {
-              if (canPop && context.mounted) {
-                Navigator.of(context).maybePop();
-              }
-            },
-            child: child,
-          )
-        : child;
+}) => currentUsingRightClickPop()
+    ? GestureDetector(
+        onSecondaryTap: () {
+          if (canPop && context.mounted) {
+            Navigator.of(context).maybePop();
+          }
+        },
+        child: child,
+      )
+    : child;

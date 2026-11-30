@@ -35,21 +35,24 @@ class ImagePreloader {
   }
 
   void _drain() {
-    while (
-        !_disposed && _active.length < maxConcurrent && _pending.isNotEmpty) {
+    while (!_disposed &&
+        _active.length < maxConcurrent &&
+        _pending.isNotEmpty) {
       final index = _pending.removeFirst();
       _active.add(index);
-      unawaited(NativeCallScheduler.speculative(
-          () => Future.sync(() => _load(index)),
-          isCancelled: () => _disposed || !_wanted.contains(index)).then<void>(
-        (_) {
-          if (!_disposed && _wanted.contains(index)) _completed.add(index);
-        },
-        onError: (Object _, StackTrace __) {},
-      ).whenComplete(() {
-        _active.remove(index);
-        _drain();
-      }));
+      unawaited(
+        NativeCallScheduler.speculative(
+              () => Future.sync(() => _load(index)),
+              isCancelled: () => _disposed || !_wanted.contains(index),
+            )
+            .then<void>((_) {
+              if (!_disposed && _wanted.contains(index)) _completed.add(index);
+            }, onError: (Object _, StackTrace __) {})
+            .whenComplete(() {
+              _active.remove(index);
+              _drain();
+            }),
+      );
     }
   }
 

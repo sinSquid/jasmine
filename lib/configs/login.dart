@@ -9,12 +9,7 @@ import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/configs/content_convert.dart';
 import 'package:jasmine/configs/is_pro.dart';
 
-enum LoginStatus {
-  notSet,
-  logging,
-  loginField,
-  loginSuccess,
-}
+enum LoginStatus { notSet, logging, loginField, loginSuccess }
 
 late SelfInfo _selfInfo;
 LoginStatus _status = LoginStatus.notSet;
@@ -82,12 +77,16 @@ Widget createFavoriteFolderItemTile(BuildContext context) {
         return;
       }
       final revision = sessionRevision;
-      var name = await displayTextInputDialog(context,
-          title: "创建收藏文件夹", hint: "文件夹名称");
+      var name = await displayTextInputDialog(
+        context,
+        title: "创建收藏文件夹",
+        hint: "文件夹名称",
+      );
       if (!context.mounted ||
           revision != sessionRevision ||
           name == null ||
-          name.trim().isEmpty) return;
+          name.trim().isEmpty)
+        return;
       await methods.createFavoriteFolder(name.trim());
       await fav(context);
       defaultToast(context, "创建成功");
@@ -139,12 +138,16 @@ Widget renameFavoriteFolderItemTile(BuildContext context) {
           revision == sessionRevision &&
           v != null &&
           v != 0) {
-        var name = await displayTextInputDialog(context,
-            title: "重命名收藏文件夹", hint: "文件夹名称");
+        var name = await displayTextInputDialog(
+          context,
+          title: "重命名收藏文件夹",
+          hint: "文件夹名称",
+        );
         if (!context.mounted ||
             revision != sessionRevision ||
             name == null ||
-            name.trim().isEmpty) return;
+            name.trim().isEmpty)
+          return;
         await methods.renameFavoriteFolder(v, name.trim());
         await fav(context);
         defaultToast(context, "重命名成功");
@@ -154,9 +157,10 @@ Widget renameFavoriteFolderItemTile(BuildContext context) {
 }
 
 Map<String, int> favoriteFolderChoices({String defaultLabel = '默认'}) => {
-      for (final item in favData) '${ccConvert(item.name)} (#${item.fid})': item.fid,
-      defaultLabel: 0,
-    };
+  for (final item in favData)
+    '${ccConvert(item.name)} (#${item.fid})': item.fid,
+  defaultLabel: 0,
+};
 
 Future<void> fav(BuildContext buildContext) async {
   final revision = _sessionRevision;
@@ -165,7 +169,8 @@ Future<void> fav(BuildContext buildContext) async {
     final result = await methods.favorite();
     if (revision == _sessionRevision &&
         request == _favoriteRevision &&
-        loginStatus == LoginStatus.loginSuccess) favData = result.folderList;
+        loginStatus == LoginStatus.loginSuccess)
+      favData = result.folderList;
   } catch (_) {
     if (revision == _sessionRevision) defaultToast(buildContext, '收藏夹刷新失败，请重试');
   }
@@ -180,7 +185,10 @@ Future<void> _refreshPro() async {
 }
 
 Future<void> login(
-    String username, String password, BuildContext context) async {
+  String username,
+  String password,
+  BuildContext context,
+) async {
   final revision = _beginSession();
   try {
     final result = await methods.login(username, password);
@@ -207,9 +215,7 @@ Future loginDialog(BuildContext context) async {
         width: 30,
         height: 30,
         color: Colors.black.withOpacity(.1),
-        child: Center(
-          child: _LoginDialog(),
-        ),
+        child: Center(child: _LoginDialog()),
       );
     },
   );
@@ -239,8 +245,8 @@ class LoginAgreementHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final agreeStyle = Theme.of(context).textTheme.bodyMedium
-        //        ?.copyWith(color: Colors.grey)
-        ;
+    //        ?.copyWith(color: Colors.grey)
+    ;
     final agreeLinkStyle = agreeStyle?.copyWith(
       decoration: TextDecoration.underline,
       // decorationColor: Colors.grey.shade600,
@@ -298,10 +304,7 @@ class _LoginAgreementSheet extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 children: [
-                  Text(
-                    "继续登录/使用即表示您已阅读并同意以下内容：",
-                    style: bodyStyle,
-                  ),
+                  Text("继续登录/使用即表示您已阅读并同意以下内容：", style: bodyStyle),
                   const SizedBox(height: 10),
                   Text(
                     "1. 为保障安全与改进服务，您的登录、浏览、搜索、下载等操作记录（含必要的设备与网络信息）可能会被供应商或服务器保存与分析。",
@@ -318,10 +321,7 @@ class _LoginAgreementSheet extends StatelessWidget {
                     style: bodyStyle,
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    "4. 我们可能在必要时更新协议内容；更新后继续使用视为您接受更新。",
-                    style: bodyStyle,
-                  ),
+                  Text("4. 我们可能在必要时更新协议内容；更新后继续使用视为您接受更新。", style: bodyStyle),
                   const SizedBox(height: 12),
                   Text(
                     "* 若您不同意上述条款，请停止登录并退出使用。",
@@ -339,10 +339,7 @@ class _LoginAgreementSheet extends StatelessWidget {
                   onPressed: () => Navigator.of(context).pop(),
                   child: const Padding(
                     padding: EdgeInsets.all(10),
-                    child: Text(
-                      "我知道了",
-                      style: TextStyle(color: Colors.white),
-                    ),
+                    child: Text("我知道了", style: TextStyle(color: Colors.white)),
                   ),
                 ),
               ),
@@ -403,14 +400,15 @@ class _LoginDialogState extends State<_LoginDialog> {
             if (_loading) const LinearProgressIndicator(),
             if (_loadFailed)
               TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _loading = true;
-                      _loadFailed = false;
-                    });
-                    _loadCredentials();
-                  },
-                  child: const Text('凭据读取失败，点击重试')),
+                onPressed: () {
+                  setState(() {
+                    _loading = true;
+                    _loadFailed = false;
+                  });
+                  _loadCredentials();
+                },
+                child: const Text('凭据读取失败，点击重试'),
+              ),
             Row(
               children: [
                 IconButton(

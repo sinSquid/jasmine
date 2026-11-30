@@ -22,14 +22,17 @@ class _ProScreenState extends State<ProScreen> {
 
   @override
   void initState() {
-    methods.loadLastLoginUsername().then((value) {
-      if (!mounted) return;
-      setState(() {
-        _username = value;
-      });
-    }, onError: (Object error) {
-      if (mounted) defaultToast(context, '账号读取失败');
-    });
+    methods.loadLastLoginUsername().then(
+      (value) {
+        if (!mounted) return;
+        setState(() {
+          _username = value;
+        });
+      },
+      onError: (Object error) {
+        if (mounted) defaultToast(context, '账号读取失败');
+      },
+    );
     proEvent.subscribe(_setState);
     super.initState();
   }
@@ -53,9 +56,7 @@ class _ProScreenState extends State<ProScreen> {
     var size = MediaQuery.of(context).size;
     var min = size.width < size.height ? size.width : size.height;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("发电中心"),
-      ),
+      appBar: AppBar(title: const Text("发电中心")),
       body: ListView(
         children: [
           SizedBox(
@@ -98,9 +99,7 @@ class _ProScreenState extends State<ProScreen> {
               Expanded(
                 child: ListTile(
                   title: const Text("PAT会员"),
-                  subtitle: Text(
-                    proInfoPat.isPro ? "发电中" : "未发电",
-                  ),
+                  subtitle: Text(proInfoPat.isPro ? "发电中" : "未发电"),
                   onTap: () {
                     defaultToast(context, "点击下方PAT会员进行设置");
                   },
@@ -179,118 +178,129 @@ class _ProScreenState extends State<ProScreen> {
 
       List<TextSpan> append = [];
       if (proInfoPat.bindUid == "") {
-        append.add(const TextSpan(
-          text: "\n(点击绑定到当前账号)",
-          style: TextStyle(color: Colors.blue),
-        ));
+        append.add(
+          const TextSpan(
+            text: "\n(点击绑定到当前账号)",
+            style: TextStyle(color: Colors.blue),
+          ),
+        );
       } else if (proInfoPat.bindUid != _username) {
-        append.add(const TextSpan(
-          text: "\n(已绑定到其他账号，点击重新绑定)",
-          style: TextStyle(color: Colors.red),
-        ));
+        append.add(
+          const TextSpan(
+            text: "\n(已绑定到其他账号，点击重新绑定)",
+            style: TextStyle(color: Colors.red),
+          ),
+        );
       } else if (proInfoPat.isPro == false) {
-        append.add(const TextSpan(
-          text: "\n(未检测到发电状态)",
-          style: TextStyle(color: Colors.orange),
-        ));
+        append.add(
+          const TextSpan(
+            text: "\n(未检测到发电状态)",
+            style: TextStyle(color: Colors.orange),
+          ),
+        );
       } else {
-        append.add(const TextSpan(
-          text: "\n(正常)",
-          style: TextStyle(color: Colors.green),
-        ));
+        append.add(
+          const TextSpan(
+            text: "\n(正常)",
+            style: TextStyle(color: Colors.green),
+          ),
+        );
       }
 
-      widgets.add(ListTile(
-        onTap: () => runUiAction(context, () async {
-          var choose = await chooseMapDialog<int>(
-            context,
-            title: "选择操作",
-            values: {
-              "更新PAT状态": 2,
-              "绑定到当前账号": 3,
-              "更换PAT密钥": 1,
-              "清除PAT信息": 4,
-            },
-          );
-          switch (choose) {
-            case 1:
-              addPatAccount();
-              break;
-            case 2:
-              reloadPatAccount();
-              break;
-            case 3:
-              bindThisAccount();
-              break;
-            case 4:
-              clearPatInfo();
-              break;
-          }
-        }),
-        title: const Text("PAT会员"),
-        subtitle: Text.rich(TextSpan(children: [
-          TextSpan(text: text),
-          ...append,
-        ])),
-      ));
+      widgets.add(
+        ListTile(
+          onTap: () => runUiAction(context, () async {
+            var choose = await chooseMapDialog<int>(
+              context,
+              title: "选择操作",
+              values: {"更新PAT状态": 2, "绑定到当前账号": 3, "更换PAT密钥": 1, "清除PAT信息": 4},
+            );
+            switch (choose) {
+              case 1:
+                addPatAccount();
+                break;
+              case 2:
+                reloadPatAccount();
+                break;
+              case 3:
+                bindThisAccount();
+                break;
+              case 4:
+                clearPatInfo();
+                break;
+            }
+          }),
+          title: const Text("PAT会员"),
+          subtitle: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: text),
+                ...append,
+              ],
+            ),
+          ),
+        ),
+      );
     } else {
-      widgets.add(ListTile(
-        onTap: () {
-          addPatAccount();
-        },
-        title: const Text("PAT会员"),
-        subtitle: const Text("点击绑定PAT会员"),
-      ));
+      widgets.add(
+        ListTile(
+          onTap: () {
+            addPatAccount();
+          },
+          title: const Text("PAT会员"),
+          subtitle: const Text("点击绑定PAT会员"),
+        ),
+      );
     }
     return widgets;
   }
 
   Future<void> addPatAccount() => runUiAction(context, () async {
-        String? key = await displayTextInputDialog(context, title: "输入PAT授权码");
-        if (mounted && key != null && key.isNotEmpty) {
-          await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (BuildContext context) {
-                return AccessKeyReplaceScreen(accessKey: key);
-              },
-            ),
-          );
-          await reloadIsPro();
-          if (mounted) setState(() {});
-        }
-      });
+    String? key = await displayTextInputDialog(context, title: "输入PAT授权码");
+    if (mounted && key != null && key.isNotEmpty) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (BuildContext context) {
+            return AccessKeyReplaceScreen(accessKey: key);
+          },
+        ),
+      );
+      await reloadIsPro();
+      if (mounted) setState(() {});
+    }
+  });
 
   Future<void> reloadPatAccount() => runUiAction(context, () async {
-        defaultToast(context, "请稍候");
-        try {
-          await methods.reloadPatAccount();
-          await reloadIsPro();
-          defaultToast(context, "SUCCESS");
-        } catch (e) {
-          defaultToast(context, "FAIL : $e");
-        }
-        if (mounted) setState(() {});
-      });
+    defaultToast(context, "请稍候");
+    try {
+      await methods.reloadPatAccount();
+      await reloadIsPro();
+      defaultToast(context, "SUCCESS");
+    } catch (e) {
+      defaultToast(context, "FAIL : $e");
+    }
+    if (mounted) setState(() {});
+  });
 
   Future<void> bindThisAccount() => runUiAction(context, () async {
-        defaultToast(context, "请稍候");
-        try {
-          await methods.bindPatAccount(proInfoPat.accessKey, _username);
-          await methods.reloadPatAccount();
-          await reloadIsPro();
-          defaultToast(context, "SUCCESS");
-        } catch (e) {
-          defaultToast(context, "FAIL : $e");
-        }
-        if (mounted) setState(() {});
-      });
+    defaultToast(context, "请稍候");
+    try {
+      await methods.bindPatAccount(proInfoPat.accessKey, _username);
+      await methods.reloadPatAccount();
+      await reloadIsPro();
+      defaultToast(context, "SUCCESS");
+    } catch (e) {
+      defaultToast(context, "FAIL : $e");
+    }
+    if (mounted) setState(() {});
+  });
 
   Future<void> clearPatInfo() => runUiAction(context, () async {
-        await methods.clearPat();
-        await reloadIsPro();
-        defaultToast(context, "已清除");
-        if (mounted) setState(() {});
-      });
+    await methods.clearPat();
+    await reloadIsPro();
+    defaultToast(context, "已清除");
+    if (mounted) setState(() {});
+  });
 }
 
 class ProServerNameWidget extends StatefulWidget {
@@ -338,9 +348,7 @@ class _ProServerNameWidgetState extends State<ProServerNameWidget> {
         final serverName = await chooseMapDialog(
           context,
           title: "选择发电方式",
-          values: {
-            for (final id in _proServerIds) id: id,
-          },
+          values: {for (final id in _proServerIds) id: id},
         );
         if (serverName != null && serverName.isNotEmpty) {
           final name = serverName;
@@ -437,7 +445,10 @@ class _ReferralTilesState extends State<ReferralTiles> {
               return;
             }
             if (_referrer.isNotEmpty) return;
-            final name = await displayTextInputDialog(context, title: "填写推荐人用户名");
+            final name = await displayTextInputDialog(
+              context,
+              title: "填写推荐人用户名",
+            );
             if (name == null || name.trim().isEmpty) return;
             await _referral(
               jsonEncode({"action": "bind", "referrer": name.trim()}),
@@ -473,7 +484,10 @@ int _asInt(Object? value) {
 String _campaignLabel(int start, int end) {
   if (start <= 0 || end <= 0) return "";
   String fmt(int seconds) {
-    final time = DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true).toLocal();
+    final time = DateTime.fromMillisecondsSinceEpoch(
+      seconds * 1000,
+      isUtc: true,
+    ).toLocal();
     String two(int value) => value.toString().padLeft(2, "0");
     return "${time.year}-${two(time.month)}-${two(time.day)} ${two(time.hour)}:${two(time.minute)}";
   }

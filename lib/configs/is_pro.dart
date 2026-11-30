@@ -19,7 +19,7 @@ ProInfoPat get proInfoPat =>
       "re_bind": 0,
       "error_type": 0,
       "error_msg": "",
-      "access_key": ""
+      "access_key": "",
     });
 
 final proEvent = Event();

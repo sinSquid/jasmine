@@ -3,9 +3,12 @@ import 'package:flutter/scheduler.dart';
 
 /// A static gradient: long image lists do not keep shimmer tickers running.
 class ReaderImagePlaceholder extends StatelessWidget {
-  const ReaderImagePlaceholder(
-      {Key? key, this.width, this.height, this.statusScale = 1})
-      : super(key: key);
+  const ReaderImagePlaceholder({
+    Key? key,
+    this.width,
+    this.height,
+    this.statusScale = 1,
+  }) : super(key: key);
 
   final double? width;
   final double? height;
@@ -33,17 +36,23 @@ class ReaderImagePlaceholder extends StatelessWidget {
               ],
             ),
           ),
-          child: LayoutBuilder(builder: (context, constraints) {
-            final scale =
-                statusScale.isFinite && statusScale > 0 ? statusScale : 1.0;
-            final size = (24 * scale)
-                .clamp(0.0, constraints.biggest.shortestSide)
-                .toDouble();
-            return Center(
-              child: Icon(Icons.image_outlined,
-                  size: size, color: color.withValues(alpha: 0.65)),
-            );
-          }),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = statusScale.isFinite && statusScale > 0
+                  ? statusScale
+                  : 1.0;
+              final size = (24 * scale)
+                  .clamp(0.0, constraints.biggest.shortestSide)
+                  .toDouble();
+              return Center(
+                child: Icon(
+                  Icons.image_outlined,
+                  size: size,
+                  color: color.withValues(alpha: 0.65),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -97,8 +106,10 @@ class _FadingReaderImageState extends State<FadingReaderImage>
     vsync: this,
     duration: const Duration(milliseconds: 280),
   )..addStatusListener(_onFadeStatus);
-  late final CurvedAnimation _opacity =
-      CurvedAnimation(parent: _fade, curve: Curves.easeOutCubic);
+  late final CurvedAnimation _opacity = CurvedAnimation(
+    parent: _fade,
+    curve: Curves.easeOutCubic,
+  );
   ImageInfo? _imageInfo;
   ImageStream? _stream;
   ImageStreamListener? _listener;
@@ -118,8 +129,8 @@ class _FadingReaderImageState extends State<FadingReaderImage>
 
   double get _statusScale =>
       widget.statusScale.isFinite && widget.statusScale > 0
-          ? widget.statusScale
-          : 1;
+      ? widget.statusScale
+      : 1;
 
   @override
   void didChangeDependencies() {
@@ -150,10 +161,12 @@ class _FadingReaderImageState extends State<FadingReaderImage>
   }
 
   void _resolve({bool force = false}) {
-    final configuration = createLocalImageConfiguration(context,
-        size: widget.width != null && widget.height != null
-            ? Size(widget.width!, widget.height!)
-            : null);
+    final configuration = createLocalImageConfiguration(
+      context,
+      size: widget.width != null && widget.height != null
+          ? Size(widget.width!, widget.height!)
+          : null,
+    );
     if (!force &&
         configuration == _configuration &&
         _provider == widget.image) {
@@ -180,18 +193,21 @@ class _FadingReaderImageState extends State<FadingReaderImage>
       _useCachedInitial(initial, configuration, generation);
     }
     final stream = provider.resolve(configuration);
-    final listener = ImageStreamListener((info, synchronousCall) {
-      if (!mounted || generation != _generation) {
-        info.dispose();
-        return;
-      }
-      _detachInitial();
-      _scheduleImageSize(info);
-      _showFrame(info, synchronousCall);
-    }, onError: (Object error, StackTrace? stack) {
-      if (!mounted || generation != _generation) return;
-      setState(() => _failed = true);
-    });
+    final listener = ImageStreamListener(
+      (info, synchronousCall) {
+        if (!mounted || generation != _generation) {
+          info.dispose();
+          return;
+        }
+        _detachInitial();
+        _scheduleImageSize(info);
+        _showFrame(info, synchronousCall);
+      },
+      onError: (Object error, StackTrace? stack) {
+        if (!mounted || generation != _generation) return;
+        setState(() => _failed = true);
+      },
+    );
     _stream = stream;
     _listener = listener;
     stream.addListener(listener);
@@ -204,8 +220,10 @@ class _FadingReaderImageState extends State<FadingReaderImage>
       return;
     }
     final generation = _generation;
-    final size =
-        Size(info.image.width.toDouble(), info.image.height.toDouble());
+    final size = Size(
+      info.image.width.toDouble(),
+      info.image.height.toDouble(),
+    );
     _imageSizeNotificationGeneration = generation;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (_imageSizeNotificationGeneration == generation) {
@@ -219,8 +237,11 @@ class _FadingReaderImageState extends State<FadingReaderImage>
     });
   }
 
-  Future<void> _useCachedInitial(ImageProvider provider,
-      ImageConfiguration configuration, int generation) async {
+  Future<void> _useCachedInitial(
+    ImageProvider provider,
+    ImageConfiguration configuration,
+    int generation,
+  ) async {
     // Obtain the key once, then access the cache synchronously. Resolving this
     // provider again could instead start a fresh decode after a cache eviction.
     final Object key;
@@ -240,24 +261,30 @@ class _FadingReaderImageState extends State<FadingReaderImage>
     });
     if (completer == null) return;
     final stream = ImageStream()..setCompleter(completer);
-    final listener = ImageStreamListener((info, synchronousCall) {
-      if (!mounted || generation != _generation || _imageInfo != null) {
-        info.dispose();
-      } else {
-        _showFrame(info, true, clearError: false);
-      }
-      _detachInitial();
-    }, onError: (Object error, StackTrace? stack) {
-      // A failed optional cached frame does not replace the primary load state.
-      _detachInitial();
-    });
+    final listener = ImageStreamListener(
+      (info, synchronousCall) {
+        if (!mounted || generation != _generation || _imageInfo != null) {
+          info.dispose();
+        } else {
+          _showFrame(info, true, clearError: false);
+        }
+        _detachInitial();
+      },
+      onError: (Object error, StackTrace? stack) {
+        // A failed optional cached frame does not replace the primary load state.
+        _detachInitial();
+      },
+    );
     _initialStream = stream;
     _initialListener = listener;
     stream.addListener(listener);
   }
 
-  void _showFrame(ImageInfo info, bool synchronousCall,
-      {bool clearError = true}) {
+  void _showFrame(
+    ImageInfo info,
+    bool synchronousCall, {
+    bool clearError = true,
+  }) {
     final firstFrame = _imageInfo == null;
     setState(() {
       _replaceFrame(info);
@@ -331,69 +358,74 @@ class _FadingReaderImageState extends State<FadingReaderImage>
     super.dispose();
   }
 
-  Widget _scaledStatus(Widget Function(BoxConstraints constraints) builder,
-      {Alignment alignment = Alignment.center}) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final scaledConstraints = BoxConstraints(
-        maxWidth: constraints.maxWidth / _statusScale,
-        maxHeight: constraints.maxHeight / _statusScale,
-      );
-      return Align(
-        alignment: alignment,
-        child: Transform.scale(
-          scale: _statusScale,
+  Widget _scaledStatus(
+    Widget Function(BoxConstraints constraints) builder, {
+    Alignment alignment = Alignment.center,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaledConstraints = BoxConstraints(
+          maxWidth: constraints.maxWidth / _statusScale,
+          maxHeight: constraints.maxHeight / _statusScale,
+        );
+        return Align(
           alignment: alignment,
-          child: ConstrainedBox(
-            constraints: scaledConstraints,
-            child: builder(scaledConstraints),
-          ),
-        ),
-      );
-    });
-  }
-
-  Widget _errorPanel(ColorScheme colors) => _scaledStatus((constraints) {
-        if (constraints.maxWidth < 180 || constraints.maxHeight < 140) {
-          return Material(
-            color: colors.surface.withValues(alpha: 0.85),
-            shape: const CircleBorder(),
-            child: IconButton(
-              tooltip: '图片加载失败，重试',
-              onPressed: _retrying ? null : _retry,
-              constraints: BoxConstraints.tightFor(
-                width: constraints.maxWidth.clamp(0, 40).toDouble(),
-                height: constraints.maxHeight.clamp(0, 40).toDouble(),
-              ),
-              padding: EdgeInsets.zero,
-              icon: Icon(Icons.refresh,
-                  size:
-                      constraints.biggest.shortestSide.clamp(0, 20).toDouble()),
-            ),
-          );
-        }
-        return FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Material(
-            color: colors.surface.withValues(alpha: 0.85),
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.broken_image_outlined),
-                  const Text('图片加载失败'),
-                  TextButton.icon(
-                    onPressed: _retrying ? null : _retry,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('重试'),
-                  ),
-                ],
-              ),
+          child: Transform.scale(
+            scale: _statusScale,
+            alignment: alignment,
+            child: ConstrainedBox(
+              constraints: scaledConstraints,
+              child: builder(scaledConstraints),
             ),
           ),
         );
-      });
+      },
+    );
+  }
+
+  Widget _errorPanel(ColorScheme colors) => _scaledStatus((constraints) {
+    if (constraints.maxWidth < 180 || constraints.maxHeight < 140) {
+      return Material(
+        color: colors.surface.withValues(alpha: 0.85),
+        shape: const CircleBorder(),
+        child: IconButton(
+          tooltip: '图片加载失败，重试',
+          onPressed: _retrying ? null : _retry,
+          constraints: BoxConstraints.tightFor(
+            width: constraints.maxWidth.clamp(0, 40).toDouble(),
+            height: constraints.maxHeight.clamp(0, 40).toDouble(),
+          ),
+          padding: EdgeInsets.zero,
+          icon: Icon(
+            Icons.refresh,
+            size: constraints.biggest.shortestSide.clamp(0, 20).toDouble(),
+          ),
+        ),
+      );
+    }
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Material(
+        color: colors.surface.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.broken_image_outlined),
+              const Text('图片加载失败'),
+              TextButton.icon(
+                onPressed: _retrying ? null : _retry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('重试'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  });
 
   @override
   Widget build(BuildContext context) {

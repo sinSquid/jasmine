@@ -15,13 +15,17 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  testWidgets('covers decode at display size and refresh when cells are reused',
-      (tester) async {
+  testWidgets('covers decode at display size and refresh when cells are reused', (
+    tester,
+  ) async {
     final directory = (await tester.runAsync(() async {
       final directory = await Directory.systemTemp.createTemp('jasmine-cover-');
       final file = File('${directory.path}/cover.png');
-      await file.writeAsBytes(base64Decode(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'));
+      await file.writeAsBytes(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+        ),
+      );
       return directory;
     }))!;
     addTearDown(() => directory.delete(recursive: true));
@@ -36,18 +40,19 @@ void main() {
     });
 
     Widget cover(int id) => MaterialApp(
-          home: Scaffold(
-            body: JM3x4Cover(comicId: id, width: 100, height: 133),
-          ),
-        );
+      home: Scaffold(body: JM3x4Cover(comicId: id, width: 100, height: 133)),
+    );
 
     await tester.pumpWidget(cover(1));
     await tester.pumpAndSettle();
-    final image =
-        tester.widget<FadingReaderImage>(find.byType(FadingReaderImage));
+    final image = tester.widget<FadingReaderImage>(
+      find.byType(FadingReaderImage),
+    );
     expect(image.image, isA<BoundedFileImage>());
-    expect((image.image as BoundedFileImage).targetWidth,
-        (100 * tester.view.devicePixelRatio).ceil().clamp(1, 2048));
+    expect(
+      (image.image as BoundedFileImage).targetWidth,
+      (100 * tester.view.devicePixelRatio).ceil().clamp(1, 2048),
+    );
 
     await tester.pumpWidget(cover(2));
     await tester.pumpAndSettle();

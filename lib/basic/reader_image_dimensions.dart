@@ -15,9 +15,9 @@ class ReaderImageDimensions {
     this.capacity = 128,
     this.ttl = const Duration(minutes: 2),
     Duration Function()? elapsed,
-  })  : assert(capacity > 0 && capacity <= 128),
-        assert(ttl > Duration.zero && ttl <= const Duration(minutes: 2)),
-        _elapsed = elapsed ?? _monotonicClock();
+  }) : assert(capacity > 0 && capacity <= 128),
+       assert(ttl > Duration.zero && ttl <= const Duration(minutes: 2)),
+       _elapsed = elapsed ?? _monotonicClock();
 
   final int capacity;
   final Duration ttl;

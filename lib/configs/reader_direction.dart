@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 
-enum ReaderDirection {
-  topToBottom,
-  leftToRight,
-  rightToLeft,
-}
+enum ReaderDirection { topToBottom, leftToRight, rightToLeft }
 
 const _propertyName = "readerDirection";
 ReaderDirection _readerDirection = ReaderDirection.topToBottom;

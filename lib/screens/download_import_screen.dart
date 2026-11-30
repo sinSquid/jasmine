@@ -56,15 +56,11 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
 
   Widget buildScreen(BuildContext context) {
     if (_importing) {
-      return Scaffold(
-        body: ContentLoading(label: _importMessage),
-      );
+      return Scaffold(body: ContentLoading(label: _importMessage));
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('导入'),
-      ),
+      appBar: AppBar(title: const Text('导入')),
       body: ListView(
         children: [
           Container(
@@ -208,10 +204,7 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
           }
         }
       }),
-      child: const Text(
-        '选择文件夹\n(导入里面所有的zip/jmi)',
-        textAlign: TextAlign.center,
-      ),
+      child: const Text('选择文件夹\n(导入里面所有的zip/jmi)', textAlign: TextAlign.center),
     );
   }
 }

@@ -41,7 +41,8 @@ int _clampEvents(int value) => value.clamp(1, 4).toInt();
 
 int _clampStep(int value) => value.clamp(10, 100).toInt();
 
-String readerWheelModeName() => _mode == ReaderWheelMode.distance ? "按距离" : "按页";
+String readerWheelModeName() =>
+    _mode == ReaderWheelMode.distance ? "按距离" : "按页";
 
 Future<void> chooseReaderWheelMode(BuildContext context) async {
   final result = await showDialog<ReaderWheelMode>(
@@ -71,13 +72,15 @@ Future<void> chooseReaderWheelMode(BuildContext context) async {
 }
 
 Future<void> setReaderWheelEventsPerPage(int value) async {
-  _eventsPerPage = _clampEvents(value);
-  await methods.saveProperty(_eventsProperty, "$_eventsPerPage");
+  final next = _clampEvents(value);
+  await methods.saveProperty(_eventsProperty, "$next");
+  _eventsPerPage = next;
 }
 
 Future<void> setReaderWheelStepPercent(int value) async {
-  _stepPercent = _clampStep(value);
-  await methods.saveProperty(_stepProperty, "$_stepPercent");
+  final next = _clampStep(value);
+  await methods.saveProperty(_stepProperty, "$next");
+  _stepPercent = next;
 }
 
 Future<void> setReaderWheelNoAnimation(bool value) async {
@@ -93,6 +96,28 @@ class ReaderWheelSettings extends StatefulWidget {
 }
 
 class _ReaderWheelSettingsState extends State<ReaderWheelSettings> {
+  int? _eventsDraft, _stepDraft;
+  bool _busy = false;
+  Future<void> _commit(Future<void> Function() save) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await save();
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("滚轮设置保存失败，请重试")));
+    } finally {
+      if (mounted)
+        setState(() {
+          _eventsDraft = null;
+          _stepDraft = null;
+          _busy = false;
+        });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -102,7 +127,7 @@ class _ReaderWheelSettingsState extends State<ReaderWheelSettings> {
           subtitle: Text(readerWheelModeName()),
           onTap: () async {
             await chooseReaderWheelMode(context);
-            setState(() {});
+            if (mounted) setState(() {});
           },
         ),
         ListTile(
@@ -111,11 +136,12 @@ class _ReaderWheelSettingsState extends State<ReaderWheelSettings> {
             min: 1,
             max: 4,
             divisions: 3,
-            value: _eventsPerPage.toDouble(),
-            onChanged: (double value) async {
-              await setReaderWheelEventsPerPage(value.round());
-              setState(() {});
-            },
+            value: (_eventsDraft ?? _eventsPerPage).toDouble(),
+            onChanged: _busy
+                ? null
+                : (v) => setState(() => _eventsDraft = v.round()),
+            onChangeEnd: (v) =>
+                _commit(() => setReaderWheelEventsPerPage(v.round())),
           ),
         ),
         ListTile(
@@ -124,11 +150,12 @@ class _ReaderWheelSettingsState extends State<ReaderWheelSettings> {
             min: 10,
             max: 100,
             divisions: 90,
-            value: _stepPercent.toDouble(),
-            onChanged: (double value) async {
-              await setReaderWheelStepPercent(value.round());
-              setState(() {});
-            },
+            value: (_stepDraft ?? _stepPercent).toDouble(),
+            onChanged: _busy
+                ? null
+                : (v) => setState(() => _stepDraft = v.round()),
+            onChangeEnd: (v) =>
+                _commit(() => setReaderWheelStepPercent(v.round())),
           ),
         ),
         SwitchListTile(
@@ -136,7 +163,7 @@ class _ReaderWheelSettingsState extends State<ReaderWheelSettings> {
           value: _wheelNoAnimation,
           onChanged: (bool value) async {
             await setReaderWheelNoAnimation(value);
-            setState(() {});
+            if (mounted) setState(() {});
           },
         ),
       ],

@@ -7,7 +7,7 @@ import 'package:jasmine/configs/android_version.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 const _propertyName = "downloadOngoingNotification";
-late bool _downloadOngoingNotification;
+bool _downloadOngoingNotification = false;
 
 Timer? _timer;
 bool _syncing = false;
@@ -43,9 +43,7 @@ Future<void> initDownloadOngoingNotification() async {
     } catch (_) {}
   }
   _timer?.cancel();
-  _timer = Timer.periodic(const Duration(seconds: 2), (_) {
-    syncDownloadOngoingNotification();
-  });
+
   await syncDownloadOngoingNotification();
 }
 
@@ -64,40 +62,40 @@ Future<void> syncDownloadOngoingNotification() async {
     _resync = true;
     return;
   }
+  _timer?.cancel();
   _syncing = true;
   try {
     do {
       _resync = false;
-      await _syncOnce();
+      final delay = await _syncOnce();
+      if (!_resync && _downloadOngoingNotification) {
+        _timer = Timer(delay, syncDownloadOngoingNotification);
+      }
     } while (_resync);
   } finally {
     _syncing = false;
   }
 }
 
-Future<void> _syncOnce() async {
+Future<Duration> _syncOnce() async {
+  const idle = Duration(minutes: 1);
+  const active = Duration(seconds: 2);
   try {
     if (!_downloadOngoingNotification) {
       await _hide();
-      return;
+      return idle;
     }
-    final downloads = await methods.allDownloads();
-    final pending = downloads.where((album) => album.dlStatus == 0).toList();
-    if (pending.isEmpty) {
+    final progress = await methods.downloadProgress();
+    if (progress.count == 0) {
       await _hide();
-      return;
+      return idle;
     }
-    var dled = 0;
-    var total = 0;
-    for (final album in pending) {
-      dled += album.dledImageCount;
-      total += album.imageCount;
-    }
+    final dled = progress.downloaded, total = progress.total;
     const title = "正在下载";
-    final text = "${pending.length} 个任务未完成，$dled / $total";
+    final text = "${progress.count} 个任务未完成，$dled / $total";
     final payload = "$title|$text|$dled|$total";
     if (payload == _lastPayload) {
-      return;
+      return active;
     }
     final shown = await methods.showDownloadNotification(
       title: title,
@@ -106,11 +104,14 @@ Future<void> _syncOnce() async {
       max: total,
     );
     if (!shown) {
-      return;
+      return active;
     }
     _lastPayload = payload;
     _visible = true;
-  } catch (_) {}
+    return active;
+  } catch (_) {
+    return idle;
+  }
 }
 
 Future<void> _hide() async {

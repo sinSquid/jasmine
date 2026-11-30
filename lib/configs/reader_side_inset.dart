@@ -21,10 +21,15 @@ double get readerSideInsetLandscape => _landscape;
 
 Future<void> initReaderSideInset() async {
   final mode = await methods.loadProperty(_modeProperty);
-  _mode = mode == "size" ? ReaderSideInsetMode.size : ReaderSideInsetMode.percent;
-  _portrait = _stored(double.tryParse(await methods.loadProperty(_portraitProperty)) ?? 0);
-  _landscape =
-      _stored(double.tryParse(await methods.loadProperty(_landscapeProperty)) ?? 0);
+  _mode = mode == "size"
+      ? ReaderSideInsetMode.size
+      : ReaderSideInsetMode.percent;
+  _portrait = _stored(
+    double.tryParse(await methods.loadProperty(_portraitProperty)) ?? 0,
+  );
+  _landscape = _stored(
+    double.tryParse(await methods.loadProperty(_landscapeProperty)) ?? 0,
+  );
 }
 
 double _stored(double value) {
@@ -52,14 +57,16 @@ Future<void> setReaderSideInsetMode(ReaderSideInsetMode value) async {
 }
 
 Future<void> setReaderSideInsetPortrait(double value) async {
-  _portrait = _stored(value);
-  await methods.saveProperty(_portraitProperty, _portrait.toStringAsFixed(0));
+  final next = _stored(value);
+  await methods.saveProperty(_portraitProperty, next.toStringAsFixed(0));
+  _portrait = next;
   _notify();
 }
 
 Future<void> setReaderSideInsetLandscape(double value) async {
-  _landscape = _stored(value);
-  await methods.saveProperty(_landscapeProperty, _landscape.toStringAsFixed(0));
+  final next = _stored(value);
+  await methods.saveProperty(_landscapeProperty, next.toStringAsFixed(0));
+  _landscape = next;
   _notify();
 }
 
@@ -158,7 +165,8 @@ Future<void> chooseReaderSideInsetMode(BuildContext context) async {
           ),
           SimpleDialogOption(
             child: const Text("固定尺寸"),
-            onPressed: () => Navigator.of(context).pop(ReaderSideInsetMode.size),
+            onPressed: () =>
+                Navigator.of(context).pop(ReaderSideInsetMode.size),
           ),
         ],
       );
@@ -173,7 +181,8 @@ class ReaderSideInsetSettings extends StatefulWidget {
   const ReaderSideInsetSettings({Key? key}) : super(key: key);
 
   @override
-  State<ReaderSideInsetSettings> createState() => _ReaderSideInsetSettingsState();
+  State<ReaderSideInsetSettings> createState() =>
+      _ReaderSideInsetSettingsState();
 }
 
 class _ReaderSideInsetSettingsState extends State<ReaderSideInsetSettings> {
@@ -188,6 +197,9 @@ class _ReaderSideInsetSettingsState extends State<ReaderSideInsetSettings> {
     readerSideInsetListenable.removeListener(_onChanged);
     super.dispose();
   }
+
+  final _drafts = <String, double>{};
+  bool _busy = false;
 
   void _onChanged() {
     if (mounted) setState(() {});
@@ -225,7 +237,7 @@ class _ReaderSideInsetSettingsState extends State<ReaderSideInsetSettings> {
     required double maxValue,
     required Future<void> Function(double value) save,
   }) {
-    final shown = value.clamp(0.0, maxValue).toDouble();
+    final shown = (_drafts[title] ?? value).clamp(0.0, maxValue).toDouble();
     return ListTile(
       title: Text("$title : ${readerSideInsetValueLabel(shown)}"),
       subtitle: Slider(
@@ -234,7 +246,26 @@ class _ReaderSideInsetSettingsState extends State<ReaderSideInsetSettings> {
         divisions: maxValue.toInt(),
         value: shown,
         label: readerSideInsetValueLabel(shown),
-        onChanged: (double next) => save(next.roundToDouble()),
+        onChanged: _busy
+            ? null
+            : (next) => setState(() => _drafts[title] = next),
+        onChangeEnd: (next) async {
+          setState(() => _busy = true);
+          try {
+            await save(next.roundToDouble());
+          } catch (_) {
+            if (mounted)
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text("留白保存失败，请重试")));
+          } finally {
+            if (mounted)
+              setState(() {
+                _drafts.remove(title);
+                _busy = false;
+              });
+          }
+        },
       ),
     );
   }

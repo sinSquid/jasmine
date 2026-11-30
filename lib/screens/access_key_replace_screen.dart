@@ -11,7 +11,7 @@ class AccessKeyReplaceScreen extends StatefulWidget {
   final String accessKey;
 
   const AccessKeyReplaceScreen({Key? key, required this.accessKey})
-      : super(key: key);
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _AccessKeyReplaceScreenState();
@@ -101,10 +101,7 @@ class _AccessKeyReplaceScreenState extends State<AccessKeyReplaceScreen> {
           const Divider(),
           const SizedBox(height: 20),
           if (_bindUid.isEmpty)
-            ElevatedButton(
-              onPressed: _bind,
-              child: const Text("绑定到当前账号"),
-            )
+            ElevatedButton(onPressed: _bind, child: const Text("绑定到当前账号"))
           else if (_bindUid != _username)
             Column(
               children: [
@@ -126,50 +123,47 @@ class _AccessKeyReplaceScreenState extends State<AccessKeyReplaceScreen> {
               ],
             )
           else
-            ElevatedButton(
-              onPressed: _save,
-              child: const Text("保存密钥"),
-            ),
+            ElevatedButton(onPressed: _save, child: const Text("保存密钥")),
         ],
       ),
     );
   }
 
   Future<void> _bind() => runUiAction(context, () async {
-        try {
-          defaultToast(context, "绑定中...");
-          await methods.bindPatAccount(widget.accessKey, _username);
-          try {
-            await methods.reloadPatAccount();
-            await reloadIsPro();
-          } catch (_) {
-            defaultToast(context, '绑定已完成，状态刷新失败，请稍后刷新');
-            return;
-          }
-          defaultToast(context, "绑定成功");
-          if (mounted) Navigator.of(context).pop();
-        } catch (_) {
-          debugPrient('PAT 操作失败');
-          defaultToast(context, "绑定失败，请重试");
-        }
-      });
+    try {
+      defaultToast(context, "绑定中...");
+      await methods.bindPatAccount(widget.accessKey, _username);
+      try {
+        await methods.reloadPatAccount();
+        await reloadIsPro();
+      } catch (_) {
+        defaultToast(context, '绑定已完成，状态刷新失败，请稍后刷新');
+        return;
+      }
+      defaultToast(context, "绑定成功");
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      debugPrient('PAT 操作失败');
+      defaultToast(context, "绑定失败，请重试");
+    }
+  });
 
   Future<void> _save() => runUiAction(context, () async {
-        try {
-          defaultToast(context, "保存中...");
-          await methods.bindPatAccount(widget.accessKey, _username);
-          try {
-            await methods.reloadPatAccount();
-            await reloadIsPro();
-          } catch (_) {
-            defaultToast(context, '绑定已完成，状态刷新失败，请稍后刷新');
-            return;
-          }
-          defaultToast(context, "保存成功");
-          if (mounted) Navigator.of(context).pop();
-        } catch (_) {
-          debugPrient('PAT 操作失败');
-          defaultToast(context, "保存失败，请重试");
-        }
-      });
+    try {
+      defaultToast(context, "保存中...");
+      await methods.bindPatAccount(widget.accessKey, _username);
+      try {
+        await methods.reloadPatAccount();
+        await reloadIsPro();
+      } catch (_) {
+        defaultToast(context, '绑定已完成，状态刷新失败，请稍后刷新');
+        return;
+      }
+      defaultToast(context, "保存成功");
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      debugPrient('PAT 操作失败');
+      defaultToast(context, "保存失败，请重试");
+    }
+  });
 }

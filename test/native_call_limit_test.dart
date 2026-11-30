@@ -13,35 +13,37 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  test('native calls have four active slots and a bounded waiting queue',
-      () async {
-    final responses = <Completer<String>>[];
-    var active = 0;
-    var highestActive = 0;
-    var started = 0;
-    messenger.setMockMethodCallHandler(channel, (call) {
-      final response = Completer<String>();
-      responses.add(response);
-      started++;
-      active++;
-      if (active > highestActive) highestActive = active;
-      return response.future.whenComplete(() => active--);
-    });
+  test(
+    'native calls have four active slots and a bounded waiting queue',
+    () async {
+      final responses = <Completer<String>>[];
+      var active = 0;
+      var highestActive = 0;
+      var started = 0;
+      messenger.setMockMethodCallHandler(channel, (call) {
+        final response = Completer<String>();
+        responses.add(response);
+        started++;
+        active++;
+        if (active > highestActive) highestActive = active;
+        return response.future.whenComplete(() => active--);
+      });
 
-    final calls = List<Future<dynamic>>.generate(36, (_) => methods.init());
-    await pumpEventQueue();
-    expect(started, 4);
-    await expectLater(methods.init(), throwsStateError);
-
-    for (var i = 0; i < calls.length; i++) {
+      final calls = List<Future<dynamic>>.generate(36, (_) => methods.init());
       await pumpEventQueue();
-      expect(responses, isNotEmpty);
-      responses.removeAt(0).complete(success);
-    }
-    await Future.wait(calls);
-    expect(started, 36);
-    expect(highestActive, 4);
-  });
+      expect(started, 4);
+      await expectLater(methods.init(), throwsStateError);
+
+      for (var i = 0; i < calls.length; i++) {
+        await pumpEventQueue();
+        expect(responses, isNotEmpty);
+        responses.removeAt(0).complete(success);
+      }
+      await Future.wait(calls);
+      expect(started, 36);
+      expect(highestActive, 4);
+    },
+  );
 
   test('a failed native call releases its slot', () async {
     final responses = <Completer<String>>[];

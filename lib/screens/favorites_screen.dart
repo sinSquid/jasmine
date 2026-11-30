@@ -20,15 +20,15 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   int _folderId = 0;
   bool _isLoading = true;
 
-  final Map<int, String> _folderMap = {
-    0: "全部",
-  };
+  final Map<int, String> _folderMap = {0: "全部"};
 
   _chooseFolder() async {
     int? f = await chooseMapDialog(
       context,
       values: _folderMap.map(
-          (key, value) => MapEntry(key == 0 ? value : '${ccConvert(value)} (#$key)', key)),
+        (key, value) =>
+            MapEntry(key == 0 ? value : '${ccConvert(value)} (#$key)', key),
+      ),
       title: "选择文件夹",
     );
     if (f != null) {
@@ -40,21 +40,20 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     }
   }
 
-  final _sortNameMap = {
-    "mr": "收藏时间",
-    "mp": "更新时间",
-  };
+  final _sortNameMap = {"mr": "收藏时间", "mp": "更新时间"};
   String _sort = "mr";
 
   Future<void> _chooseSort() => runUiAction(context, () async {
-        if (_isLoading) return;
-        final value = await chooseMapDialog(context,
-            values: _sortNameMap.map((key, value) => MapEntry(value, key)),
-            title: '选择排序');
-        if (value == null || !mounted) return;
-        await methods.saveProperty('favorites_sort', value);
-        if (mounted) setState(() => _sort = value);
-      });
+    if (_isLoading) return;
+    final value = await chooseMapDialog(
+      context,
+      values: _sortNameMap.map((key, value) => MapEntry(value, key)),
+      title: '选择排序',
+    );
+    if (value == null || !mounted) return;
+    await methods.saveProperty('favorites_sort', value);
+    if (mounted) setState(() => _sort = value);
+  });
 
   @override
   void initState() {
@@ -149,14 +148,17 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     _folderMap
                       ..clear()
                       ..[0] = "全部"
-                      ..addEntries(response.folderList
-                          .map((f) => MapEntry(f.fid, f.name)));
+                      ..addEntries(
+                        response.folderList.map((f) => MapEntry(f.fid, f.name)),
+                      );
                   });
                 }
                 if (revision != sessionRevision)
                   throw StateError('登录状态已变化，请刷新');
                 return InnerComicPage(
-                    total: response.total, list: response.list);
+                  total: response.total,
+                  list: response.list,
+                );
               },
             ),
     );

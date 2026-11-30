@@ -37,9 +37,7 @@ class _CommentsScreenState extends State<CommentsScreen>
 
   Widget buildScreen(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("讨论区"),
-      ),
+      appBar: AppBar(title: const Text("讨论区")),
       body: _body(),
     );
   }
@@ -63,7 +61,10 @@ class _CommentsScreenState extends State<CommentsScreen>
           child: SingleChildScrollView(
             child: _idx == 0
                 ? const ComicCommentsList(
-                    mode: "manhua", aid: null, gotoComic: true)
+                    mode: "manhua",
+                    aid: null,
+                    gotoComic: true,
+                  )
                 : const SelfCommentList(),
           ),
         ),

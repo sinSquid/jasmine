@@ -45,8 +45,9 @@ class _VerifyPasswordState extends State<VerifyPassword> {
                   if (password == savedPassword) {
                     Navigator.of(context).pop(true);
                   } else {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(const SnackBar(content: Text("密码错误")));
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(const SnackBar(content: Text("密码错误")));
                   }
                 }),
                 child: const Text("确定"),
@@ -79,15 +80,8 @@ class _SetPasswordState extends State<SetPassword> {
           padding: const EdgeInsets.all(30),
           child: Column(
             children: [
-              const Text(
-                "密码初始化",
-                style: TextStyle(
-                  height: 18,
-                ),
-              ),
-              Container(
-                height: 10,
-              ),
+              const Text("密码初始化", style: TextStyle(height: 18)),
+              Container(height: 10),
               TextField(
                 obscureText: true,
                 autocorrect: false,
@@ -97,9 +91,7 @@ class _SetPasswordState extends State<SetPassword> {
                   _password = value;
                 },
               ),
-              Container(
-                height: 10,
-              ),
+              Container(height: 10),
               TextField(
                 obscureText: true,
                 autocorrect: false,
@@ -109,9 +101,7 @@ class _SetPasswordState extends State<SetPassword> {
                   _password2 = value;
                 },
               ),
-              Container(
-                height: 10,
-              ),
+              Container(height: 10),
               Row(
                 children: [
                   ElevatedButton(
@@ -126,7 +116,8 @@ class _SetPasswordState extends State<SetPassword> {
                       onPressed: () => runUiAction(context, () async {
                         if (_password != _password2) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text("两次输入的密码不一致")));
+                            const SnackBar(content: Text("两次输入的密码不一致")),
+                          );
                           return;
                         }
                         await methods.saveProperty(_key, _password);

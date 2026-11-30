@@ -13,8 +13,10 @@ bool _deletingHistory = false;
 Future<List<SearchHistory>>? _historyRequest;
 
 Future<void> showComicSearch(
-    BuildContext context, FloatingSearchBarController controller,
-    {required String keywords}) async {
+  BuildContext context,
+  FloatingSearchBarController controller, {
+  required String keywords,
+}) async {
   // History is optional: opening search must not wait for a native request.
   controller.display(modifyInput: keywords);
   final revision = _historyRevision;
@@ -86,9 +88,11 @@ class _ComicFloatingSearchBarScreenState
     _deletingHistory = true;
     _event.broadcast();
     try {
-      final choice = await chooseListDialog(context,
-          values: ['是', '否'],
-          title: entry == null ? '清除所有历史记录?' : '清除历史记录"${entry.searchQuery}"?');
+      final choice = await chooseListDialog(
+        context,
+        values: ['是', '否'],
+        title: entry == null ? '清除所有历史记录?' : '清除历史记录"${entry.searchQuery}"?',
+      );
       if (!mounted || choice != '是') return;
       if (entry == null) {
         await methods.clearAllSearchLog();
@@ -128,10 +132,7 @@ class _ComicFloatingSearchBarScreenState
     return ListView(
       controller: _panelController,
       padding: const EdgeInsets.all(10),
-      children: [
-        ..._buildHistory(),
-        ..._buildTags(),
-      ],
+      children: [..._buildHistory(), ..._buildTags()],
     );
   }
 
@@ -141,62 +142,14 @@ class _ComicFloatingSearchBarScreenState
     }
     final List<Widget> widgets = [];
     widgets.add(_buildTitle("历史记录", clear: () => _deleteHistory()));
-    widgets.add(Wrap(
-      children: _histories.map((e) {
-        return InkWell(
-          onTap: () {
-            _onSubmitted(e.searchQuery);
-          },
-          onLongPress: () => _deleteHistory(e),
-          child: Container(
-            padding: const EdgeInsets.only(
-              left: 10,
-              right: 10,
-              top: 3,
-              bottom: 3,
-            ),
-            margin: const EdgeInsets.only(
-              left: 5,
-              right: 5,
-              top: 3,
-              bottom: 3,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.pink.shade100,
-              border: Border.all(
-                style: BorderStyle.solid,
-                color: Colors.pink.shade400,
-              ),
-              borderRadius: const BorderRadius.all(Radius.circular(30)),
-            ),
-            child: Text(
-              e.searchQuery,
-              style: TextStyle(
-                color: Colors.pink.shade500,
-                height: 1.4,
-              ),
-              strutStyle: const StrutStyle(
-                height: 1.4,
-              ),
-            ),
-          ),
-        );
-      }).toList(),
-    ));
-    return widgets;
-  }
-
-  List<Widget> _buildTags() {
-    final List<Widget> widgets = [];
-    widgets.add(_buildTitle("板块"));
-    for (final block in _blockStore) {
-      widgets.add(_buildSubTitle(block.title));
-      widgets.add(Wrap(
-        children: block.content.map((e) {
+    widgets.add(
+      Wrap(
+        children: _histories.map((e) {
           return InkWell(
             onTap: () {
-              _onSubmitted(e);
+              _onSubmitted(e.searchQuery);
             },
+            onLongPress: () => _deleteHistory(e),
             child: Container(
               padding: const EdgeInsets.only(
                 left: 10,
@@ -219,19 +172,61 @@ class _ComicFloatingSearchBarScreenState
                 borderRadius: const BorderRadius.all(Radius.circular(30)),
               ),
               child: Text(
-                e,
-                style: TextStyle(
-                  color: Colors.pink.shade500,
-                  height: 1.4,
-                ),
-                strutStyle: const StrutStyle(
-                  height: 1.4,
-                ),
+                e.searchQuery,
+                style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                strutStyle: const StrutStyle(height: 1.4),
               ),
             ),
           );
         }).toList(),
-      ));
+      ),
+    );
+    return widgets;
+  }
+
+  List<Widget> _buildTags() {
+    final List<Widget> widgets = [];
+    widgets.add(_buildTitle("板块"));
+    for (final block in _blockStore) {
+      widgets.add(_buildSubTitle(block.title));
+      widgets.add(
+        Wrap(
+          children: block.content.map((e) {
+            return InkWell(
+              onTap: () {
+                _onSubmitted(e);
+              },
+              child: Container(
+                padding: const EdgeInsets.only(
+                  left: 10,
+                  right: 10,
+                  top: 3,
+                  bottom: 3,
+                ),
+                margin: const EdgeInsets.only(
+                  left: 5,
+                  right: 5,
+                  top: 3,
+                  bottom: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.pink.shade100,
+                  border: Border.all(
+                    style: BorderStyle.solid,
+                    color: Colors.pink.shade400,
+                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(30)),
+                ),
+                child: Text(
+                  e,
+                  style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                  strutStyle: const StrutStyle(height: 1.4),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      );
     }
     return widgets;
   }
@@ -242,12 +237,7 @@ class _ComicFloatingSearchBarScreenState
         margin: const EdgeInsets.only(top: 10, bottom: 5),
         child: Row(
           children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
             Expanded(child: Container()),
             IconButton(
               onPressed: _deletingHistory ? null : clear,
@@ -259,21 +249,14 @@ class _ComicFloatingSearchBarScreenState
     }
     return Container(
       margin: const EdgeInsets.only(top: 10, bottom: 5),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+      child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
     );
   }
 
   Widget _buildSubTitle(String title) {
     return Container(
       margin: const EdgeInsets.only(top: 4, bottom: 2),
-      child: Text(
-        title,
-      ),
+      child: Text(title),
     );
   }
 }

@@ -17,15 +17,18 @@ Size readerPageRenderSize({
   final measuredRatio = isValidReaderImageSize(imageSize)
       ? imageSize!.width / imageSize.height
       : 0.75;
-  final ratio =
-      measuredRatio.isFinite && measuredRatio > 0 ? measuredRatio : 0.75;
+  final ratio = measuredRatio.isFinite && measuredRatio > 0
+      ? measuredRatio
+      : 0.75;
   if (scrollDirection == Axis.vertical) {
     final width = positive(constraints.maxWidth);
     return Size(width, positive(width / ratio));
   }
-  final height = positive(constraints.maxHeight -
-      inset(appBarHeight) -
-      inset(bottomBarHeight) -
-      inset(safeAreaBottom));
+  final height = positive(
+    constraints.maxHeight -
+        inset(appBarHeight) -
+        inset(bottomBarHeight) -
+        inset(safeAreaBottom),
+  );
   return Size(positive(height * ratio), height);
 }

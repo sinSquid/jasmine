@@ -25,10 +25,9 @@ const _propertyName = "reader_controller_type";
 ReaderControllerType _readerControllerType = ReaderControllerType.touchOnce;
 
 Future<void> initReaderControllerType() async {
-  _readerControllerType =
-      _readerControllerTypeFromString(await methods.loadProperty(
-    _propertyName,
-  ));
+  _readerControllerType = _readerControllerTypeFromString(
+    await methods.loadProperty(_propertyName),
+  );
 }
 
 ReaderControllerType get currentReaderControllerType => _readerControllerType;

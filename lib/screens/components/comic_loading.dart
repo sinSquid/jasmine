@@ -10,7 +10,7 @@ import 'comic_list.dart';
 /// Uses the real comic list geometry without constructing comics or providers.
 class ComicListPlaceholder extends StatefulWidget {
   const ComicListPlaceholder({Key? key, this.inScroll = false})
-      : super(key: key);
+    : super(key: key);
   final bool inScroll;
 
   @override
@@ -40,47 +40,47 @@ class _ComicListPlaceholderState extends State<ComicListPlaceholder> {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
-          final viewport = MediaQuery.of(context).size;
-          final width = math.max(
-              1.0,
-              constraints.hasBoundedWidth
-                  ? constraints.maxWidth
-                  : viewport.width);
-          final height = math.max(
-              1.0,
-              constraints.hasBoundedHeight
-                  ? constraints.maxHeight
-                  : viewport.height);
-          final mode = currentPagerViewMode;
-          final columns =
-              mode == PagerViewMode.info ? 1 : pagerColumnNumber.clamp(1, 10);
-          final ratio =
-              currentPagerCoverRate == PagerCoverRate.rate3x4 ? 3 / 4 : 1.0;
-          final coverWidth = math.max(
-              1.0,
-              (width -
-                      (mode == PagerViewMode.titleAndCover && !widget.inScroll
-                          ? 20
-                          : 0)) /
-                  columns);
-          final rowHeight = mode == PagerViewMode.info
-              ? 118.0
-              : coverWidth / ratio +
-                  (mode == PagerViewMode.titleAndCover ? 50.0 : 0.0);
-          final count =
-              (((height / rowHeight).ceil() + 1) * columns).clamp(1, 40);
-          return IgnorePointer(
-            child: ExcludeSemantics(
-              child: ComicList(
-                data: const [],
-                placeholderCount: count,
-                inScroll: widget.inScroll,
-              ),
-            ),
-          );
-        },
+    builder: (context, constraints) {
+      final viewport = MediaQuery.of(context).size;
+      final width = math.max(
+        1.0,
+        constraints.hasBoundedWidth ? constraints.maxWidth : viewport.width,
       );
+      final height = math.max(
+        1.0,
+        constraints.hasBoundedHeight ? constraints.maxHeight : viewport.height,
+      );
+      final mode = currentPagerViewMode;
+      final columns = mode == PagerViewMode.info
+          ? 1
+          : pagerColumnNumber.clamp(1, 10);
+      final ratio = currentPagerCoverRate == PagerCoverRate.rate3x4
+          ? 3 / 4
+          : 1.0;
+      final coverWidth = math.max(
+        1.0,
+        (width -
+                (mode == PagerViewMode.titleAndCover && !widget.inScroll
+                    ? 20
+                    : 0)) /
+            columns,
+      );
+      final rowHeight = mode == PagerViewMode.info
+          ? 118.0
+          : coverWidth / ratio +
+                (mode == PagerViewMode.titleAndCover ? 50.0 : 0.0);
+      final count = (((height / rowHeight).ceil() + 1) * columns).clamp(1, 40);
+      return IgnorePointer(
+        child: ExcludeSemantics(
+          child: ComicList(
+            data: const [],
+            placeholderCount: count,
+            inScroll: widget.inScroll,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// Keeps the content in one tree position while a static skeleton fades away.
@@ -107,8 +107,10 @@ class _ComicLoadingTransitionState extends State<ComicLoadingTransition>
     duration: const Duration(milliseconds: 240),
     value: widget.loading ? 0 : 1,
   )..addStatusListener(_statusChanged);
-  late final CurvedAnimation _opacity =
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+  late final CurvedAnimation _opacity = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
   bool _reduceMotion = false;
 
   void _statusChanged(AnimationStatus status) {
@@ -145,32 +147,32 @@ class _ComicLoadingTransitionState extends State<ComicLoadingTransition>
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: widget.loading ? '正在加载' : null,
-        liveRegion: widget.loading,
-        child: Stack(
-          fit: StackFit.passthrough,
-          children: [
-            IgnorePointer(
-              ignoring: widget.loading,
+    label: widget.loading ? '正在加载' : null,
+    liveRegion: widget.loading,
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        IgnorePointer(
+          ignoring: widget.loading,
+          child: ExcludeSemantics(
+            excluding: widget.loading,
+            child: FadeTransition(opacity: _opacity, child: widget.child),
+          ),
+        ),
+        Positioned.fill(
+          child: Visibility(
+            visible: widget.loading || !_controller.isCompleted,
+            child: IgnorePointer(
               child: ExcludeSemantics(
-                excluding: widget.loading,
-                child: FadeTransition(opacity: _opacity, child: widget.child),
-              ),
-            ),
-            Positioned.fill(
-              child: Visibility(
-                visible: widget.loading || !_controller.isCompleted,
-                child: IgnorePointer(
-                  child: ExcludeSemantics(
-                    child: FadeTransition(
-                      opacity: ReverseAnimation(_opacity),
-                      child: widget.placeholder,
-                    ),
-                  ),
+                child: FadeTransition(
+                  opacity: ReverseAnimation(_opacity),
+                  child: widget.placeholder,
                 ),
               ),
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }

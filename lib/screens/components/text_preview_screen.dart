@@ -6,10 +6,7 @@ import 'package:jasmine/configs/content_convert.dart';
 class TextPreviewScreen extends StatefulWidget {
   final String text;
 
-  const TextPreviewScreen({
-    required this.text,
-    Key? key,
-  }) : super(key: key);
+  const TextPreviewScreen({required this.text, Key? key}) : super(key: key);
 
   @override
   State<TextPreviewScreen> createState() => _TextPreviewScreenState();
@@ -18,8 +15,8 @@ class TextPreviewScreen extends StatefulWidget {
 class _TextPreviewScreenState extends State<TextPreviewScreen> {
   @override
   Widget build(BuildContext context) {
-    final contentFontSize = (Theme.of(context).textTheme.bodyMedium?.fontSize ??
-            14) +
+    final contentFontSize =
+        (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14) +
         currentFontSizeAdjust(FontSizeAdjustType.fontSizeAdjustCommentContent);
 
     return Scaffold(
@@ -36,10 +33,7 @@ class _TextPreviewScreenState extends State<TextPreviewScreen> {
         padding: const EdgeInsets.all(16.0),
         child: CcSelectableText(
           widget.text,
-          style: TextStyle(
-            fontSize: contentFontSize,
-            height: 1.5,
-          ),
+          style: TextStyle(fontSize: contentFontSize, height: 1.5),
         ),
       ),
     );

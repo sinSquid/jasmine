@@ -40,8 +40,12 @@ class _ComicCommentsListState extends State<ComicCommentsList>
   Future<CommentPage> _loadPage() async {
     final revision = ++_requestRevision;
     final page = _page;
-    final response =
-        await methods.forum(widget.mode, widget.aid, widget.uid, page);
+    final response = await methods.forum(
+      widget.mode,
+      widget.aid,
+      widget.uid,
+      page,
+    );
     if (mounted && revision == _requestRevision && page == 1) {
       if (response.total <= 0 || response.list.isEmpty) {
         _maxPage = 1;
@@ -80,40 +84,35 @@ class _ComicCommentsListState extends State<ComicCommentsList>
           _future = _loadPage();
         });
       },
-      successBuilder: (
-        BuildContext context,
-        AsyncSnapshot<CommentPage> snapshot,
-      ) {
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildPrePage(),
-            ...snapshot.requireData.list.map((e) => _buildComment(
-                  context,
-                  e,
-                  true,
-                  widget.mode,
-                  widget.gotoComic,
-                )),
-            _buildNextPage(),
-            ...widget.aid != null
-                ? [
-                    _buildPostComment(
-                      context,
-                      null,
-                      widget.aid!,
-                      () {
-                        setState(() {
-                          _future = _loadPage();
-                        });
-                      },
-                    ),
-                  ]
-                : [],
-          ],
-        );
-      },
+      successBuilder:
+          (BuildContext context, AsyncSnapshot<CommentPage> snapshot) {
+            return Column(
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildPrePage(),
+                ...snapshot.requireData.list.map(
+                  (e) => _buildComment(
+                    context,
+                    e,
+                    true,
+                    widget.mode,
+                    widget.gotoComic,
+                  ),
+                ),
+                _buildNextPage(),
+                ...widget.aid != null
+                    ? [
+                        _buildPostComment(context, null, widget.aid!, () {
+                          setState(() {
+                            _future = _loadPage();
+                          });
+                        }),
+                      ]
+                    : [],
+              ],
+            );
+          },
     );
   }
 
@@ -131,9 +130,7 @@ class _ComicCommentsListState extends State<ComicCommentsList>
         },
         child: Container(
           padding: const EdgeInsets.all(30),
-          child: const Center(
-            child: Text('上一页'),
-          ),
+          child: const Center(child: Text('上一页')),
         ),
       );
     }
@@ -151,9 +148,7 @@ class _ComicCommentsListState extends State<ComicCommentsList>
         },
         child: Container(
           padding: const EdgeInsets.all(30),
-          child: const Center(
-            child: Text('下一页'),
-          ),
+          child: const Center(child: Text('下一页')),
         ),
       );
     }
@@ -232,7 +227,11 @@ Widget _buildComment(
 }
 
 Widget _buildPostComment(
-    BuildContext context, int? parentId, int aid, Function? f) {
+  BuildContext context,
+  int? parentId,
+  int aid,
+  Function? f,
+) {
   return InkWell(
     onTap: () async {
       String? text = await displayTextInputDialog(context, title: '请输入评论内容');
@@ -271,9 +270,7 @@ Widget _buildPostComment(
         ),
       ),
       padding: const EdgeInsets.all(30),
-      child: const Center(
-        child: Text('我有话要讲'),
-      ),
+      child: const Center(child: Text('我有话要讲')),
     ),
   );
 }
@@ -300,12 +297,18 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
   late final _fullTextTap = TapGestureRecognizer()..onTap = _openFullText;
 
   void _openFullText() {
-    Navigator.of(context).push(MaterialPageRoute(
+    Navigator.of(context).push(
+      MaterialPageRoute(
         builder: (_) => TextPreviewScreen(
-            text: widget.comment.content
-                .replaceAll(
-                    "<div style='flex-direction:row;flex-wrap:wrap;'>", '')
-                .replaceAll('</div>', ''))));
+          text: widget.comment.content
+              .replaceAll(
+                "<div style='flex-direction:row;flex-wrap:wrap;'>",
+                '',
+              )
+              .replaceAll('</div>', ''),
+        ),
+      ),
+    );
   }
 
   @override
@@ -319,8 +322,8 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
     if (matchCommentSealed(widget.comment.content)) {
       return _buildSealedComment(context);
     }
-    final contentFontSize = (Theme.of(context).textTheme.bodyMedium?.fontSize ??
-            14) +
+    final contentFontSize =
+        (Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14) +
         currentFontSizeAdjust(FontSizeAdjustType.fontSizeAdjustCommentContent);
 
     var comment = widget.comment;
@@ -330,19 +333,18 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
       fontSize: 12,
       color: theme.colorScheme.secondary.withOpacity(.8),
     );
-    var connectStyle =
-        TextStyle(color: theme.textTheme.bodyMedium?.color?.withOpacity(.8));
+    var connectStyle = TextStyle(
+      color: theme.textTheme.bodyMedium?.color?.withOpacity(.8),
+    );
     var gotoComicStyle = TextStyle(
       color: theme.colorScheme.secondary.withOpacity(.5),
     );
     var datetimeStyle = TextStyle(
-        color: theme.textTheme.bodyMedium?.color?.withOpacity(.6),
-        fontSize: 12);
+      color: theme.textTheme.bodyMedium?.color?.withOpacity(.6),
+      fontSize: 12,
+    );
     var content = comment.content
-        .replaceAll(
-          "<div style='flex-direction:row;flex-wrap:wrap;'>",
-          "",
-        )
+        .replaceAll("<div style='flex-direction:row;flex-wrap:wrap;'>", "")
         .replaceAll("</div>", "");
     return Container(
       padding: const EdgeInsets.all(5),
@@ -378,10 +380,7 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                         alignment: WrapAlignment.spaceBetween,
                         children: [
                           CcText(comment.nickname, style: nameStyle),
-                          Text(
-                            comment.addtime,
-                            style: datetimeStyle,
-                          ),
+                          Text(comment.addtime, style: datetimeStyle),
                         ],
                       ),
                     );
@@ -396,49 +395,65 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         alignment: WrapAlignment.spaceBetween,
                         children: [
-                          Text("Lv.${comment.expinfo.level}",
-                              style: levelStyle),
-                          Text.rich(TextSpan(
+                          Text(
+                            "Lv.${comment.expinfo.level}",
                             style: levelStyle,
-                            children: [
-                              comment.replys.isNotEmpty
-                                  ? TextSpan(children: [
-                                      WidgetSpan(
-                                        alignment: PlaceholderAlignment.middle,
-                                        child: Icon(Icons.message,
-                                            size: 13,
-                                            color: theme.colorScheme.secondary
-                                                .withOpacity(.7)),
-                                      ),
-                                      WidgetSpan(child: Container(width: 5)),
-                                      TextSpan(
-                                        text: '${comment.replys.length}',
-                                      ),
-                                    ])
-                                  : const TextSpan(),
-                              WidgetSpan(child: Container(width: 12)),
-                              WidgetSpan(
+                          ),
+                          Text.rich(
+                            TextSpan(
+                              style: levelStyle,
+                              children: [
+                                comment.replys.isNotEmpty
+                                    ? TextSpan(
+                                        children: [
+                                          WidgetSpan(
+                                            alignment:
+                                                PlaceholderAlignment.middle,
+                                            child: Icon(
+                                              Icons.message,
+                                              size: 13,
+                                              color: theme.colorScheme.secondary
+                                                  .withOpacity(.7),
+                                            ),
+                                          ),
+                                          WidgetSpan(
+                                            child: Container(width: 5),
+                                          ),
+                                          TextSpan(
+                                            text: '${comment.replys.length}',
+                                          ),
+                                        ],
+                                      )
+                                    : const TextSpan(),
+                                WidgetSpan(child: Container(width: 12)),
+                                WidgetSpan(
                                   child: GestureDetector(
-                                child: Text.rich(
-                                  TextSpan(style: levelStyle, children: [
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Icon(
-                                        Icons.favorite,
-                                        size: 13,
-                                        color: theme.colorScheme.secondary
-                                            .withOpacity(.7),
+                                    child: Text.rich(
+                                      TextSpan(
+                                        style: levelStyle,
+                                        children: [
+                                          WidgetSpan(
+                                            alignment:
+                                                PlaceholderAlignment.middle,
+                                            child: Icon(
+                                              Icons.favorite,
+                                              size: 13,
+                                              color: theme.colorScheme.secondary
+                                                  .withOpacity(.7),
+                                            ),
+                                          ),
+                                          WidgetSpan(
+                                            child: Container(width: 5),
+                                          ),
+                                          TextSpan(text: '${comment.likes}'),
+                                        ],
                                       ),
                                     ),
-                                    WidgetSpan(child: Container(width: 5)),
-                                    TextSpan(
-                                      text: '${comment.likes}',
-                                    ),
-                                  ]),
+                                  ),
                                 ),
-                              )),
-                            ],
-                          )),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     );
@@ -459,26 +474,24 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                   },
                   child: CcBuilder(
                     (context) => Text.rich(
-                    TextSpan(
-                      children: content.length < 200
-                          ? [...parseCommentBody(content)]
-                          : [
-                              ...parseCommentBody(content.substring(0, 200)),
-                              TextSpan(text: "..."),
-                              TextSpan(
-                                text: "  全文",
-                                style: TextStyle(
-                                  color: theme.colorScheme.secondary
-                                      .withOpacity(.5),
+                      TextSpan(
+                        children: content.length < 200
+                            ? [...parseCommentBody(content)]
+                            : [
+                                ...parseCommentBody(content.substring(0, 200)),
+                                TextSpan(text: "..."),
+                                TextSpan(
+                                  text: "  全文",
+                                  style: TextStyle(
+                                    color: theme.colorScheme.secondary
+                                        .withOpacity(.5),
+                                  ),
+                                  recognizer: _fullTextTap,
                                 ),
-                                recognizer: _fullTextTap,
-                              ),
-                            ],
+                              ],
+                      ),
+                      style: TextStyle(fontSize: contentFontSize),
                     ),
-                    style: TextStyle(
-                      fontSize: contentFontSize,
-                    ),
-                  ),
                   ),
                 ),
                 ...widget.gotoComic
@@ -487,26 +500,31 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                         GestureDetector(
                           onTap: () {
                             if (comment.AID != null) {
-                              Navigator.push(context, MaterialPageRoute(
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
                                   builder: (BuildContext context) {
-                                return ComicInfoScreen(comment.AID!, null);
-                              }));
+                                    return ComicInfoScreen(comment.AID!, null);
+                                  },
+                                ),
+                              );
                             }
                           },
                           child: LayoutBuilder(
-                            builder: (
-                              BuildContext context,
-                              BoxConstraints constraints,
-                            ) {
-                              return SizedBox(
-                                width: constraints.maxWidth,
-                                child: CcText(
-                                  comment.name,
-                                  style: gotoComicStyle,
-                                  textAlign: TextAlign.right,
-                                ),
-                              );
-                            },
+                            builder:
+                                (
+                                  BuildContext context,
+                                  BoxConstraints constraints,
+                                ) {
+                                  return SizedBox(
+                                    width: constraints.maxWidth,
+                                    child: CcText(
+                                      comment.name,
+                                      style: gotoComicStyle,
+                                      textAlign: TextAlign.right,
+                                    ),
+                                  );
+                                },
                           ),
                         ),
                       ]
@@ -522,7 +540,8 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
   //<img style="width:18px;height:18px" src="https://www.cdnxxx-proxy.xyz/media/emoji/0002.png" alt="doge" />
   List<InlineSpan> parseCommentBody(String comment) {
     var regex = RegExp(
-        r'<img style=\"width:18px;height:18px\" src=\"(.*?)\" alt=\"(.*?)\" />');
+      r'<img style=\"width:18px;height:18px\" src=\"(.*?)\" alt=\"(.*?)\" />',
+    );
     var matches = regex.allMatches(comment);
     if (matches.isNotEmpty) {
       var list = comment.split(regex);
@@ -530,15 +549,17 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
       for (var i = 0; i < list.length; i++) {
         spans.add(TextSpan(text: ccConvert(list[i])));
         if (i < list.length - 1) {
-          spans.add(WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Image.network(
-              matches.elementAt(i).group(1)!,
-              width: 18,
-              height: 18,
-              fit: BoxFit.cover,
+          spans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Image.network(
+                matches.elementAt(i).group(1)!,
+                width: 18,
+                height: 18,
+                fit: BoxFit.cover,
+              ),
             ),
-          ));
+          );
         }
       }
       return spans;
@@ -580,23 +601,14 @@ class _CommentChildrenScreenState extends State<_CommentChildrenScreen> {
           Expanded(
             child: ListView(
               children: [
-                ...widget.comment.replys.map((e) => _buildComment(
-                      context,
-                      e,
-                      false,
-                      widget.mode,
-                      false,
-                    )),
-                _buildPostComment(
-                  context,
-                  widget.comment.CID,
-                  widget.aid,
-                  () {
-                    // setState(() {
-                    //   _future = _loadPage();
-                    // });
-                  },
+                ...widget.comment.replys.map(
+                  (e) => _buildComment(context, e, false, widget.mode, false),
                 ),
+                _buildPostComment(context, widget.comment.CID, widget.aid, () {
+                  // setState(() {
+                  //   _future = _loadPage();
+                  // });
+                }),
               ],
             ),
           ),

@@ -25,9 +25,11 @@ String autoCleanName() {
 }
 
 Future chooseAutoClean(BuildContext context) async {
-  String? choose = await chooseMapDialog(context,
-      title: "选择自动清理时间",
-      values: _nameMap.map((key, value) => MapEntry(value, key)));
+  String? choose = await chooseMapDialog(
+    context,
+    title: "选择自动清理时间",
+    values: _nameMap.map((key, value) => MapEntry(value, key)),
+  );
   if (choose != null) {
     await methods.saveProperty(_propertyName, choose);
     autoClean = choose;

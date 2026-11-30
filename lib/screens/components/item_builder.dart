@@ -25,38 +25,38 @@ class ItemBuilder<T> extends StatelessWidget {
         var _maxWidth = constraints.maxWidth;
         var _loadingHeight = height ?? loadingHeight ?? _maxWidth / 2;
         return FutureBuilder(
-            future: future,
-            builder: (BuildContext context, AsyncSnapshot<T> snapshot) {
-              if (snapshot.hasError) {
-                debugPrient("${snapshot.error}");
-                debugPrient("${snapshot.stackTrace}");
-                return InkWell(
-                  onTap: onRefresh,
-                  child: Container(
-                    width: _maxWidth,
-                    height: _loadingHeight,
-                    child: Center(
-                      child:
-                          Icon(Icons.sync_problem, size: _loadingHeight / 1.5),
-                    ),
-                  ),
-                );
-              }
-              if (snapshot.connectionState != ConnectionState.done) {
-                return SizedBox(
+          future: future,
+          builder: (BuildContext context, AsyncSnapshot<T> snapshot) {
+            if (snapshot.hasError) {
+              debugPrient("${snapshot.error}");
+              debugPrient("${snapshot.stackTrace}");
+              return InkWell(
+                onTap: onRefresh,
+                child: Container(
                   width: _maxWidth,
                   height: _loadingHeight,
                   child: Center(
-                    child: Icon(Icons.sync, size: _loadingHeight / 1.5),
+                    child: Icon(Icons.sync_problem, size: _loadingHeight / 1.5),
                   ),
-                );
-              }
+                ),
+              );
+            }
+            if (snapshot.connectionState != ConnectionState.done) {
               return SizedBox(
                 width: _maxWidth,
-                height: height,
-                child: successBuilder(context, snapshot),
+                height: _loadingHeight,
+                child: Center(
+                  child: Icon(Icons.sync, size: _loadingHeight / 1.5),
+                ),
               );
-            });
+            }
+            return SizedBox(
+              width: _maxWidth,
+              height: height,
+              child: successBuilder(context, snapshot),
+            );
+          },
+        );
       },
     );
   }

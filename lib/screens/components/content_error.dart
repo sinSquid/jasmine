@@ -70,10 +70,7 @@ class ContentError extends StatelessWidget {
                     ),
                     Container(height: min / 10),
                     Container(
-                      padding: const EdgeInsets.only(
-                        left: 30,
-                        right: 30,
-                      ),
+                      padding: const EdgeInsets.only(left: 30, right: 30),
                       child: Text(
                         message,
                         style: TextStyle(fontSize: textSize),

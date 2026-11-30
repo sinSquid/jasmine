@@ -21,10 +21,12 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  Future<void> configure(PagerControllerMode mode,
-      {PagerViewMode viewMode = PagerViewMode.info,
-      PagerCoverRate coverRate = PagerCoverRate.rate3x4,
-      int columns = 3}) async {
+  Future<void> configure(
+    PagerControllerMode mode, {
+    PagerViewMode viewMode = PagerViewMode.info,
+    PagerCoverRate coverRate = PagerCoverRate.rate3x4,
+    int columns = 3,
+  }) async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       final request = jsonDecode(call.arguments as String) as Map;
       final values = {
@@ -46,16 +48,18 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  Widget pager(Future<InnerComicPage> Function(int) onPage,
-          {String source = 'source'}) =>
-      MaterialApp(
-        home: Scaffold(
-            body: ComicPager(
-          key: ValueKey(source),
-          smoothLoading: true,
-          onPage: onPage,
-        )),
-      );
+  Widget pager(
+    Future<InnerComicPage> Function(int) onPage, {
+    String source = 'source',
+  }) => MaterialApp(
+    home: Scaffold(
+      body: ComicPager(
+        key: ValueKey(source),
+        smoothLoading: true,
+        onPage: onPage,
+      ),
+    ),
+  );
 
   InnerComicPage response(int page) {
     final category = ComicSimpleCategory(id: '1', title: 'Test');
@@ -78,76 +82,93 @@ void main() {
   }
 
   for (final mode in PagerControllerMode.values) {
-    testWidgets('$mode shows static placeholders and keeps its bar during fade',
-        (tester) async {
-      await configure(mode);
-      final pending = Completer<InnerComicPage>();
-      var calls = 0;
-      await tester.pumpWidget(pager((_) {
-        calls++;
-        return pending.future;
-      }));
-      await tester.pump();
-      expect(find.byType(ComicListPlaceholder), findsOneWidget);
-      expect(find.byType(CupertinoActivityIndicator), findsNothing);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(calls, 1);
-      final transition = tester.state(find.byType(ComicLoadingTransition));
-      final bar = find.byWidgetPredicate((widget) =>
-          widget is PreferredSize &&
-          widget.preferredSize.height ==
-              (mode == PagerControllerMode.stream ? 30 : 50));
-      final before = tester.getRect(bar);
-      pending.complete(response(1));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 120));
-      expect(
+    testWidgets(
+      '$mode shows static placeholders and keeps its bar during fade',
+      (tester) async {
+        await configure(mode);
+        final pending = Completer<InnerComicPage>();
+        var calls = 0;
+        await tester.pumpWidget(
+          pager((_) {
+            calls++;
+            return pending.future;
+          }),
+        );
+        await tester.pump();
+        expect(find.byType(ComicListPlaceholder), findsOneWidget);
+        expect(find.byType(CupertinoActivityIndicator), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(calls, 1);
+        final transition = tester.state(find.byType(ComicLoadingTransition));
+        final bar = find.byWidgetPredicate(
+          (widget) =>
+              widget is PreferredSize &&
+              widget.preferredSize.height ==
+                  (mode == PagerControllerMode.stream ? 30 : 50),
+        );
+        final before = tester.getRect(bar);
+        pending.complete(response(1));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(
           tester
               .widget<ComicLoadingTransition>(
-                  find.byType(ComicLoadingTransition))
+                find.byType(ComicLoadingTransition),
+              )
               .loading,
-          isFalse);
-      expect(
+          isFalse,
+        );
+        expect(
           identical(
-              transition, tester.state(find.byType(ComicLoadingTransition))),
-          isTrue);
-      await tester.pumpAndSettle();
-      expect(tester.getRect(bar), before);
-      expect(find.text('Page 1 item 0'), findsOneWidget);
-      expect(calls, 1,
-          reason: 'Changing the loading UI must not prefetch pages');
-      expect(tester.takeException(), isNull);
-    });
+            transition,
+            tester.state(find.byType(ComicLoadingTransition)),
+          ),
+          isTrue,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(bar), before);
+        expect(find.text('Page 1 item 0'), findsOneWidget);
+        expect(
+          calls,
+          1,
+          reason: 'Changing the loading UI must not prefetch pages',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets(
-        '$mode shows errors, retries and renders an explicit empty state',
-        (tester) async {
-      await configure(mode);
-      final first = Completer<InnerComicPage>();
-      final retry = Completer<InnerComicPage>();
-      var calls = 0;
-      await tester
-          .pumpWidget(pager((_) => ++calls == 1 ? first.future : retry.future));
-      first.completeError(StateError('test failure'));
-      await tester.pumpAndSettle();
-      if (mode == PagerControllerMode.stream) {
-        await tester.tap(find.text('出错, 点击重试'));
-      } else {
-        expect(find.byType(ContentError), findsOneWidget);
-        await tester.tap(find.text('(点击刷新)'));
-      }
-      await tester.pump();
-      expect(find.byType(ComicListPlaceholder), findsOneWidget);
-      expect(calls, 2);
-      retry.complete(InnerComicPage(total: 0, list: []));
-      await tester.pumpAndSettle();
-      expect(find.text('暂无漫画'), findsOneWidget);
-      expect(find.textContaining(' / 1 页'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+      '$mode shows errors, retries and renders an explicit empty state',
+      (tester) async {
+        await configure(mode);
+        final first = Completer<InnerComicPage>();
+        final retry = Completer<InnerComicPage>();
+        var calls = 0;
+        await tester.pumpWidget(
+          pager((_) => ++calls == 1 ? first.future : retry.future),
+        );
+        first.completeError(StateError('test failure'));
+        await tester.pumpAndSettle();
+        if (mode == PagerControllerMode.stream) {
+          await tester.tap(find.text('出错, 点击重试'));
+        } else {
+          expect(find.byType(ContentError), findsOneWidget);
+          await tester.tap(find.text('(点击刷新)'));
+        }
+        await tester.pump();
+        expect(find.byType(ComicListPlaceholder), findsOneWidget);
+        expect(calls, 2);
+        retry.complete(InnerComicPage(total: 0, list: []));
+        await tester.pumpAndSettle();
+        expect(find.text('暂无漫画'), findsOneWidget);
+        expect(find.textContaining(' / 1 页'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('$mode source replacement ignores a late previous result',
-        (tester) async {
+    testWidgets('$mode source replacement ignores a late previous result', (
+      tester,
+    ) async {
       await configure(mode);
       final first = Completer<InnerComicPage>();
       final latest = Completer<InnerComicPage>();
@@ -163,88 +184,116 @@ void main() {
     });
   }
 
-  testWidgets('stream append keeps loaded cells, list state and scroll offset',
-      (tester) async {
-    await configure(PagerControllerMode.stream);
-    final next = Completer<InnerComicPage>();
-    final calls = <int>[];
-    await tester.pumpWidget(pager((page) {
-      calls.add(page);
-      return page == 1 ? Future.value(response(1)) : next.future;
-    }));
-    await tester.pumpAndSettle();
-    final listState = tester.state(find.byType(ComicList));
-    final list = tester.widget<ComicList>(find.byType(ComicList));
-    final controller = list.controller!;
-    controller.jumpTo(controller.position.maxScrollExtent - 20);
-    final offset = controller.offset;
-    await tester.pumpAndSettle();
-    expect(calls, [1, 2]);
-    expect(tester.widget<ComicList>(find.byType(ComicList)).data.length, 10);
-    expect(find.text('Page 1 item 9'), findsOneWidget);
-    expect(tester.widget<ComicList>(find.byType(ComicList)).appendList,
-        hasLength(1));
-    expect(find.byType(CupertinoActivityIndicator), findsNothing);
-    expect(
+  testWidgets(
+    'stream append keeps loaded cells, list state and scroll offset',
+    (tester) async {
+      await configure(PagerControllerMode.stream);
+      final next = Completer<InnerComicPage>();
+      final calls = <int>[];
+      await tester.pumpWidget(
+        pager((page) {
+          calls.add(page);
+          return page == 1 ? Future.value(response(1)) : next.future;
+        }),
+      );
+      await tester.pumpAndSettle();
+      final listState = tester.state(find.byType(ComicList));
+      final list = tester.widget<ComicList>(find.byType(ComicList));
+      final controller = list.controller!;
+      controller.jumpTo(controller.position.maxScrollExtent - 20);
+      final offset = controller.offset;
+      await tester.pumpAndSettle();
+      expect(calls, [1, 2]);
+      expect(tester.widget<ComicList>(find.byType(ComicList)).data.length, 10);
+      expect(find.text('Page 1 item 9'), findsOneWidget);
+      expect(
+        tester.widget<ComicList>(find.byType(ComicList)).appendList,
+        hasLength(1),
+      );
+      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+      expect(
         tester
             .widget<ComicLoadingTransition>(find.byType(ComicLoadingTransition))
             .loading,
-        isFalse);
-    expect(identical(listState, tester.state(find.byType(ComicList))), isTrue);
-    next.complete(response(2));
-    await tester.pumpAndSettle();
-    expect(tester.widget<ComicList>(find.byType(ComicList)).data.length, 20);
-    expect(identical(listState, tester.state(find.byType(ComicList))), isTrue);
-    expect(
-        identical(controller,
-            tester.widget<ComicList>(find.byType(ComicList)).controller),
-        isTrue);
-    expect(controller.offset, offset);
-    expect(calls, [1, 2]);
-    expect(tester.takeException(), isNull);
-  });
+        isFalse,
+      );
+      expect(
+        identical(listState, tester.state(find.byType(ComicList))),
+        isTrue,
+      );
+      next.complete(response(2));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ComicList>(find.byType(ComicList)).data.length, 20);
+      expect(
+        identical(listState, tester.state(find.byType(ComicList))),
+        isTrue,
+      );
+      expect(
+        identical(
+          controller,
+          tester.widget<ComicList>(find.byType(ComicList)).controller,
+        ),
+        isTrue,
+      );
+      expect(controller.offset, offset);
+      expect(calls, [1, 2]);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('pager keeps controls while waiting and suppresses repeat clicks',
-      (tester) async {
-    await configure(PagerControllerMode.pager);
-    final next = Completer<InnerComicPage>();
-    final calls = <int>[];
-    await tester.pumpWidget(pager((page) {
-      calls.add(page);
-      return page == 1 ? Future.value(response(1)) : next.future;
-    }));
-    await tester.pumpAndSettle();
-    final before = tester.getRect(find.text('下一页'));
-    await tester.tap(find.text('下一页'));
-    await tester.tap(find.text('下一页'));
-    await tester.pump();
-    expect(calls, [1, 2]);
-    expect(tester.getRect(find.text('下一页')), before);
-    expect(find.text('Page 1 item 0'), findsNothing);
-    expect(find.byType(ComicListPlaceholder), findsOneWidget);
-    expect(
+  testWidgets(
+    'pager keeps controls while waiting and suppresses repeat clicks',
+    (tester) async {
+      await configure(PagerControllerMode.pager);
+      final next = Completer<InnerComicPage>();
+      final calls = <int>[];
+      await tester.pumpWidget(
+        pager((page) {
+          calls.add(page);
+          return page == 1 ? Future.value(response(1)) : next.future;
+        }),
+      );
+      await tester.pumpAndSettle();
+      final before = tester.getRect(find.text('下一页'));
+      await tester.tap(find.text('下一页'));
+      await tester.tap(find.text('下一页'));
+      await tester.pump();
+      expect(calls, [1, 2]);
+      expect(tester.getRect(find.text('下一页')), before);
+      expect(find.text('Page 1 item 0'), findsNothing);
+      expect(find.byType(ComicListPlaceholder), findsOneWidget);
+      expect(
         tester
-            .widget<MaterialButton>(find.ancestor(
-                of: find.text('下一页'), matching: find.byType(MaterialButton)))
+            .widget<MaterialButton>(
+              find.ancestor(
+                of: find.text('下一页'),
+                matching: find.byType(MaterialButton),
+              ),
+            )
             .onPressed,
-        isNull);
-    next.complete(response(2));
-    await tester.pumpAndSettle();
-    expect(find.text('Page 2 item 0'), findsOneWidget);
-    expect(find.text('第 2 / 20 页'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+        isNull,
+      );
+      next.complete(response(2));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 2 item 0'), findsOneWidget);
+      expect(find.text('第 2 / 20 页'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('stream rapid jumps keep the latest page when responses race',
-      (tester) async {
+  testWidgets('stream rapid jumps keep the latest page when responses race', (
+    tester,
+  ) async {
     await configure(PagerControllerMode.stream);
     final earlier = Completer<InnerComicPage>();
     final latest = Completer<InnerComicPage>();
-    await tester.pumpWidget(pager((page) {
-      if (page == 10) return earlier.future;
-      if (page == 15) return latest.future;
-      return Future.value(response(page));
-    }));
+    await tester.pumpWidget(
+      pager((page) {
+        if (page == 10) return earlier.future;
+        if (page == 15) return latest.future;
+        return Future.value(response(page));
+      }),
+    );
     await tester.pumpAndSettle();
     Future<void> jump(int page) async {
       await tester.tap(find.textContaining(' / 20 页'));
@@ -266,53 +315,69 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('narrow ten-column tail loading and retry stay inside their cell',
-      (tester) async {
-    await configure(PagerControllerMode.stream,
+  testWidgets(
+    'narrow ten-column tail loading and retry stay inside their cell',
+    (tester) async {
+      await configure(
+        PagerControllerMode.stream,
         viewMode: PagerViewMode.cover,
         coverRate: PagerCoverRate.rateSquare,
-        columns: 10);
-    final next = Completer<InnerComicPage>();
-    final retry = Completer<InnerComicPage>();
-    var calls = 0;
-    await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
+        columns: 10,
+      );
+      final next = Completer<InnerComicPage>();
+      final retry = Completer<InnerComicPage>();
+      var calls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
             body: Center(
-                child: SizedBox(
-      width: 300,
-      height: 240,
-      child: ComicPager(
-          smoothLoading: true,
-          onPage: (_) {
-            calls++;
-            if (calls == 1) {
-              return Future.value(InnerComicPage(
-                  total: 200,
-                  list: List.generate(100, (i) => response(1).list[i % 10])));
-            }
-            return calls == 2 ? next.future : retry.future;
-          }),
-    )))));
-    await tester.pumpAndSettle();
-    final list = tester.widget<ComicList>(find.byType(ComicList));
-    list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
-    await tester.pumpAndSettle();
-    expect(calls, 2);
-    // Appending the tail adds one grid row below the previous scroll extent.
-    list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
-    await tester.pumpAndSettle();
-    expect(find.text('加载中'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    next.completeError(StateError('test append failure'));
-    await tester.pumpAndSettle();
-    expect(find.text('重试'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('重试'));
-    await tester.tap(find.text('重试'));
-    await tester.pump();
-    expect(calls, 3);
-    retry.complete(InnerComicPage(total: 200, list: []));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
+              child: SizedBox(
+                width: 300,
+                height: 240,
+                child: ComicPager(
+                  smoothLoading: true,
+                  onPage: (_) {
+                    calls++;
+                    if (calls == 1) {
+                      return Future.value(
+                        InnerComicPage(
+                          total: 200,
+                          list: List.generate(
+                            100,
+                            (i) => response(1).list[i % 10],
+                          ),
+                        ),
+                      );
+                    }
+                    return calls == 2 ? next.future : retry.future;
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final list = tester.widget<ComicList>(find.byType(ComicList));
+      list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      // Appending the tail adds one grid row below the previous scroll extent.
+      list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('加载中'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      next.completeError(StateError('test append failure'));
+      await tester.pumpAndSettle();
+      expect(find.text('重试'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('重试'));
+      await tester.tap(find.text('重试'));
+      await tester.pump();
+      expect(calls, 3);
+      retry.complete(InnerComicPage(total: 200, list: []));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

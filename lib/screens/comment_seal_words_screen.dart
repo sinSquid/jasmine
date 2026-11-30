@@ -106,10 +106,7 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.add),
-                  onPressed: _addWord,
-                ),
+                IconButton(icon: const Icon(Icons.add), onPressed: _addWord),
               ],
             ),
           ),

@@ -16,8 +16,9 @@ Future<void> initGestureSpeed() async {
 double currentGestureSpeed() => _gestureSpeed;
 
 Future<void> setGestureSpeed(double value) async {
-  _gestureSpeed =
-      ((value * 10).roundToDouble() / 10.0).clamp(0.2, 3.0).toDouble();
+  _gestureSpeed = ((value * 10).roundToDouble() / 10.0)
+      .clamp(0.2, 3.0)
+      .toDouble();
   await methods.saveProperty(_propertyName, _gestureSpeed.toString());
 }
 
@@ -42,8 +43,9 @@ class _GestureSpeedSettingState extends State<_GestureSpeedSetting> {
     } catch (_) {
       _draft = _gestureSpeed;
       if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('手势速度保存失败，请重试')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('手势速度保存失败，请重试')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -51,19 +53,22 @@ class _GestureSpeedSettingState extends State<_GestureSpeedSetting> {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        title: Text('手势速度 : ${_draft.toStringAsFixed(1)}x'),
-        subtitle: Slider(
-            value: _draft,
-            min: 0.2,
-            max: 3.0,
-            divisions: 28,
-            label: '${_draft.toStringAsFixed(1)}x',
-            onChanged: _saving
-                ? null
-                : (value) =>
-                    setState(() => _draft = (value * 10).roundToDouble() / 10),
-            onChangeEnd: _save),
-        trailing: Text('${_draft.toStringAsFixed(1)}x',
-            style: const TextStyle(fontSize: 16)),
-      );
+    title: Text('手势速度 : ${_draft.toStringAsFixed(1)}x'),
+    subtitle: Slider(
+      value: _draft,
+      min: 0.2,
+      max: 3.0,
+      divisions: 28,
+      label: '${_draft.toStringAsFixed(1)}x',
+      onChanged: _saving
+          ? null
+          : (value) =>
+                setState(() => _draft = (value * 10).roundToDouble() / 10),
+      onChangeEnd: _save,
+    ),
+    trailing: Text(
+      '${_draft.toStringAsFixed(1)}x',
+      style: const TextStyle(fontSize: 16),
+    ),
+  );
 }

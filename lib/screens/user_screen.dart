@@ -54,34 +54,43 @@ class _UserScreenState extends State<UserScreen>
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
-      appBar: AppBar(title: const Text("个人中心"), actions: [
-        if (!normalPlatform)
-          IconButton(
-            onPressed: () {
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (BuildContext context) {
-                return const ProOhScreen();
-              }));
-            },
-            icon: Icon(
-              isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+      appBar: AppBar(
+        title: const Text("个人中心"),
+        actions: [
+          if (!normalPlatform)
+            IconButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (BuildContext context) {
+                      return const ProOhScreen();
+                    },
+                  ),
+                );
+              },
+              icon: Icon(
+                isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+              ),
             ),
-          ),
-        if (normalPlatform)
-          IconButton(
-            onPressed: () {
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (BuildContext context) {
-                return const ProScreen();
-              }));
-            },
-            icon: Icon(
-              isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+          if (normalPlatform)
+            IconButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (BuildContext context) {
+                      return const ProScreen();
+                    },
+                  ),
+                );
+              },
+              icon: Icon(
+                isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+              ),
             ),
-          ),
-        _buildSettingsIcon(),
-        if (normalPlatform) _buildAboutIcon(),
-      ]),
+          _buildSettingsIcon(),
+          if (normalPlatform) _buildAboutIcon(),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           children: [
@@ -117,10 +126,7 @@ class _UserScreenState extends State<UserScreen>
       case LoginStatus.notSet:
         child = Column(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildLoginButton("登录 / 注册"),
-            const SizedBox(height: 8),
-          ],
+          children: [_buildLoginButton("登录 / 注册"), const SizedBox(height: 8)],
         );
         break;
       case LoginStatus.logging:
@@ -146,9 +152,7 @@ class _UserScreenState extends State<UserScreen>
       color: Theme.of(context).brightness == Brightness.light
           ? Colors.grey.shade200
           : Colors.grey.shade800,
-      child: Center(
-        child: child,
-      ),
+      child: Center(child: child),
     );
   }
 
@@ -186,8 +190,11 @@ class _UserScreenState extends State<UserScreen>
         final size = constraints.maxWidth < constraints.maxHeight
             ? constraints.maxWidth
             : constraints.maxHeight;
-        return Icon(Icons.refresh,
-            size: size * .5, color: Colors.white.withOpacity(.5));
+        return Icon(
+          Icons.refresh,
+          size: size * .5,
+          color: Colors.white.withOpacity(.5),
+        );
       },
     );
   }
@@ -238,17 +245,18 @@ class _UserScreenState extends State<UserScreen>
 
   Widget _buildSelfInfoCard() {
     final brightness = Theme.of(context).brightness;
-    final statusColor =
-        brightness == Brightness.light ? Colors.black54 : Colors.white70;
+    final statusColor = brightness == Brightness.light
+        ? Colors.black54
+        : Colors.white70;
     final statusStyle =
-        (Theme.of(context).textTheme.bodySmall ?? const TextStyle())
-            .copyWith(fontSize: 12, color: statusColor);
+        (Theme.of(context).textTheme.bodySmall ?? const TextStyle()).copyWith(
+          fontSize: 12,
+          color: statusColor,
+        );
     return Column(
       children: [
         Expanded(child: Container()),
-        Center(
-          child: Avatar(selfInfo.photo),
-        ),
+        Center(child: Avatar(selfInfo.photo)),
         Container(height: 10),
         Center(
           child: Row(
@@ -267,10 +275,7 @@ class _UserScreenState extends State<UserScreen>
                 onTap: () async {
                   await checkDailySignStatus(context, toast: true);
                 },
-                child: Text(
-                  dailySignStatusLabel(),
-                  style: statusStyle,
-                ),
+                child: Text(dailySignStatusLabel(), style: statusStyle),
               ),
             ],
           ),
@@ -284,11 +289,13 @@ class _UserScreenState extends State<UserScreen>
     return ListTile(
       onTap: () async {
         if (LoginStatus.loginSuccess == loginStatus) {
-          Navigator.of(context).push(MaterialPageRoute(
-            builder: (BuildContext context) {
-              return const FavoritesScreen();
-            },
-          ));
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (BuildContext context) {
+                return const FavoritesScreen();
+              },
+            ),
+          );
         } else {
           defaultToast(context, "登录之后才能使用收藏夹喔");
         }
@@ -300,11 +307,13 @@ class _UserScreenState extends State<UserScreen>
   Widget _buildViewLog() {
     return ListTile(
       onTap: () async {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (BuildContext context) {
-            return const ViewLogScreen();
-          },
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const ViewLogScreen();
+            },
+          ),
+        );
       },
       title: const Text("浏览记录"),
     );
@@ -313,11 +322,13 @@ class _UserScreenState extends State<UserScreen>
   Widget _buildDownloads() {
     return ListTile(
       onTap: () async {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (BuildContext context) {
-            return const DownloadsScreen();
-          },
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const DownloadsScreen();
+            },
+          ),
+        );
       },
       title: const Text("下载列表"),
     );
@@ -326,11 +337,13 @@ class _UserScreenState extends State<UserScreen>
   Widget _buildComments() {
     return ListTile(
       onTap: () async {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (BuildContext context) {
-            return const CommentsScreen();
-          },
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const CommentsScreen();
+            },
+          ),
+        );
       },
       title: const Text("讨论区"),
     );
@@ -339,11 +352,13 @@ class _UserScreenState extends State<UserScreen>
   Widget _buildSettingsIcon() {
     return IconButton(
       onPressed: () async {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (BuildContext context) {
-            return const SettingsScreen();
-          },
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const SettingsScreen();
+            },
+          ),
+        );
       },
       icon: const Icon(Icons.settings),
     );
@@ -352,11 +367,13 @@ class _UserScreenState extends State<UserScreen>
   Widget _buildAboutIcon() {
     return IconButton(
       onPressed: () async {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (BuildContext context) {
-            return const AboutScreen();
-          },
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const AboutScreen();
+            },
+          ),
+        );
       },
       icon: const VersionBadged(
         child: Padding(
@@ -371,11 +388,13 @@ class _UserScreenState extends State<UserScreen>
     return ListTile(
       title: const Text("发电"),
       onTap: () {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (BuildContext context) {
-            return const ProScreen();
-          },
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const ProScreen();
+            },
+          ),
+        );
       },
     );
   }
@@ -384,26 +403,28 @@ class _UserScreenState extends State<UserScreen>
     return ListTile(
       title: const Text("设置"),
       onTap: () {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (BuildContext context) {
-            return const SettingsScreen();
-          },
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const SettingsScreen();
+            },
+          ),
+        );
       },
     );
   }
 
   Widget _buildAboutT() {
     return ListTile(
-      title: const VersionBadged(
-        child: Text("关于"),
-      ),
+      title: const VersionBadged(child: Text("关于")),
       onTap: () {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (BuildContext context) {
-            return const AboutScreen();
-          },
-        ));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (BuildContext context) {
+              return const AboutScreen();
+            },
+          ),
+        );
       },
     );
   }

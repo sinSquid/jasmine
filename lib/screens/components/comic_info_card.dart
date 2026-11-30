@@ -13,11 +13,8 @@ class ComicInfoCard extends StatefulWidget {
   final bool link;
   final ComicBasic comic;
 
-  const ComicInfoCard(
-    this.comic, {
-    this.link = false,
-    Key? key,
-  }) : super(key: key);
+  const ComicInfoCard(this.comic, {this.link = false, Key? key})
+    : super(key: key);
 
   @override
   State<ComicInfoCard> createState() => _ComicInfoCardState();
@@ -49,17 +46,12 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
   Widget build(BuildContext context) {
     _releaseRecognizers();
     const titleStyle = TextStyle(fontWeight: FontWeight.bold);
-    final authorStyle = TextStyle(
-      fontSize: 13,
-      color: Colors.pink.shade300,
-    );
+    final authorStyle = TextStyle(fontSize: 13, color: Colors.pink.shade300);
     return Container(
       padding: const EdgeInsets.only(top: 5, bottom: 5, left: 10, right: 10),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor,
-          ),
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
         ),
       ),
       child: Row(
@@ -80,59 +72,75 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
               children: [
                 ...link
                     ? [
-                        Text.rich(TextSpan(children: [
-                          currentSearchTitleWords()
-                              ? TextSpan(
-                                  style: titleStyle,
-                                  children: titleProcess(comic.name, context),
-                                  recognizer: _own<LongPressGestureRecognizer>(
-                                      LongPressGestureRecognizer())
-                                    ..onLongPress = () {
-                                      confirmCopy(context, comic.name);
-                                    },
-                                )
-                              : TextSpan(
-                                  text: ccConvert(comic.name),
-                                  style: titleStyle,
-                                  children: [],
-                                  recognizer: _own<LongPressGestureRecognizer>(
-                                      LongPressGestureRecognizer())
-                                    ..onLongPress = () {
-                                      confirmCopy(context, comic.name);
-                                    },
-                                ),
-                          ...currentDisplayJmcode()
-                              ? [
-                                  TextSpan(
-                                    text: "  (JM${comic.id})",
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.orange.shade700,
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              currentSearchTitleWords()
+                                  ? TextSpan(
+                                      style: titleStyle,
+                                      children: titleProcess(
+                                        comic.name,
+                                        context,
+                                      ),
+                                      recognizer:
+                                          _own<LongPressGestureRecognizer>(
+                                              LongPressGestureRecognizer(),
+                                            )
+                                            ..onLongPress = () {
+                                              confirmCopy(context, comic.name);
+                                            },
+                                    )
+                                  : TextSpan(
+                                      text: ccConvert(comic.name),
+                                      style: titleStyle,
+                                      children: [],
+                                      recognizer:
+                                          _own<LongPressGestureRecognizer>(
+                                              LongPressGestureRecognizer(),
+                                            )
+                                            ..onLongPress = () {
+                                              confirmCopy(context, comic.name);
+                                            },
                                     ),
-                                    recognizer:
-                                        _own<LongPressGestureRecognizer>(
-                                            LongPressGestureRecognizer())
-                                          ..onLongPress = () {
-                                            confirmCopy(
-                                                context, "JM${comic.id}");
-                                          },
-                                  ),
-                                ]
-                              : [],
-                        ])),
+                              ...currentDisplayJmcode()
+                                  ? [
+                                      TextSpan(
+                                        text: "  (JM${comic.id})",
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.orange.shade700,
+                                        ),
+                                        recognizer:
+                                            _own<LongPressGestureRecognizer>(
+                                                LongPressGestureRecognizer(),
+                                              )
+                                              ..onLongPress = () {
+                                                confirmCopy(
+                                                  context,
+                                                  "JM${comic.id}",
+                                                );
+                                              },
+                                      ),
+                                    ]
+                                  : [],
+                            ],
+                          ),
+                        ),
                       ]
                     : [CcText(comic.name, style: titleStyle)],
                 Container(height: 4),
                 link
                     ? GestureDetector(
                         onTap: () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                            builder: (BuildContext context) {
-                              return ComicSearchScreen(
-                                initKeywords: comic.author,
-                              );
-                            },
-                          ));
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (BuildContext context) {
+                                return ComicSearchScreen(
+                                  initKeywords: comic.author,
+                                );
+                              },
+                            ),
+                          );
                         },
                         onLongPress: () {
                           confirmCopy(context, comic.author);
@@ -179,11 +187,7 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
     } else {
       text = categorySubTitle!;
     }
-    return CcText(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
+    return CcText(text, maxLines: 1, overflow: TextOverflow.ellipsis);
   }
 
   List<TextSpan> titleProcess(String name, BuildContext context) {
@@ -215,26 +219,39 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
       // ));
       // start = match.end;
       // =======
-      result.add(TextSpan(text: ccConvert(name.substring(start, match.start + 1))));
-      result.add(TextSpan(
-        text: ccConvert(name.substring(match.start + 1, match.end - 1)),
-        style: TextStyle(
-          // 30%蓝色 叠加本该有的颜色
-          color: Color.alphaBlend(Colors.blue.withOpacity(0.3),
-              Theme.of(context).textTheme.bodyMedium!.color!),
+      result.add(
+        TextSpan(text: ccConvert(name.substring(start, match.start + 1))),
+      );
+      result.add(
+        TextSpan(
+          text: ccConvert(name.substring(match.start + 1, match.end - 1)),
+          style: TextStyle(
+            // 30%蓝色 叠加本该有的颜色
+            color: Color.alphaBlend(
+              Colors.blue.withOpacity(0.3),
+              Theme.of(context).textTheme.bodyMedium!.color!,
+            ),
+          ),
+          recognizer: _own<TapGestureRecognizer>(TapGestureRecognizer())
+            ..onTap = () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (BuildContext context) {
+                    return ComicSearchScreen(
+                      initKeywords: name.substring(
+                        match.start + 1,
+                        match.end - 1,
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
         ),
-        recognizer: _own<TapGestureRecognizer>(TapGestureRecognizer())
-          ..onTap = () {
-            Navigator.of(context).push(MaterialPageRoute(
-              builder: (BuildContext context) {
-                return ComicSearchScreen(
-                  initKeywords: name.substring(match.start + 1, match.end - 1),
-                );
-              },
-            ));
-          },
-      ));
-      result.add(TextSpan(text: ccConvert(name.substring(match.end - 1, match.end))));
+      );
+      result.add(
+        TextSpan(text: ccConvert(name.substring(match.end - 1, match.end))),
+      );
       start = match.end;
     }
     if (start < name.length) {

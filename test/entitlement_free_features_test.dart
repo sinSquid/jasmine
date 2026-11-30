@@ -21,8 +21,9 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  testWidgets('page 11 can be opened in both list paging modes without Pro',
-      (tester) async {
+  testWidgets('page 11 can be opened in both list paging modes without Pro', (
+    tester,
+  ) async {
     isPro = false;
     var mode = PagerControllerMode.stream;
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -50,31 +51,33 @@ void main() {
       mode = pagingMode;
       await initPagerControllerMode();
       requestedPages.clear();
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: ComicPager(
-            key: ValueKey(pagingMode),
-            onPage: (page) async {
-              requestedPages.add(page);
-              return InnerComicPage(
-                total: 12,
-                list: [
-                  ComicSimple(
-                    id: page,
-                    author: '',
-                    description: '',
-                    name: 'Comic $page',
-                    image: '',
-                    category: category,
-                    categorySub: category,
-                    sealed: true,
-                  ),
-                ],
-              );
-            },
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ComicPager(
+              key: ValueKey(pagingMode),
+              onPage: (page) async {
+                requestedPages.add(page);
+                return InnerComicPage(
+                  total: 12,
+                  list: [
+                    ComicSimple(
+                      id: page,
+                      author: '',
+                      description: '',
+                      name: 'Comic $page',
+                      image: '',
+                      category: category,
+                      categorySub: category,
+                      sealed: true,
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       final pageLabel = pagingMode == PagerControllerMode.stream
@@ -93,8 +96,9 @@ void main() {
     }
   });
 
-  testWidgets('download concurrency can be set to five without Pro',
-      (tester) async {
+  testWidgets('download concurrency can be set to five without Pro', (
+    tester,
+  ) async {
     isPro = false;
     final setValues = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -110,9 +114,9 @@ void main() {
     });
 
     await initDownloadThreadCount();
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: downloadThreadCountSetting()),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: downloadThreadCountSetting())),
+    );
     expect(find.text('最多 1 张图片同时下载'), findsOneWidget);
     await tester.tap(find.text('图片下载并发数'));
     await tester.pumpAndSettle();
@@ -134,39 +138,40 @@ void main() {
   });
 
   testWidgets(
-      'downloads button describes image concurrency and keeps native settings',
-      (tester) async {
-    final setValues = <String>[];
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      final request = jsonDecode(call.arguments as String) as Map;
-      final method = request['method'] as String;
-      if (method == 'set_download_thread') {
-        setValues.add(request['params'] as String);
-      }
-      return jsonEncode({
-        'error_message': '',
-        'response_data': switch (method) {
-          'load_download_thread' => '2',
-          'all_downloads' => '[]',
-          _ => '',
-        },
+    'downloads button describes image concurrency and keeps native settings',
+    (tester) async {
+      final setValues = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final request = jsonDecode(call.arguments as String) as Map;
+        final method = request['method'] as String;
+        if (method == 'set_download_thread') {
+          setValues.add(request['params'] as String);
+        }
+        return jsonEncode({
+          'error_message': '',
+          'response_data': switch (method) {
+            'load_download_thread' => '2',
+            'all_downloads' => '[]',
+            _ => '',
+          },
+        });
       });
-    });
 
-    await initDownloadThreadCount();
-    await tester.pumpWidget(const MaterialApp(home: DownloadsScreen()));
-    await tester.pumpAndSettle();
-    expect(find.text('2图并发'), findsOneWidget);
-    await tester.tap(find.text('2图并发'));
-    await tester.pumpAndSettle();
-    expect(find.text('图片下载并发数'), findsOneWidget);
-    expect(find.text('每次处理一个章节，所选数量用于该章节的图片下载'), findsOneWidget);
-    await tester.tap(find.text('3'));
-    await tester.pumpAndSettle();
+      await initDownloadThreadCount();
+      await tester.pumpWidget(const MaterialApp(home: DownloadsScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('2图并发'), findsOneWidget);
+      await tester.tap(find.text('2图并发'));
+      await tester.pumpAndSettle();
+      expect(find.text('图片下载并发数'), findsOneWidget);
+      expect(find.text('每次处理一个章节，所选数量用于该章节的图片下载'), findsOneWidget);
+      await tester.tap(find.text('3'));
+      await tester.pumpAndSettle();
 
-    expect(setValues, ['3']);
-    expect(downloadThreadCount, 3);
-    expect(find.text('3图并发'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(setValues, ['3']);
+      expect(downloadThreadCount, 3);
+      expect(find.text('3图并发'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

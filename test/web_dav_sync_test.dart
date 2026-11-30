@@ -18,8 +18,9 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  testWidgets('WebDAV failures do not expose credentials in UI or logs',
-      (tester) async {
+  testWidgets('WebDAV failures do not expose credentials in UI or logs', (
+    tester,
+  ) async {
     const password = 'test-webdav-secret';
     final previousDebugPrint = debugPrint;
     final logs = <String>[];
@@ -50,12 +51,16 @@ void main() {
     await initWebDavPassword();
 
     late BuildContext context;
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(builder: (builderContext) {
-        context = builderContext;
-        return const SizedBox.shrink();
-      }),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (builderContext) {
+            context = builderContext;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
 
     await webDavSync(context);
     debugPrint = previousDebugPrint;
@@ -95,12 +100,16 @@ void main() {
     await initWebDavSyncSwitch();
 
     late BuildContext context;
-    await tester.pumpWidget(MaterialApp(
-      home: Builder(builder: (builderContext) {
-        context = builderContext;
-        return const SizedBox.shrink();
-      }),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (builderContext) {
+            context = builderContext;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
 
     await webDavSyncAuto(context);
     expect(syncCalls, 1);

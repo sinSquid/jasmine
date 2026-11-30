@@ -5,8 +5,11 @@ import 'commons.dart';
 final _busyActions = Expando<bool>('ui actions');
 
 /// Owns errors and prevents reentry for one mounted UI context.
-Future<void> runUiAction(BuildContext context, FutureOr<void> Function() action,
-    {String failureMessage = '操作失败，请重试'}) async {
+Future<void> runUiAction(
+  BuildContext context,
+  FutureOr<void> Function() action, {
+  String failureMessage = '操作失败，请重试',
+}) async {
   if (!context.mounted || _busyActions[context] == true) return;
   _busyActions[context] = true;
   try {
