@@ -18,6 +18,11 @@ Future<void> initDragRegionLock() async {
 
 bool currentDragRegionLock() => _dragRegionLock;
 
+Future<void> setDragRegionLock(bool value) async {
+  _dragRegionLock = value;
+  await methods.saveProperty(_propertyName, "$value");
+}
+
 Widget dragRegionLockSetting() {
   return SettingsBuilder(
     builder: (BuildContext context, void Function(void Function()) setState) {

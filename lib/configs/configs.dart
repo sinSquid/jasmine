@@ -18,6 +18,8 @@ import 'package:jasmine/configs/no_animation.dart';
 import 'package:jasmine/configs/pager_column_number.dart';
 import 'package:jasmine/configs/pager_cover_rate.dart';
 import 'package:jasmine/configs/proxy.dart';
+import 'package:jasmine/configs/reader_side_inset.dart';
+import 'package:jasmine/configs/reader_wheel.dart';
 import 'package:jasmine/configs/reader_zoom_scale.dart';
 import 'package:jasmine/configs/recommend_links.dart';
 import 'package:jasmine/configs/search_title_words.dart';
@@ -69,6 +71,8 @@ Future initConfigs(BuildContext context) async {
     initGestureSpeed,
     initDragRegionLock,
     initReaderZoomScale,
+    initReaderSideInset,
+    initReaderWheel,
     initPagerColumnCount,
     initPagerCoverRate,
     initAutoClean,

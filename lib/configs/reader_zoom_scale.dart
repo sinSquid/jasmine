@@ -19,6 +19,17 @@ List<double> _normalize(List<double> values) {
   return [min, max, tap.clamp(1.0, math.min(5.0, max))];
 }
 
+Future<void> _setScale(int index, double value) async {
+  if (_saving.value) return;
+  final next = List<double>.of(_scales.value);
+  next[index] = (value * 10).roundToDouble() / 10;
+  _scales.value = _normalize(next);
+  await _save();
+}
+Future<void> setReaderZoomMinScale(double v) => _setScale(0, v);
+Future<void> setReaderZoomMaxScale(double v) => _setScale(1, v);
+Future<void> setReaderZoomDoubleTapScale(double v) => _setScale(2, v);
+
 Future<void> initReaderZoomScale() async {
   final values = <double>[];
   for (var i = 0; i < _keys.length; i++) {

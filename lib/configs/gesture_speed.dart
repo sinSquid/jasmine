@@ -15,6 +15,12 @@ Future<void> initGestureSpeed() async {
 
 double currentGestureSpeed() => _gestureSpeed;
 
+Future<void> setGestureSpeed(double value) async {
+  _gestureSpeed =
+      ((value * 10).roundToDouble() / 10.0).clamp(0.2, 3.0).toDouble();
+  await methods.saveProperty(_propertyName, _gestureSpeed.toString());
+}
+
 Widget gestureSpeedSetting() => const _GestureSpeedSetting();
 
 class _GestureSpeedSetting extends StatefulWidget {
