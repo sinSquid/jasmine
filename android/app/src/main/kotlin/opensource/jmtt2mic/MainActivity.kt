@@ -1,6 +1,8 @@
 package opensource.jmtt2mic
 
 import android.content.ContentValues
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Build
@@ -62,6 +64,20 @@ class MainActivity : FlutterActivity() {
                     call.arguments<String>() ?: throw Exception("need arg"),
                 )
                 "picturesDir" -> picturesDir().absolutePath
+                "offlineDownloadDirectory" -> offlineDirectory().absolutePath
+                "offlineChapterPages" -> offlineModule().callAttr(
+                    "pages", call.offlineNumber("album", 1), call.offlineNumber("chapter", 1)
+                ).toString()
+                "offlineSavePage" -> {
+                    val album = call.offlineNumber("album", 1)
+                    val chapter = call.offlineNumber("chapter", 1)
+                    val index = call.offlineNumber("index", 0)
+                    val name = call.stringArg("name")
+                    require(!name.isNullOrEmpty()) { "Invalid offline image name" }
+                    val target = File(offlineDirectory(), "$album/$chapter/$index.img.part")
+                    offlineModule().callAttr("save", album, chapter, index, name, target.absolutePath)
+                    true
+                }
                 "verifyAuthentication" -> auth()
                 "showDownloadNotification" -> showDownloadNotification(
                     call.stringArg("title") ?: "正在下载",
@@ -73,6 +89,14 @@ class MainActivity : FlutterActivity() {
                 else -> notImplementedToken
             }
         }
+    }
+
+    private fun offlineDirectory() = File(filesDir, "offline-jm-v1")
+
+    @Synchronized
+    private fun offlineModule(): com.chaquo.python.PyObject {
+        if (!Python.isStarted()) Python.start(AndroidPlatform(applicationContext))
+        return Python.getInstance().getModule("offline_jm")
     }
 
     private val notImplementedToken = Any()
@@ -238,6 +262,16 @@ class MainActivity : FlutterActivity() {
             is Number -> value.toInt()
             else -> 0
         }
+    }
+
+    private fun MethodCall.offlineNumber(key: String, minimum: Long): Long {
+        val value = when (val argument = argument<Any>(key)) {
+            is Int -> argument.toLong()
+            is Long -> argument
+            else -> throw IllegalArgumentException("Invalid offline $key")
+        }
+        require(value >= minimum) { "Invalid offline $key" }
+        return value
     }
 
     private fun showDownloadNotification(

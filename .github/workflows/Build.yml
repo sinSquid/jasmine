@@ -167,7 +167,7 @@ jobs:
         if: startsWith(matrix.config.target, 'android-')
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
 
       - name: Prepare pinned Android core
         if: startsWith(matrix.config.target, 'android-')

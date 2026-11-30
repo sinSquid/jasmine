@@ -1,3 +1,4 @@
+import '../basic/offline_downloads.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -91,6 +92,28 @@ Future<void> syncDownloadOngoingNotification() async {
   }
 }
 
+Future<({int count, int downloaded, int total})>
+loadDownloadNotificationProgress() async {
+  var progress = (count: 0, downloaded: 0, total: 0);
+  try {
+    progress = await methods.downloadProgress();
+  } catch (_) {
+    if (!offlineDownloads.books.values.any(
+      (book) => book.state == '下载中' || book.state == '等待下载',
+    )) {
+      rethrow;
+    }
+  }
+  final parallel = offlineDownloads.books.values.where(
+    (book) => book.state == '下载中' || book.state == '等待下载',
+  );
+  return (
+    count: progress.count + parallel.length,
+    downloaded: parallel.fold(progress.downloaded, (n, b) => n + b.downloaded),
+    total: parallel.fold(progress.total, (n, b) => n + b.total),
+  );
+}
+
 Future<Duration> _syncOnce() async {
   const idle = Duration(minutes: 1);
   const active = Duration(seconds: 2);
@@ -99,8 +122,9 @@ Future<Duration> _syncOnce() async {
       await _hide();
       return idle;
     }
-    final progress = await methods.downloadProgress();
-    if (progress.count == 0) {
+    final progress = await loadDownloadNotificationProgress();
+    final count = progress.count;
+    if (count == 0) {
       await _hide();
       return idle;
     }
@@ -111,7 +135,7 @@ Future<Duration> _syncOnce() async {
     }
     final dled = progress.downloaded, total = progress.total;
     const title = "正在下载";
-    final text = "${progress.count} 个任务未完成，$dled / $total";
+    final text = "$count 个任务未完成，$dled / $total";
     final payload = "$title|$text|$dled|$total";
     if (payload == _lastPayload) {
       return active;

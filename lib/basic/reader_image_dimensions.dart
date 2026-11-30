@@ -59,6 +59,11 @@ class ReaderImageDimensions {
     _generation++;
   }
 
+  void invalidateWhere(bool Function(int id, String imageName) matches) {
+    _entries.removeWhere((key, _) => matches(key.$1, key.$2));
+    _generation++;
+  }
+
   void clear() {
     _entries.clear();
     _generation++;

@@ -1,3 +1,5 @@
+import '../basic/offline_downloads.dart';
+import '../configs/download_ongoing_notification.dart';
 import 'dart:async';
 import '../basic/web_dav_sync.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +21,18 @@ class AppScreen extends StatefulWidget {
 
 class _AppScreenState extends State<AppScreen> {
   final _searchBarController = FloatingSearchBarController();
+  bool _offlineActive = false;
+
+  void _onOfflineChanged() {
+    final active = offlineDownloads.books.values.any(
+      (book) => book.state == '下载中' || book.state == '等待下载',
+    );
+    if (active == _offlineActive) return;
+    _offlineActive = active;
+    // Page progress can arrive every 150ms. Only start/stop transitions wake
+    // the notification poller; normal progress uses its existing 2s cadence.
+    unawaited(syncDownloadOngoingNotification());
+  }
 
   late final List<AppScreenData> _screens = [
     AppScreenData(
@@ -39,9 +53,13 @@ class _AppScreenState extends State<AppScreen> {
   void initState() {
     super.initState();
     versionEvent.subscribe(_versionSub);
+    offlineDownloads.addListener(_onOfflineChanged);
+    _onOfflineChanged();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(webDavSyncAuto(context));
+      // Opening Downloads retries initialization if storage is temporarily unavailable.
+      offlineDownloads.init().ignore();
       versionPop(context);
     });
   }
@@ -49,6 +67,7 @@ class _AppScreenState extends State<AppScreen> {
   @override
   void dispose() {
     versionEvent.unsubscribe(_versionSub);
+    offlineDownloads.removeListener(_onOfflineChanged);
     _pageController.dispose();
     super.dispose();
   }

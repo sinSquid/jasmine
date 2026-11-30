@@ -22,9 +22,22 @@ class BoundedFileImage extends ImageProvider<BoundedFileImage> {
   final int? targetWidth;
   final int? targetHeight;
   const BoundedFileImage(this.path, {this.targetWidth, this.targetHeight});
+  static final _offlineVariants = <BoundedFileImage>{};
+  static final _offlinePath = RegExp(r'/[1-9][0-9]*/[1-9][0-9]*/[0-9]+\.img$');
   @override
-  Future<BoundedFileImage> obtainKey(ImageConfiguration configuration) =>
-      SynchronousFuture(this);
+  Future<BoundedFileImage> obtainKey(ImageConfiguration configuration) {
+    if (_offlinePath.hasMatch(path)) {
+      _offlineVariants.remove(this);
+      _offlineVariants.add(this);
+      while (_offlineVariants.length > 128) {
+        final oldest = _offlineVariants.first;
+        _offlineVariants.remove(oldest);
+        PaintingBinding.instance.imageCache.evict(oldest);
+      }
+    }
+    return SynchronousFuture(this);
+  }
+
   @override
   ImageStreamCompleter loadImage(
     BoundedFileImage key,
@@ -47,6 +60,30 @@ class BoundedFileImage extends ImageProvider<BoundedFileImage> {
       other.targetHeight == targetHeight;
   @override
   int get hashCode => Object.hash(path, targetWidth, targetHeight);
+}
+
+/// Invalidate only this book's bounded registrations, not the whole image cache.
+void evictOfflineBookImages(int albumId, Iterable<int> chapterIds) {
+  final prefix = 'jasmine-offline:$albumId:';
+  final chapters = chapterIds.toSet();
+  final cache = PaintingBinding.instance.imageCache;
+  for (final key
+      in PageImageProvider._variants
+          .where((key) => key.imageName.startsWith(prefix))
+          .toList()) {
+    cache.evict(key);
+    PageImageProvider._variants.remove(key);
+  }
+  for (final key in BoundedFileImage._offlineVariants.toList()) {
+    final parts = Uri.file(key.path).pathSegments;
+    if (parts.length >= 3 &&
+        parts[parts.length - 3] == '$albumId' &&
+        chapters.contains(int.tryParse(parts[parts.length - 2]))) {
+      cache.evict(key);
+      BoundedFileImage._offlineVariants.remove(key);
+    }
+  }
+  readerImageDimensions.invalidateWhere((_, name) => name.startsWith(prefix));
 }
 
 //JM3x4Cover

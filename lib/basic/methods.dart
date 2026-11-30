@@ -1,3 +1,4 @@
+import 'offline_downloads.dart';
 import 'dart:async';
 import 'image_path_cache.dart';
 import 'native_call_scheduler.dart';
@@ -424,6 +425,9 @@ class Methods {
   }
 
   Future<String> jmPageImage(int id, String imageName) {
+    if (imageName.startsWith("jasmine-offline:")) {
+      return offlineDownloads.pageFile(id, imageName);
+    }
     return _pageImagePaths.getOrLoad((
       id,
       imageName,
@@ -433,6 +437,7 @@ class Methods {
   Future deleteJmPageImageCache(int id, String imageName) {
     _pageImagePaths.invalidate((id, imageName));
     readerImageDimensions.invalidate(id, imageName);
+    if (imageName.startsWith("jasmine-offline:")) return Future<void>.value();
     return _invoke("delete_jm_page_image_cache", {
       "id": id,
       "image_name": imageName,

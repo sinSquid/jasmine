@@ -1,3 +1,5 @@
+import 'dart:io';
+import '../basic/offline_downloads.dart';
 import 'dart:async';
 import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
@@ -10,8 +12,10 @@ import 'components/right_click_pop.dart';
 
 class ComicDownloadScreen extends StatefulWidget {
   final AlbumResponse album;
+  final OfflineDownloads? offline;
 
-  const ComicDownloadScreen(this.album, {Key? key}) : super(key: key);
+  const ComicDownloadScreen(this.album, {Key? key, this.offline})
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicDownloadScreenState();
@@ -22,13 +26,42 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
   final Set<int> _taskedEps = {}; // 已经下载的EP
   final Set<int> _selectedEps = {}; // 选中的EP
   bool _submitting = false;
+  bool get _parallelAvailable => Platform.isAndroid || widget.offline != null;
+  OfflineDownloads get _offline => widget.offline ?? offlineDownloads;
+  late bool _parallel = _parallelAvailable;
+  Object? _legacyError, _offlineError;
+  int _initGeneration = 0;
 
   Future _init() async {
-    var task = await methods.downloadById(widget.album.id);
-    if (!mounted) return;
-    _taskedEps
-      ..clear()
-      ..addAll(task?.chapters.map((e) => e.id) ?? <int>[]);
+    final generation = ++_initGeneration;
+    _taskedEps.clear();
+    _legacyError = null;
+    _offlineError = null;
+    await Future.wait([
+      () async {
+        try {
+          final task = await methods.downloadById(widget.album.id);
+          if (!mounted || generation != _initGeneration) return;
+          _taskedEps.addAll(task?.chapters.map((e) => e.id) ?? <int>[]);
+        } catch (e) {
+          if (mounted && generation == _initGeneration) _legacyError = e;
+        }
+      }(),
+      if (_parallelAvailable)
+        () async {
+          try {
+            await _offline.init();
+            if (!mounted || generation != _initGeneration) return;
+            final local = _offline.books[widget.album.id];
+            if (local != null) {
+              _taskedEps.addAll(local.selection.chapters.map((e) => e.id));
+            }
+          } catch (e) {
+            if (mounted && generation == _initGeneration) _offlineError = e;
+          }
+        }(),
+    ]);
+    if (!mounted || generation != _initGeneration) return;
     _selectedEps.removeAll(_taskedEps);
   }
 
@@ -70,13 +103,46 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _buildButtons(widget.album, series),
-                  Wrap(
-                    alignment: WrapAlignment.spaceAround,
-                    runSpacing: 10,
-                    spacing: 10,
-                    children: series.map(_buildSeries).toList(),
-                  ),
+                  if (_parallelAvailable)
+                    SwitchListTile(
+                      title: const Text('多本并行下载'),
+                      subtitle: const Text('同时最多 2 本，每本最多 2 张图片'),
+                      value: _parallel,
+                      onChanged: _submitting
+                          ? null
+                          : (v) => setState(() => _parallel = v),
+                    ),
+                  if ((_parallel ? _offlineError : _legacyError) != null)
+                    InkWell(
+                      onTap: () {
+                        setState(() {
+                          _innerDownloadFuture = _init()..ignore();
+                        });
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            Icon(Icons.sync_problem),
+                            Text('下载记录读取失败，点击重试'),
+                          ],
+                        ),
+                      ),
+                    )
+                  else ...[
+                    if ((_parallel ? _legacyError : _offlineError) != null)
+                      const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Text('另一下载方式的记录暂不可用，当前方式仍可使用'),
+                      ),
+                    _buildButtons(widget.album, series),
+                    Wrap(
+                      alignment: WrapAlignment.spaceAround,
+                      runSpacing: 10,
+                      spacing: 10,
+                      children: series.map(_buildSeries).toList(),
+                    ),
+                  ],
                 ],
               );
             },
@@ -148,7 +214,11 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
                     );
                     setState(() => _submitting = true);
                     try {
-                      await methods.createDownload(carte);
+                      if (_parallel) {
+                        await _offline.add(carte);
+                      } else {
+                        await methods.createDownload(carte);
+                      }
                       unawaited(syncDownloadOngoingNotification());
                       if (mounted) Navigator.pop(context);
                     } catch (_) {
