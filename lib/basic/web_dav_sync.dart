@@ -53,9 +53,13 @@ Future webDavSyncDownload(BuildContext context) async {
   }
 }
 
-Future webDavSyncAuto(BuildContext context) async {
-  if (currentWebDavSyncSwitch()) {
+Future<void> webDavSyncAuto(BuildContext context) async {
+  if (!currentWebDavSyncSwitch() || syncing) return;
+  syncing = true;
+  try {
     await webDavSync(context);
+  } finally {
+    syncing = false;
   }
 }
 

@@ -121,11 +121,12 @@ class Methods {
     );
   }
 
-  Future<String> _invoke(String method, dynamic params) async {
+  Future<String> _invokeRaw(String method, dynamic params) async {
     final longRunning =
         method.startsWith('export_') ||
         method.startsWith('import_') ||
-        method == 'sync_webdav';
+        method == 'sync_webdav' ||
+        method == 'write_favorites_xlsx';
     final isPageRead = method == 'jm_page_image';
     final isPageDelete = method == 'delete_jm_page_image_cache';
     final imageKey = isPageRead || isPageDelete
@@ -151,21 +152,30 @@ class Methods {
             : method == 'sync_webdav'
             ? 'webdav'
             : null);
+    String encodeRequest() => jsonEncode({
+      'method': method,
+      'params': params is String ? params : jsonEncode(params),
+    });
+    final request = method == 'write_favorites_xlsx'
+        ? await Isolate.run(encodeRequest)
+        : encodeRequest();
     Future<String> invoke() async => await _callNative(
       'invoke',
-      jsonEncode({
-        'method': method,
-        'params': params is String ? params : jsonEncode(params),
-      }),
+      request,
       longRunning ? const Duration(minutes: 30) : const Duration(seconds: 60),
       serialKey,
       isPageRead ? sharedImageKey : null,
     );
-    final String resp = await (longRunning
+    return await (longRunning
         ? NativeCallScheduler.speculative(invoke, isCancelled: () => false)
         : invoke());
+  }
 
-    var response = _Response.fromJson(jsonDecode(resp));
+  Future<String> _invoke(String method, dynamic params) async =>
+      _responseData(await _invokeRaw(method, params));
+
+  static String _responseData(String resp) {
+    final response = _Response.fromJson(jsonDecode(resp));
     if (response.errorMessage.isNotEmpty) {
       throw StateError(response.errorMessage);
     }
@@ -559,10 +569,10 @@ class Methods {
   }
 
   Future<({int count, int downloaded, int total})> downloadProgress() async {
-    final String raw = await _invoke("all_downloads", "");
+    final String raw = await _invokeRaw("all_downloads", "");
     return Isolate.run(() {
       var count = 0, downloaded = 0, total = 0;
-      for (final row in jsonDecode(raw) as List) {
+      for (final row in jsonDecode(_responseData(raw)) as List) {
         if (row['dl_status'] != 0) continue;
         count++;
         downloaded += row['dled_image_count'] as int;

@@ -203,6 +203,23 @@ class _HostDialog extends StatefulWidget {
 
 class _HostDialogState extends State<_HostDialog> {
   HostOptions? _options;
+  List<String> _hosts = const [];
+  final _pings = <String, Future<int>>{};
+  final _lanes = [Future<void>.value(), Future<void>.value()];
+  int _nextLane = 0;
+
+  Future<int> _ping(String host) => _pings.putIfAbsent(host, () {
+    final lane = _nextLane++ % _lanes.length;
+    final task = _lanes[lane].then((_) {
+      if (!mounted || !_pings.containsKey(host)) throw StateError('测速已取消');
+      return widget.ping(host);
+    });
+    _lanes[lane] = task.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace __) {},
+    );
+    return task;
+  });
   Object? _error;
 
   @override
@@ -219,6 +236,9 @@ class _HostDialogState extends State<_HostDialog> {
       }
       setState(() {
         _options = options;
+        _hosts = options.visible;
+        final available = _hosts.toSet();
+        _pings.removeWhere((host, _) => !available.contains(host));
         _error = null;
       });
     } catch (error) {
@@ -277,19 +297,20 @@ class _HostDialogState extends State<_HostDialog> {
                     ? const CircularProgressIndicator()
                     : Text("$_error"),
               )
-            : ListView(
-                children: [
-                  for (final host in options.visible)
-                    _HostOptionRow(
-                      host: host,
-                      custom: options.isCustom(host),
-                      ping: widget.ping(host),
-                      onTap: () => Navigator.of(context).pop(host),
-                      onDelete: options.isCustom(host)
-                          ? () => _remove(host)
-                          : null,
-                    ),
-                ],
+            : ListView.builder(
+                itemCount: _hosts.length,
+                itemBuilder: (context, i) {
+                  final host = _hosts[i];
+                  return _HostOptionRow(
+                    host: host,
+                    custom: options.isCustom(host),
+                    ping: _ping(host),
+                    onTap: () => Navigator.of(context).pop(host),
+                    onDelete: options.isCustom(host)
+                        ? () => _remove(host)
+                        : null,
+                  );
+                },
               ),
       ),
       actions: [

@@ -9,7 +9,6 @@ import 'package:jasmine/configs/Authentication.dart';
 import 'package:jasmine/configs/configs.dart';
 import 'package:jasmine/configs/login.dart';
 
-import '../basic/web_dav_sync.dart';
 import 'app_screen.dart';
 import 'first_login_screen.dart';
 import 'network_setting_screen.dart';
@@ -22,10 +21,6 @@ Future<void> activateApp(BuildContext context) async {
       context,
     ).pushReplacement(MaterialPageRoute(builder: (_) => const AuthScreen()));
     return;
-  }
-  if (loginStatus == LoginStatus.notSet) {
-    await webDavSyncAuto(context);
-    if (!context.mounted) return;
   }
   Navigator.of(context).pushReplacement(
     MaterialPageRoute(
@@ -82,8 +77,6 @@ class _InitScreenState extends State<InitScreen> {
       await initConfigs(context);
       if (!mounted) return;
       debugPrient("STATE : ${loginStatus}");
-      await webDavSyncAuto(context);
-      if (!mounted) return;
 
       final Widget nextScreen;
       if (currentAuthentication()) {
@@ -138,10 +131,6 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       final verified = await verifyAuthentication(context);
       if (!mounted || !verified) return;
-      if (loginStatus == LoginStatus.notSet) {
-        await webDavSyncAuto(context);
-        if (!mounted) return;
-      }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => loginStatus == LoginStatus.notSet

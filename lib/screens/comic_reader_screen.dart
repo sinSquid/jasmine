@@ -1398,24 +1398,45 @@ class _SettingPanelState extends State<_SettingPanel> {
   }
 }
 
+class _ReaderSizeCell extends StatefulWidget {
+  const _ReaderSizeCell({
+    required super.key,
+    required this.initialSize,
+    required this.builder,
+  });
+  final Size? initialSize;
+  final Widget Function(BuildContext, Size?, ValueChanged<Size>) builder;
+  @override
+  State<_ReaderSizeCell> createState() => _ReaderSizeCellState();
+}
+
+class _ReaderSizeCellState extends State<_ReaderSizeCell> {
+  late Size? _size = widget.initialSize;
+  void _update(Size value) {
+    if (mounted && isValidReaderImageSize(value) && _size != value) {
+      setState(() => _size = value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _size, _update);
+}
+
 /// Warms only nearby files/headers; it does not retain decoded full-size images.
 mixin _ScrollingPagePreload on _ComicReaderState {
-  late final List<ValueNotifier<Size?>> _trueSizes = List.generate(
-    widget.chapter.images.length,
-    (index) => ValueNotifier<Size?>(
-      readerImageDimensions.get(
-        widget.chapter.id,
-        widget.chapter.images[index],
-      ),
-    ),
-  );
   late final ImagePreloader _scrollPreloader = ImagePreloader((index) async {
     final generation = readerImageDimensions.generation;
     final path = await methods.jmPageImage(
       widget.chapter.id,
       widget.chapter.images[index],
     );
-    if (!mounted || _trueSizes[index].value != null) return;
+    if (!mounted ||
+        readerImageDimensions.get(
+              widget.chapter.id,
+              widget.chapter.images[index],
+            ) !=
+            null)
+      return;
     final size = await methods.imageSize(path);
     final dimensions = Size(size.w.toDouble(), size.h.toDouble());
     if (!mounted ||
@@ -1429,8 +1450,6 @@ mixin _ScrollingPagePreload on _ComicReaderState {
       dimensions,
       generation: generation,
     );
-    // The visible page may have populated this while the prefetch was running.
-    _trueSizes[index].value ??= dimensions;
   }, maxPending: 7);
 
   @override
@@ -1476,9 +1495,6 @@ mixin _ScrollingPagePreload on _ComicReaderState {
   @override
   void dispose() {
     _scrollPreloader.dispose();
-    for (final size in _trueSizes) {
-      size.dispose();
-    }
     super.dispose();
   }
 }
@@ -1542,12 +1558,15 @@ class _ComicReaderWebToonState extends _ComicReaderState
   Widget _buildList() {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        Widget buildPage(int index) => ValueListenableBuilder<Size?>(
+        Widget buildPage(int index) => _ReaderSizeCell(
           key: ValueKey(
             '${widget.chapter.id}:${widget.chapter.images[index]}:$index',
           ),
-          valueListenable: _trueSizes[index],
-          builder: (context, trueSize, _) {
+          initialSize: readerImageDimensions.get(
+            widget.chapter.id,
+            widget.chapter.images[index],
+          ),
+          builder: (context, trueSize, onTrueSize) {
             final renderSize = readerPageRenderSize(
               constraints: constraints.deflate(
                 readerSidePaddingOf(
@@ -1566,18 +1585,6 @@ class _ComicReaderWebToonState extends _ComicReaderState
               bottomBarHeight: super._bottomBarHeight(),
               safeAreaBottom: MediaQuery.of(context).padding.bottom,
             );
-            var currentIndex = index;
-            onTrueSize(Size size) {
-              if (!mounted ||
-                  !size.width.isFinite ||
-                  !size.height.isFinite ||
-                  size.width <= 0 ||
-                  size.height <= 0)
-                return;
-              // JMPageImage owns metadata caching and its generation guard.
-              if (_trueSizes[currentIndex].value == size) return;
-              _trueSizes[currentIndex].value = size;
-            }
 
             return JMPageImage(
               widget.chapter.id,
@@ -2002,12 +2009,15 @@ class _ListViewReaderState extends _ComicReaderState
   Widget _buildList() {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        Widget buildPage(int index) => ValueListenableBuilder<Size?>(
+        Widget buildPage(int index) => _ReaderSizeCell(
           key: ValueKey(
             '${widget.chapter.id}:${widget.chapter.images[index]}:$index',
           ),
-          valueListenable: _trueSizes[index],
-          builder: (context, trueSize, _) {
+          initialSize: readerImageDimensions.get(
+            widget.chapter.id,
+            widget.chapter.images[index],
+          ),
+          builder: (context, trueSize, onTrueSize) {
             final renderSize = readerPageRenderSize(
               constraints: constraints.deflate(
                 readerSidePaddingOf(
@@ -2026,18 +2036,6 @@ class _ListViewReaderState extends _ComicReaderState
               bottomBarHeight: super._bottomBarHeight(),
               safeAreaBottom: MediaQuery.of(context).padding.bottom,
             );
-            var currentIndex = index;
-            onTrueSize(Size size) {
-              if (!mounted ||
-                  !size.width.isFinite ||
-                  !size.height.isFinite ||
-                  size.width <= 0 ||
-                  size.height <= 0)
-                return;
-              // JMPageImage owns metadata caching and its generation guard.
-              if (_trueSizes[currentIndex].value == size) return;
-              _trueSizes[currentIndex].value = size;
-            }
 
             return JMPageImage(
               widget.chapter.id,

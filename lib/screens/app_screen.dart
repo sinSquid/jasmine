@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../basic/web_dav_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:jasmine/configs/versions.dart';
 import 'package:jasmine/screens/browser_screen.dart';
@@ -38,7 +40,9 @@ class _AppScreenState extends State<AppScreen> {
     super.initState();
     versionEvent.subscribe(_versionSub);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) versionPop(context);
+      if (!mounted) return;
+      unawaited(webDavSyncAuto(context));
+      versionPop(context);
     });
   }
 

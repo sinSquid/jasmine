@@ -19,6 +19,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
 
   String _sort = "mr";
   bool _exporting = false;
+  bool _writing = false;
   bool _exportDone = false;
   bool _exportFail = false;
   bool _exportCancelled = false;
@@ -161,6 +162,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
         setState(() => _exportCancelled = true);
         return;
       }
+      setState(() => _writing = true);
       final path = await methods.writeFavoritesXlsx(dir, rows);
       if (!mounted) return;
 
@@ -176,7 +178,11 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
         _exportError = e;
       });
     } finally {
-      if (mounted) setState(() => _exporting = false);
+      if (mounted)
+        setState(() {
+          _exporting = false;
+          _writing = false;
+        });
     }
   }
 
@@ -221,7 +227,7 @@ class _FavoritesExportScreenState extends State<FavoritesExportScreen> {
           Padding(
             padding: const EdgeInsets.all(24),
             child: MaterialButton(
-              onPressed: _cancelExport,
+              onPressed: _writing ? null : _cancelExport,
               child: const Text("取消导出"),
             ),
           ),

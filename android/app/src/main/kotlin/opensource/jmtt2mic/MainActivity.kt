@@ -302,36 +302,32 @@ class MainActivity : FlutterActivity() {
         }
     }
     private fun auth(): Boolean {
-        var queue = LinkedBlockingQueue<Boolean>()
+        val queue = LinkedBlockingQueue<Boolean>(1)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             var mBiometricPrompt = BiometricPrompt.Builder(this)
                 .setTitle("验证身份")
                 .setDescription("需要验证您的身份")
                 .setNegativeButton(
                     "取消", mainExecutor
-                ) { _, _ -> queue.add(false) }
+                ) { _, _ -> queue.offer(false) }
                 .build()
 
 
             var mCancellationSignal = CancellationSignal()
             mCancellationSignal.setOnCancelListener {
-                queue.add(false)
+                queue.offer(false)
             }
 
             var mAuthenticationCallback = object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
                     super.onAuthenticationError(errorCode, errString)
-                    queue.add(false)
+                    queue.offer(false)
                 }
 
-                override fun onAuthenticationFailed() {
-                    super.onAuthenticationFailed()
-                    queue.add(false)
-                }
 
                 override fun onAuthenticationSucceeded(result1: BiometricPrompt.AuthenticationResult?) {
                     super.onAuthenticationSucceeded(result1)
-                    queue.add(true)
+                    queue.offer(true)
                 }
             }
 
@@ -341,11 +337,13 @@ class MainActivity : FlutterActivity() {
                 mAuthenticationCallback
             )
 
-        } else {
-            queue.add(false)
+            return try {
+                queue.poll(55, TimeUnit.SECONDS) ?: false
+            } finally {
+                mCancellationSignal.cancel()
+            }
         }
-
-        return queue.poll(5, TimeUnit.MINUTES) ?: false
+        return false
     }
 
 }

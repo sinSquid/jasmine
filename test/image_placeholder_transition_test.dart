@@ -186,6 +186,8 @@ void main() {
         ),
       );
       await tester.pump();
+      await tester.pumpAndSettle();
+      expect(received, [const Size(20, 40)], reason: '首帧应在尺寸查询完成之前显示');
       readerImageDimensions.invalidate(9802, 'stale-metadata');
       header.complete(
         jsonEncode({

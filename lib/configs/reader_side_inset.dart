@@ -33,7 +33,7 @@ Future<void> initReaderSideInset() async {
 }
 
 double _stored(double value) {
-  if (value < 0) return 0;
+  if (!value.isFinite || value < 0) return 0;
   final maxValue = _mode == ReaderSideInsetMode.percent ? 30.0 : 160.0;
   if (value > maxValue) return maxValue;
   return value;

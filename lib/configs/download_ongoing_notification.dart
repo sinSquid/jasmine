@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:jasmine/basic/methods.dart';
+import 'package:jasmine/basic/ui_action.dart';
 import 'package:jasmine/configs/android_version.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -14,6 +15,7 @@ bool _syncing = false;
 bool _resync = false;
 String? _lastPayload;
 bool _visible = false;
+int _hideRetries = 0;
 
 bool get _supportDownloadNotification {
   final os = Platform.operatingSystem;
@@ -32,7 +34,9 @@ Future<void> initDownloadOngoingNotification() async {
   } else {
     _downloadOngoingNotification = raw == "true";
   }
-  if (Platform.isAndroid && androidVersion >= 33) {
+  if (_downloadOngoingNotification &&
+      Platform.isAndroid &&
+      androidVersion >= 33) {
     try {
       await Permission.notification.request();
     } catch (_) {}
@@ -48,8 +52,12 @@ Future<void> initDownloadOngoingNotification() async {
 }
 
 Future<void> setDownloadOngoingNotification(bool value) async {
+  if (value && Platform.isAndroid && androidVersion >= 33) {
+    await Permission.notification.request();
+  }
   await methods.saveProperty(_propertyName, "$value");
   _downloadOngoingNotification = value;
+  _hideRetries = 0;
   _lastPayload = null;
   await syncDownloadOngoingNotification();
 }
@@ -68,7 +76,8 @@ Future<void> syncDownloadOngoingNotification() async {
     do {
       _resync = false;
       final delay = await _syncOnce();
-      if (!_resync && _downloadOngoingNotification) {
+      if (!_resync &&
+          (_downloadOngoingNotification || (_visible && _hideRetries <= 3))) {
         _timer = Timer(delay, syncDownloadOngoingNotification);
       }
     } while (_resync);
@@ -119,8 +128,14 @@ Future<void> _hide() async {
   if (!_visible) {
     return;
   }
-  await methods.cancelDownloadNotification();
-  _visible = false;
+  try {
+    await methods.cancelDownloadNotification();
+    _visible = false;
+    _hideRetries = 0;
+  } catch (_) {
+    _hideRetries++;
+    rethrow;
+  }
 }
 
 Widget downloadOngoingNotificationSetting() {
@@ -132,12 +147,12 @@ Widget downloadOngoingNotificationSetting() {
       return SwitchListTile(
         title: const Text("下载时使用常驻提醒"),
         value: _downloadOngoingNotification,
-        onChanged: (value) async {
+        onChanged: (value) => runUiAction(context, () async {
           await setDownloadOngoingNotification(value);
           if (context.mounted) {
             setState(() {});
           }
-        },
+        }),
       );
     },
   );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -405,40 +406,58 @@ class _JMPageImageState extends State<JMPageImage> {
         widget.imageName == imageName &&
         widget.onTrueSize != null &&
         (refreshSize || widget.knownSize == null)) {
-      var size = refreshSize ? null : readerImageDimensions.get(id, imageName);
-      if (size == null) {
-        try {
-          final dimensions = await methods.imageSize(path);
-          size = Size(dimensions.w.toDouble(), dimensions.h.toDouble());
-        } catch (_) {
-          // Header metadata is optional: a readable image can still decode.
-          // Keep the estimate rather than turning this into an image failure.
-          debugPrient('图片尺寸读取失败，保留占位尺寸并继续加载图片');
-        }
-      }
-      if (mounted &&
-          generation == _generation &&
-          widget.id == id &&
-          widget.imageName == imageName &&
-          widget.onTrueSize != null) {
-        if (dimensionsGeneration == readerImageDimensions.generation &&
-            isValidReaderImageSize(size)) {
-          readerImageDimensions.put(
-            id,
-            imageName,
-            size!,
-            generation: dimensionsGeneration,
-          );
-          widget.onTrueSize!(size);
-        } else {
-          // The first decoded frame can recover its aspect ratio even when
-          // optional native metadata failed or became stale during a reload.
-          _needsDecodedSize = true;
-        }
-      }
+      _needsDecodedSize = true;
+      unawaited(
+        _loadSize(
+          path,
+          id,
+          imageName,
+          generation,
+          dimensionsGeneration,
+          refreshSize,
+        ),
+      );
     }
     if (generation == _generation) _path = path;
     return path;
+  }
+
+  Future<void> _loadSize(
+    String path,
+    int id,
+    String imageName,
+    int generation,
+    int dimensionsGeneration,
+    bool refreshSize,
+  ) async {
+    var size = refreshSize ? null : readerImageDimensions.get(id, imageName);
+    if (size == null) {
+      try {
+        final dimensions = await methods.imageSize(path);
+        size = Size(dimensions.w.toDouble(), dimensions.h.toDouble());
+      } catch (_) {
+        // Header metadata is optional: a readable image can still decode.
+        // Keep the estimate rather than turning this into an image failure.
+        debugPrient('图片尺寸读取失败，保留占位尺寸并继续加载图片');
+      }
+    }
+    if (mounted &&
+        generation == _generation &&
+        widget.id == id &&
+        widget.imageName == imageName &&
+        widget.onTrueSize != null) {
+      if (dimensionsGeneration == readerImageDimensions.generation &&
+          isValidReaderImageSize(size)) {
+        readerImageDimensions.put(
+          id,
+          imageName,
+          size!,
+          generation: dimensionsGeneration,
+        );
+        _needsDecodedSize = false;
+        widget.onTrueSize!(size);
+      }
+    }
   }
 
   void _onDecodedSize(Size size) {

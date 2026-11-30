@@ -42,6 +42,22 @@ void main() {
     },
   );
 
+  test('spreadsheet export preserves nested native request encoding', () async {
+    final rows = [
+      {'title': '测试漫画', 'jm_code': 'JM123'},
+    ];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final request = jsonDecode(call.arguments as String);
+      expect(request['method'], 'write_favorites_xlsx');
+      expect(jsonDecode(request['params']), {'dir': '/tmp', 'rows': rows});
+      return jsonEncode({
+        'response_data': jsonEncode('/tmp/export.xlsx'),
+        'error_message': '',
+      });
+    });
+    expect(await methods.writeFavoritesXlsx('/tmp', rows), '/tmp/export.xlsx');
+  });
+
   test('download progress ignores completed albums', () async {
     messenger.setMockMethodCallHandler(
       channel,
