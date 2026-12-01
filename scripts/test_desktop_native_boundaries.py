@@ -98,6 +98,40 @@ int main() {
 }
 ''')
 
+    def test_optional_dpi_lookup_releases_loaded_library(self):
+        enable = function('windows/runner/win32_window.cpp', 'void EnableFullDpiSupportIfAvailable(')
+        self.run_cpp(r'''
+using HWND = void*;
+using HMODULE = void*;
+using BOOL = int;
+using EnableNonClientDpiScaling = BOOL(HWND);
+bool library_available = true, function_available = false;
+int loads = 0, frees = 0, calls = 0;
+HMODULE LoadLibraryA(const char*) {
+  loads++; return library_available ? reinterpret_cast<void*>(1) : nullptr;
+}
+BOOL enable_dpi(HWND) { calls++; return 1; }
+EnableNonClientDpiScaling* GetProcAddress(HMODULE, const char*) {
+  return function_available ? &enable_dpi : nullptr;
+}
+void FreeLibrary(HMODULE library) {
+  assert(library != nullptr);
+  assert(!function_available || calls == 1);
+  frees++;
+}
+''' + enable + r'''
+int main() {
+  EnableFullDpiSupportIfAvailable(nullptr);
+  assert(loads == 1 && frees == 1 && calls == 0);
+  function_available = true;
+  EnableFullDpiSupportIfAvailable(nullptr);
+  assert(loads == 2 && frees == 2 && calls == 1);
+  library_available = false;
+  EnableFullDpiSupportIfAvailable(nullptr);
+  assert(loads == 3 && frees == 2 && calls == 1);
+}
+''')
+
     def test_windows_bridge_rejects_bad_arguments_and_null_response(self):
         invoke = function('windows/runner/methods_plugin.cpp', 'void InvokeThread(')
         handle = function('windows/runner/methods_plugin.cpp', 'void MethodsPlugin::HandleMethodCall(')
