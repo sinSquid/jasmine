@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:jasmine/configs/reader_type.dart';
 import 'package:jasmine/configs/reader_direction.dart';
 import 'package:jasmine/configs/ignore_view_log.dart';
 import 'package:jasmine/screens/comic_reader_screen.dart';
+import 'package:jasmine/screens/components/fading_reader_image.dart';
 import 'package:jasmine/screens/components/images.dart';
 
 void main() {
@@ -147,4 +149,120 @@ void main() {
       },
     );
   }
+
+  testWidgets('free zoom decodes for the screen before sharpening a zoom', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 900);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final directory = (await tester.runAsync(() async {
+      final directory = await Directory.systemTemp.createTemp('jasmine-zoom-');
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawColor(Colors.orange, BlendMode.src);
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(1600, 5000);
+      final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+      image.dispose();
+      picture.dispose();
+      await File('${directory.path}/long.png').writeAsBytes(
+        png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+      );
+      return directory;
+    }))!;
+    addTearDown(() => directory.delete(recursive: true));
+    var fileRequests = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final request = jsonDecode(call.arguments as String) as Map;
+      switch (request['method']) {
+        case 'load_property':
+          return reply(switch (request['params']) {
+            'readerType' => '${ReaderType.webToonFreeZoom}',
+            'readerDirection' => 'ReaderDirection.topToBottom',
+            'ignoreVewLog' => 'true',
+            _ => '',
+          });
+        case 'jm_page_image':
+          fileRequests++;
+          return reply('${directory.path}/long.png');
+        case 'image_size':
+          return reply('{"w":1600,"h":5000}');
+        default:
+          return reply('');
+      }
+    });
+    await methods.init();
+    await initReaderType();
+    await initReaderDirection();
+    await initIgnoreVewLog();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ComicReaderScreen(
+          comic: ComicBasic(
+            id: 909,
+            author: '',
+            description: '',
+            name: '',
+            image: '',
+          ),
+          series: const [],
+          chapterId: 909,
+          initRank: 0,
+          loadChapter: (_) async => ChapterResponse(
+            id: 909,
+            series: [],
+            tags: '',
+            name: '',
+            images: ['long.png'],
+            seriesId: 909,
+            isFavorite: false,
+            liked: false,
+          ),
+        ),
+      ),
+    );
+    final faded = find.descendant(
+      of: find.byType(JMPageImage),
+      matching: find.byType(FadingReaderImage),
+    );
+    final frame = find.descendant(of: faded, matching: find.byType(RawImage));
+    Future<void> waitForWidth(int width) async {
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 15)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        if (frame.evaluate().isNotEmpty &&
+            tester.widget<RawImage>(frame).image?.width == width) {
+          return;
+        }
+      }
+      expect(tester.widget<RawImage>(frame).image?.width, width);
+    }
+
+    await tester.pumpAndSettle();
+    final provider =
+        tester.widget<FadingReaderImage>(faded).image! as BoundedFileImage;
+    expect(provider.targetWidth, 400);
+    await waitForWidth(400);
+    expect(tester.widget<RawImage>(frame).image?.height, 1250);
+    const tap = Offset(200, 450);
+    await tester.tapAt(tap);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(tap);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 260));
+    await waitForWidth(800);
+    expect(tester.widget<RawImage>(frame).image?.height, 2500);
+    expect(
+      (tester.widget<FadingReaderImage>(faded).image! as BoundedFileImage)
+          .targetWidth,
+      800,
+    );
+    expect(fileRequests, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

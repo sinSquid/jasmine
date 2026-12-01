@@ -224,7 +224,15 @@ void main() {
       messenger.setMockMethodCallHandler(channel, (call) async {
         final method = jsonDecode(call.arguments as String)['method'] as String;
         calls.add(method);
-        return reply(method == 'jm_page_image' ? file.path : '');
+        return reply(
+          const [
+                'jm_page_image',
+                'jm_3x4_cover',
+                'jm_square_cover',
+              ].contains(method)
+              ? file.path
+              : '',
+        );
       });
       await methods.init();
       calls.clear();
@@ -246,6 +254,47 @@ void main() {
           'jm_page_image',
           'delete_jm_page_image_cache',
           'jm_page_image',
+        ]);
+      },
+    );
+
+    test('speculative lookup only returns a verified cached file', () async {
+      expect(await methods.cachedJmPageImage(710, 'page'), isNull);
+      expect(calls, isEmpty);
+      await methods.jmPageImage(710, 'page');
+      expect(await methods.cachedJmPageImage(710, 'page'), file.path);
+      await file.delete();
+      expect(await methods.cachedJmPageImage(710, 'page'), isNull);
+      expect(calls, ['jm_page_image']);
+    });
+
+    test(
+      'covers share in-flight and completed paths, separately by shape',
+      () async {
+        final paths = await Future.wait([
+          methods.jm3x4Cover(710),
+          methods.jm3x4Cover(710),
+          methods.jmSquareCover(710),
+        ]);
+        expect(paths, [file.path, file.path, file.path]);
+        expect(await methods.jm3x4Cover(710), file.path);
+        expect(await methods.jmSquareCover(710), file.path);
+        expect(calls, ['jm_3x4_cover', 'jm_square_cover']);
+
+        await file.delete();
+        await methods.jm3x4Cover(710);
+        expect(calls.last, 'jm_3x4_cover');
+        await file.writeAsString('cover');
+        await methods.cleanAllCache();
+        await methods.jm3x4Cover(710);
+        await methods.jmSquareCover(710);
+        expect(calls, [
+          'jm_3x4_cover',
+          'jm_square_cover',
+          'jm_3x4_cover',
+          'clean_all_cache',
+          'jm_3x4_cover',
+          'jm_square_cover',
         ]);
       },
     );

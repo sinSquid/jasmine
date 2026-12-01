@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +59,165 @@ void main() {
         PageImageProvider(1, 'a', targetWidth: 400),
         isNot(PageImageProvider(1, 'a', targetWidth: 800)),
       );
+    },
+  );
+
+  testWidgets(
+    'gallery warms one next local image only while idle and in budget',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 600);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final path = File('lib/assets/ic_launcher.png').absolute.path;
+      final badNeighbor = (await tester.runAsync(() async {
+        final directory = await Directory.systemTemp.createTemp(
+          'jasmine-warm-',
+        );
+        return File(
+          '${directory.path}/neighbor.png',
+        ).writeAsString('bad image');
+      }))!;
+      addTearDown(() => badNeighbor.parent.delete(recursive: true));
+      final requests = <String, int>{};
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final request = jsonDecode(call.arguments as String) as Map;
+        switch (request['method']) {
+          case 'load_property':
+            return reply(switch (request['params']) {
+              'readerType' => '${ReaderType.twoPageGallery}',
+              'readerDirection' => 'ReaderDirection.leftToRight',
+              'ignoreVewLog' => 'true',
+              _ => '',
+            });
+          case 'jm_page_image':
+            final name =
+                jsonDecode(request['params'] as String)['image_name'] as String;
+            requests.update(name, (count) => count + 1, ifAbsent: () => 1);
+            return reply(name == '2' ? badNeighbor.path : path);
+          default:
+            return reply('');
+        }
+      });
+      await methods.init();
+      await initReaderType();
+      await initReaderDirection();
+      await initIgnoreVewLog();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ComicReaderScreen(
+            comic: ComicBasic(
+              id: 804,
+              author: '',
+              description: '',
+              name: '',
+              image: '',
+            ),
+            series: const [],
+            chapterId: 804,
+            initRank: 0,
+            loadChapter: (_) async => ChapterResponse(
+              id: 804,
+              series: const [],
+              tags: '',
+              name: '',
+              images: ['0', '1', '2', '3', '4'],
+              seriesId: 804,
+              isFavorite: false,
+              liked: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      final images = find.byType(FadingReaderImage);
+      final first = tester
+          .widgetList<FadingReaderImage>(images)
+          .map((widget) => widget.image)
+          .whereType<PageImageProvider>()
+          .first;
+      PageImageProvider key(String name) => PageImageProvider(
+        first.id,
+        name,
+        targetWidth: first.targetWidth,
+        targetHeight: first.targetHeight,
+      );
+      final cache = PaintingBinding.instance.imageCache;
+      final previousBudget = cache.maximumSizeBytes;
+      addTearDown(() {
+        cache.maximumSizeBytes = previousBudget;
+        for (final name in ['0', '1', '2', '3', '4']) {
+          cache.evict(key(name));
+        }
+      });
+      Future<void> advance([int ticks = 12]) async {
+        for (var i = 0; i < ticks; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+      }
+
+      final gallery = find.byType(PhotoViewGallery);
+      final gesture = await tester.startGesture(tester.getCenter(gallery));
+      await advance();
+      expect(cache.statusForKey(key('0')).keepAlive, isTrue);
+      expect(cache.statusForKey(key('1')).keepAlive, isTrue);
+      expect(requests['2'], 1);
+      expect(cache.statusForKey(key('2')).untracked, isTrue);
+
+      // Leave just enough room for the current decoded pages.
+      cache.maximumSizeBytes = cache.currentSizeBytes;
+      await gesture.cancel();
+      await advance();
+      expect(cache.statusForKey(key('2')).untracked, isTrue);
+
+      cache.maximumSizeBytes = previousBudget;
+      final release = await tester.startGesture(tester.getCenter(gallery));
+      await release.cancel();
+      await advance();
+      expect(
+        cache.statusForKey(key('2')).untracked,
+        isTrue,
+        reason: 'a failed warmup must not leave a poisoned cache entry',
+      );
+      await tester.runAsync(() => File(path).copy(badNeighbor.path));
+      final retry = await tester.startGesture(tester.getCenter(gallery));
+      await retry.cancel();
+      await advance();
+      expect(cache.statusForKey(key('2')).keepAlive, isTrue);
+      expect(cache.statusForKey(key('3')).untracked, isTrue);
+      expect(cache.statusForKey(key('4')).untracked, isTrue);
+
+      tester.widget<PhotoViewGallery>(gallery).pageController!.jumpToPage(1);
+      await tester.pump();
+      await tester.pump();
+      final next = tester
+          .widgetList<FadingReaderImage>(images)
+          .firstWhere(
+            (widget) => (widget.image as PageImageProvider).imageName == '2',
+          );
+      expect(next.image, key('2'));
+      expect(cache.statusForKey(key('2')).pending, isFalse);
+      expect(requests['2'], 1);
+
+      tester.widget<PhotoViewGallery>(gallery).scaleStateChangedCallback!(
+        PhotoViewScaleState.covering,
+      );
+      await advance();
+      expect(requests['4'], 1);
+      expect(
+        cache.statusForKey(key('4')).untracked,
+        isTrue,
+        reason: 'neighbor decoding must yield to the zoomed page',
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await advance(2);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     },
   );
 

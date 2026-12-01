@@ -93,16 +93,19 @@ class Methods {
   static HttpClient httpClient = HttpClient();
   static final _scheduler = NativeCallScheduler();
   static final _pageImagePaths = ImagePathCache<(int, String)>();
-  static int _pageImageGeneration = 0;
+  static final _coverImagePaths = ImagePathCache<(String, int)>();
+  static int _imageStorageGeneration = 0;
 
   Future<T> _changingImageStorage<T>(Future<T> Function() action) async {
-    _pageImageGeneration++;
+    _imageStorageGeneration++;
     readerImageDimensions.clear();
     try {
-      return await _pageImagePaths.invalidateDuring(action);
+      return await _pageImagePaths.invalidateDuring(
+        () => _coverImagePaths.invalidateDuring(action),
+      );
     } finally {
       // Also discard reads that began during a failed or successful mutation.
-      _pageImageGeneration++;
+      _imageStorageGeneration++;
       readerImageDimensions.clear();
     }
   }
@@ -129,13 +132,14 @@ class Methods {
         method == 'sync_webdav' ||
         method == 'write_favorites_xlsx';
     final isPageRead = method == 'jm_page_image';
+    final isCoverRead = method == 'jm_3x4_cover' || method == 'jm_square_cover';
     final isPageDelete = method == 'delete_jm_page_image_cache';
     final imageKey = isPageRead || isPageDelete
         ? ('page-image', (params as Map)['id'], params['image_name'])
         : null;
     final sharedImageKey = imageKey == null
         ? null
-        : (imageKey, _pageImageGeneration);
+        : (imageKey, _imageStorageGeneration);
     if (isPageDelete) _scheduler.invalidateShared(sharedImageKey!);
     final Object? serialKey =
         imageKey ??
@@ -172,7 +176,11 @@ class Methods {
           ? const Duration(minutes: 30)
           : const Duration(seconds: 60),
       serialKey: serialKey,
-      sharedKey: isPageRead ? sharedImageKey : null,
+      sharedKey: isPageRead
+          ? sharedImageKey
+          : isCoverRead
+          ? (method, params, _imageStorageGeneration)
+          : null,
     );
     return await (longRunning
         ? NativeCallScheduler.speculative(invoke, isCancelled: () => false)
@@ -417,11 +425,17 @@ class Methods {
   }
 
   Future<String> jm3x4Cover(int comicId) {
-    return _invoke("jm_3x4_cover", comicId);
+    return _coverImagePaths.getOrLoad((
+      'jm_3x4_cover',
+      comicId,
+    ), () => _invoke('jm_3x4_cover', comicId));
   }
 
   Future<String> jmSquareCover(int comicId) {
-    return _invoke("jm_square_cover", comicId);
+    return _coverImagePaths.getOrLoad((
+      'jm_square_cover',
+      comicId,
+    ), () => _invoke('jm_square_cover', comicId));
   }
 
   Future<String> jmPageImage(int id, String imageName) {
@@ -432,6 +446,13 @@ class Methods {
       id,
       imageName,
     ), () => _invoke("jm_page_image", {"id": id, "image_name": imageName}));
+  }
+
+  Future<String?> cachedJmPageImage(int id, String imageName) async {
+    if (imageName.startsWith('jasmine-offline:')) {
+      return offlineDownloads.pageFile(id, imageName);
+    }
+    return _pageImagePaths.getCached((id, imageName));
   }
 
   Future deleteJmPageImageCache(int id, String imageName) {

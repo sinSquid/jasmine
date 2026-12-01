@@ -1601,7 +1601,7 @@ class _ComicReaderWebToonState extends _ComicReaderState
               height: renderSize.height,
               onTrueSize: onTrueSize,
               knownSize: trueSize,
-              decodeToDisplayWidth: true,
+              decodeToDisplayAxis: Axis.horizontal,
             );
           },
         );
@@ -1711,10 +1711,157 @@ mixin _GalleryResolution on _ComicReaderState {
   }
 }
 
+mixin _GalleryPredecode on _GalleryResolution {
+  static const _maxNeighborBytes = 12 * 1024 * 1024;
+  late final _imagePreloader = ImagePreloader(_precachePage);
+  final _galleryPointers = <int>{};
+  Timer? _predecodeTimer;
+  ({Size size, double pixelRatio, int pagesPerSpread})? _galleryViewport;
+  bool _galleryScrolling = false;
+  bool _predecodeRunning = false;
+
+  Future<void> _precachePage(int index) async {
+    if (!mounted) return;
+    await methods.jmPageImage(widget.chapter.id, widget.chapter.images[index]);
+    _schedulePredecode();
+  }
+
+  bool get _galleryIdle =>
+      !_galleryScrolling &&
+      _galleryPointers.isEmpty &&
+      !(_qualityTimer?.isActive ?? false) &&
+      _qualityPage.value == null;
+
+  Widget _watchGallery(
+    BuildContext context,
+    Size size,
+    int pages,
+    Widget child,
+  ) {
+    _galleryViewport = (
+      size: size,
+      pixelRatio: MediaQuery.devicePixelRatioOf(context),
+      pagesPerSpread: pages,
+    );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (notification.depth == 0) {
+          if (notification is ScrollStartNotification) {
+            _galleryScrolling = true;
+            _predecodeTimer?.cancel();
+          } else if (notification is ScrollEndNotification) {
+            _galleryScrolling = false;
+            _schedulePredecode();
+          }
+        }
+        return false;
+      },
+      child: Listener(
+        onPointerDown: (event) {
+          _galleryPointers.add(event.pointer);
+          _predecodeTimer?.cancel();
+        },
+        onPointerUp: _releaseGalleryPointer,
+        onPointerCancel: _releaseGalleryPointer,
+        child: child,
+      ),
+    );
+  }
+
+  void _releaseGalleryPointer(PointerEvent event) {
+    _galleryPointers.remove(event.pointer);
+    _schedulePredecode();
+  }
+
+  void _onGalleryFrame(Size _) => _schedulePredecode();
+
+  void _schedulePredecode() {
+    if (!mounted || !_galleryIdle || _predecodeRunning) return;
+    _predecodeTimer?.cancel();
+    _predecodeTimer = Timer(const Duration(milliseconds: 160), _predecodeNext);
+  }
+
+  Future<void> _predecodeNext() async {
+    if (!mounted ||
+        !_galleryIdle ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final viewport = _galleryViewport;
+    if (viewport == null || viewport.size.isEmpty || !viewport.size.isFinite) {
+      return;
+    }
+    final chapter = widget.chapter;
+    final current = _current;
+    final next = current + viewport.pagesPerSpread;
+    if (next >= chapter.images.length) return;
+
+    PageImageProvider atViewport(int index) => PageImageProvider.forViewport(
+      chapter.id,
+      chapter.images[index],
+      width: viewport.size.width / viewport.pagesPerSpread,
+      height: viewport.size.height,
+      pixelRatio: viewport.pixelRatio,
+    );
+
+    final cache = PaintingBinding.instance.imageCache;
+    final target = atViewport(next);
+    bool hasRoom() {
+      final bytes = target.targetWidth! * target.targetHeight! * 4;
+      return bytes <= _maxNeighborBytes &&
+          cache.currentSize < cache.maximumSize &&
+          cache.currentSizeBytes + bytes <= cache.maximumSizeBytes;
+    }
+
+    if (!hasRoom() || !cache.statusForKey(target).untracked) return;
+    for (var index = current; index < next; index++) {
+      final status = cache.statusForKey(atViewport(index));
+      if (status.pending || (!status.keepAlive && !status.live)) return;
+    }
+    final generation = readerImageDimensions.generation;
+    bool canCache() =>
+        mounted &&
+        _galleryIdle &&
+        ModalRoute.isCurrentOf(context) == true &&
+        _current == current &&
+        widget.chapter == chapter &&
+        _galleryViewport == viewport &&
+        readerImageDimensions.generation == generation &&
+        hasRoom();
+    _predecodeRunning = true;
+    try {
+      // Speculation never triggers a native fetch or promotes a missing file.
+      final path = await methods.cachedJmPageImage(
+        chapter.id,
+        target.imageName,
+      );
+      if (path == null ||
+          !canCache() ||
+          !cache.statusForKey(target).untracked) {
+        return;
+      }
+      await target.predecodeFile(path, canCache: canCache);
+    } catch (_) {
+      debugPrient('画廊预解码失败，翻页时重新加载');
+    } finally {
+      _predecodeRunning = false;
+      if (mounted && (_current != current || _galleryViewport != viewport)) {
+        _schedulePredecode();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _predecodeTimer?.cancel();
+    _imagePreloader.dispose();
+    super.dispose();
+  }
+}
+
 class _ComicReaderGalleryState extends _ComicReaderState
-    with _GalleryResolution {
+    with _GalleryResolution, _GalleryPredecode {
   late PageController _pageController;
-  late final ImagePreloader _imagePreloader;
   final Map<int, int> _reloadKeys = {}; // 跟踪每个页面的重新加载次数
   late final ReaderWheel _wheel;
   @override
@@ -1722,7 +1869,6 @@ class _ComicReaderGalleryState extends _ComicReaderState
     _pageController = PageController(initialPage: widget.startIndex);
     _wheel = _newPageWheel(_wheelTurn);
     super.initState();
-    _imagePreloader = ImagePreloader(_precachePage);
     _preloadJump(widget.startIndex, init: true);
   }
 
@@ -1745,15 +1891,6 @@ class _ComicReaderGalleryState extends _ComicReaderState
           curve: Curves.ease,
         )
         .then((_) => _preloadJump(index));
-  }
-
-  Future<void> _precachePage(int index) {
-    if (!mounted) return Future.value();
-    // Warm the file cache only. Do not pin full decoded pages or let a
-    // speculative ImageCache entry delay a subsequent visible-page request.
-    return methods
-        .jmPageImage(widget.chapter.id, widget.chapter.images[index])
-        .then<void>((_) {});
   }
 
   void _reloadImage(int index) => runUiAction(context, () async {
@@ -1789,7 +1926,7 @@ class _ComicReaderGalleryState extends _ComicReaderState
   Widget _buildGalleryContent() {
     return LayoutBuilder(
       builder: (context, viewport) {
-        return PhotoViewGallery.builder(
+        final gallery = PhotoViewGallery.builder(
           scrollDirection: widget.readerDirection == ReaderDirection.topToBottom
               ? Axis.vertical
               : Axis.horizontal,
@@ -1839,6 +1976,7 @@ class _ComicReaderGalleryState extends _ComicReaderState
                     revision: reloadKey,
                     canvasScale: 0.5,
                     decodeScale: highPage?.$1 == index ? highPage!.$2 : 1,
+                    onImageSize: _onGalleryFrame,
                     onReload: () => _reloadImage(index),
                   ),
                 ),
@@ -1846,13 +1984,13 @@ class _ComicReaderGalleryState extends _ComicReaderState
             );
           },
         );
+        return _watchGallery(context, viewport.biggest, 1, gallery);
       },
     );
   }
 
   @override
   void dispose() {
-    _imagePreloader.dispose();
     _wheel.dispose();
     _pageController.dispose();
     super.dispose();
@@ -1889,6 +2027,7 @@ class _ComicReaderGalleryState extends _ComicReaderState
     _resetQuality();
     _preloadJump(to);
     super._onCurrentChange(to);
+    _schedulePredecode();
   }
 
   void _preloadJump(int index, {bool init = false}) {
@@ -1951,6 +2090,65 @@ class _ComicReaderGalleryState extends _ComicReaderState
   }
 }
 
+// The list exposes no scale callback. Sample the painted transform after
+// gestures settle and sharpen the page crossing the center of the viewport.
+class _ZoomedReaderImage extends StatefulWidget {
+  const _ZoomedReaderImage({
+    required this.settled,
+    required this.vertical,
+    required this.builder,
+  });
+
+  final ValueNotifier<int> settled;
+  final bool vertical;
+  final Widget Function(double) builder;
+
+  @override
+  State<_ZoomedReaderImage> createState() => _ZoomedReaderImageState();
+}
+
+class _ZoomedReaderImageState extends State<_ZoomedReaderImage> {
+  double _decodeScale = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.settled.addListener(_updateQuality);
+  }
+
+  void _updateQuality() {
+    final box = context.findRenderObject();
+    if (box is! RenderBox ||
+        !box.attached ||
+        !box.hasSize ||
+        box.size.isEmpty) {
+      return;
+    }
+    final bounds = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    final viewport = Offset.zero & MediaQuery.sizeOf(context);
+    final center = viewport.center;
+    final coversCenter = widget.vertical
+        ? bounds.top <= center.dy && center.dy < bounds.bottom
+        : bounds.left <= center.dx && center.dx < bounds.right;
+    final scale = viewport.overlaps(bounds) && coversCenter
+        ? imageDecodeScale(bounds.width / box.size.width)
+        : 1.0;
+    if (_decodeScale != scale) setState(() => _decodeScale = scale);
+  }
+
+  @override
+  void dispose() {
+    widget.settled.removeListener(_updateQuality);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_decodeScale);
+}
+
 class _ListViewReaderState extends _ComicReaderState
     with _ScrollingPagePreload {
   var _controllerTime = DateTime.now().millisecondsSinceEpoch + 400;
@@ -1958,6 +2156,9 @@ class _ListViewReaderState extends _ComicReaderState
   late final zoomable.ItemPositionsListener _itemPositionsListener;
   late final zoomable.ScrollOffsetController _scrollOffsetController;
   late final ReaderWheel _wheel;
+  final _zoomSettled = ValueNotifier(0);
+  final _pointers = <int>{};
+  Timer? _zoomTimer;
 
   @override
   void initState() {
@@ -1975,6 +2176,8 @@ class _ListViewReaderState extends _ComicReaderState
 
   @override
   void dispose() {
+    _zoomTimer?.cancel();
+    _zoomSettled.dispose();
     _wheel.dispose();
     _itemPositionsListener.itemPositions.removeListener(_onListCurrentChange);
     super.dispose();
@@ -1996,8 +2199,24 @@ class _ListViewReaderState extends _ComicReaderState
     );
   }
 
-  void _onListCurrentChange() =>
-      _updateScrollPosition(_itemPositionsListener.itemPositions.value);
+  void _onListCurrentChange() {
+    _updateScrollPosition(_itemPositionsListener.itemPositions.value);
+    _scheduleZoomQuality();
+  }
+
+  void _scheduleZoomQuality() {
+    _zoomTimer?.cancel();
+    if (_pointers.isNotEmpty) return;
+    // Also covers the list's 200ms double-tap animation.
+    _zoomTimer = Timer(const Duration(milliseconds: 230), () {
+      if (mounted) _zoomSettled.value++;
+    });
+  }
+
+  void _releasePointer(PointerEvent event) {
+    _pointers.remove(event.pointer);
+    _scheduleZoomQuality();
+  }
 
   @override
   Widget _buildViewer() {
@@ -2038,18 +2257,27 @@ class _ListViewReaderState extends _ComicReaderState
               safeAreaBottom: MediaQuery.of(context).padding.bottom,
             );
 
-            return JMPageImage(
-              widget.chapter.id,
-              widget.chapter.images[index],
-              width: renderSize.width,
-              height: renderSize.height,
-              onTrueSize: onTrueSize,
-              knownSize: trueSize,
+            return _ZoomedReaderImage(
+              settled: _zoomSettled,
+              vertical: widget.readerDirection == ReaderDirection.topToBottom,
+              builder: (decodeScale) => JMPageImage(
+                widget.chapter.id,
+                widget.chapter.images[index],
+                width: renderSize.width,
+                height: renderSize.height,
+                onTrueSize: onTrueSize,
+                knownSize: trueSize,
+                decodeToDisplayAxis:
+                    widget.readerDirection == ReaderDirection.topToBottom
+                    ? Axis.horizontal
+                    : Axis.vertical,
+                decodeScale: decodeScale,
+              ),
             );
           },
         );
 
-        return zoomable.ZoomablePositionedList.builder(
+        final list = zoomable.ZoomablePositionedList.builder(
           onPointerScroll: _wheel.onScroll,
           scrollOffsetController: _scrollOffsetController,
           gestureSpeed: currentGestureSpeed(),
@@ -2094,6 +2322,15 @@ class _ListViewReaderState extends _ComicReaderState
             );
           },
         );
+        return Listener(
+          onPointerDown: (event) {
+            _pointers.add(event.pointer);
+            _zoomTimer?.cancel();
+          },
+          onPointerUp: _releasePointer,
+          onPointerCancel: _releasePointer,
+          child: list,
+        );
       },
     );
   }
@@ -2125,9 +2362,8 @@ class _ListViewReaderState extends _ComicReaderState
 ///////////////////////////////////////////////////////////////////////////////
 
 class _TwoPageGalleryReaderState extends _ComicReaderState
-    with _GalleryResolution {
+    with _GalleryResolution, _GalleryPredecode {
   late PageController _pageController;
-  late final ImagePreloader _imagePreloader;
   final Map<int, int> _imageProviderKeys = {};
   late final ReaderWheel _wheel;
   @override
@@ -2135,17 +2371,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
     super.initState();
     _pageController = PageController(initialPage: widget.startIndex ~/ 2);
     _wheel = _newPageWheel(_wheelTurn);
-    _imagePreloader = ImagePreloader(_precachePage);
     _preloadJump(widget.startIndex, init: true);
-  }
-
-  Future<void> _precachePage(int index) {
-    if (!mounted) return Future.value();
-    // Warm the file cache only. Do not pin full decoded pages or let a
-    // speculative ImageCache entry delay a subsequent visible-page request.
-    return methods
-        .jmPageImage(widget.chapter.id, widget.chapter.images[index])
-        .then<void>((_) {});
   }
 
   Widget _buildView() => LayoutBuilder(
@@ -2161,7 +2387,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
   Widget _buildViewContent() {
     return LayoutBuilder(
       builder: (context, viewport) {
-        return PhotoViewGallery.builder(
+        final gallery = PhotoViewGallery.builder(
           pageController: _pageController,
           itemCount: (widget.chapter.images.length + 1) ~/ 2,
           builder: (context, pageIndex) =>
@@ -2174,6 +2400,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
           scaleStateChangedCallback: _onScaleState,
           backgroundDecoration: const BoxDecoration(color: Colors.black),
         );
+        return _watchGallery(context, viewport.biggest, 2, gallery);
       },
     );
   }
@@ -2220,6 +2447,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
                         canvasScale: 0.5,
                         alignment: alignment,
                         decodeScale: highPage?.$1 == index ? highPage!.$2 : 1,
+                        onImageSize: _onGalleryFrame,
                         onReload: () => _reloadImage(imageIndex),
                       ),
                     ),
@@ -2257,7 +2485,6 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
 
   @override
   void dispose() {
-    _imagePreloader.dispose();
     _wheel.dispose();
     _pageController.dispose();
     super.dispose();
@@ -2332,6 +2559,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
     // 包含一个下一章, 假设5张图片 0,1,2,3,4 length=5, 下一章=5
     if (to >= 0 && to < widget.chapter.images.length) {
       super._onCurrentChange(toIndex);
+      _schedulePredecode();
     }
   }
 

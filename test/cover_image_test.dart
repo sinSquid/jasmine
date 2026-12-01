@@ -57,6 +57,13 @@ void main() {
     await tester.pumpWidget(cover(2));
     await tester.pumpAndSettle();
     expect(requested, ['1', '2']);
+
+    // Going back to an evicted list cell should reuse the resolved path.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(cover(1));
+    await tester.runAsync(() => pumpEventQueue());
+    await tester.pumpAndSettle();
+    expect(requested, ['1', '2']);
     expect(tester.takeException(), isNull);
   });
 }

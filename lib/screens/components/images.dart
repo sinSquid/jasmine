@@ -21,21 +21,35 @@ class BoundedFileImage extends ImageProvider<BoundedFileImage> {
   final String path;
   final int? targetWidth;
   final int? targetHeight;
-  const BoundedFileImage(this.path, {this.targetWidth, this.targetHeight});
-  static final _offlineVariants = <BoundedFileImage>{};
+  const BoundedFileImage(
+    this.path, {
+    this.targetWidth,
+    this.targetHeight,
+    this.trackReaderVariant = false,
+  });
+  final bool trackReaderVariant;
+  static final _readerVariants = <BoundedFileImage>{};
   static final _offlinePath = RegExp(r'/[1-9][0-9]*/[1-9][0-9]*/[0-9]+\.img$');
   @override
   Future<BoundedFileImage> obtainKey(ImageConfiguration configuration) {
-    if (_offlinePath.hasMatch(path)) {
-      _offlineVariants.remove(this);
-      _offlineVariants.add(this);
-      while (_offlineVariants.length > 128) {
-        final oldest = _offlineVariants.first;
-        _offlineVariants.remove(oldest);
+    if (trackReaderVariant || _offlinePath.hasMatch(path)) {
+      _readerVariants.remove(this);
+      _readerVariants.add(this);
+      while (_readerVariants.length > 128) {
+        final oldest = _readerVariants.first;
+        _readerVariants.remove(oldest);
         PaintingBinding.instance.imageCache.evict(oldest);
       }
     }
     return SynchronousFuture(this);
+  }
+
+  static void evictPath(String path) {
+    for (final key
+        in _readerVariants.where((key) => key.path == path).toList()) {
+      PaintingBinding.instance.imageCache.evict(key);
+      _readerVariants.remove(key);
+    }
   }
 
   @override
@@ -74,13 +88,14 @@ void evictOfflineBookImages(int albumId, Iterable<int> chapterIds) {
     cache.evict(key);
     PageImageProvider._variants.remove(key);
   }
-  for (final key in BoundedFileImage._offlineVariants.toList()) {
+  for (final key in BoundedFileImage._readerVariants.toList()) {
+    if (!BoundedFileImage._offlinePath.hasMatch(key.path)) continue;
     final parts = Uri.file(key.path).pathSegments;
     if (parts.length >= 3 &&
         parts[parts.length - 3] == '$albumId' &&
         chapters.contains(int.tryParse(parts[parts.length - 2]))) {
       cache.evict(key);
-      BoundedFileImage._offlineVariants.remove(key);
+      BoundedFileImage._readerVariants.remove(key);
     }
   }
   readerImageDimensions.invalidateWhere((_, name) => name.startsWith(prefix));
@@ -151,6 +166,21 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
     this.targetHeight,
   });
 
+  factory PageImageProvider.forViewport(
+    int id,
+    String imageName, {
+    double? width,
+    double? height,
+    required double pixelRatio,
+  }) => PageImageProvider(
+    id,
+    imageName,
+    targetWidth: width == null ? null : viewportImagePixels(width, pixelRatio),
+    targetHeight: height == null
+        ? null
+        : viewportImagePixels(height, pixelRatio, maxDimension: 16384),
+  );
+
   // Bounded registry allows retry to evict every resolution of one page.
   // Evict cache entries when dropping keys so no untracked stale variant survives.
   static final _variants = <PageImageProvider>{};
@@ -177,6 +207,11 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
 
   @override
   Future<PageImageProvider> obtainKey(ImageConfiguration configuration) {
+    _registerVariant();
+    return SynchronousFuture<PageImageProvider>(this);
+  }
+
+  void _registerVariant() {
     _variants.remove(this);
     _variants.add(this);
     while (_variants.length > 128) {
@@ -184,7 +219,6 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
       _variants.remove(oldest);
       PaintingBinding.instance.imageCache.evict(oldest);
     }
-    return SynchronousFuture<PageImageProvider>(this);
   }
 
   Future<ui.Codec> _loadAsync(
@@ -192,16 +226,52 @@ class PageImageProvider extends ImageProvider<PageImageProvider> {
     ImageDecoderCallback decode,
   ) async {
     assert(key == this);
-    final path = await methods.jmPageImage(id, imageName);
-    return decode(
-      await ui.ImmutableBuffer.fromFilePath(path),
-      getTargetSize: (w, h) => fittedPageImageSize(
-        w,
-        h,
-        targetWidth: targetWidth,
-        targetHeight: targetHeight,
-      ),
+    return _decodeFile(await methods.jmPageImage(id, imageName), decode);
+  }
+
+  Future<ui.Codec> _decodeFile(
+    String path,
+    ImageDecoderCallback decode,
+  ) async => decode(
+    await ui.ImmutableBuffer.fromFilePath(path),
+    getTargetSize: (w, h) => fittedPageImageSize(
+      w,
+      h,
+      targetWidth: targetWidth,
+      targetHeight: targetHeight,
+    ),
+  );
+
+  /// A failed or still-running warmup must never occupy the visible page key.
+  Future<void> predecodeFile(
+    String path, {
+    required bool Function() canCache,
+  }) async {
+    final binding = PaintingBinding.instance;
+    final completer = MultiFrameImageStreamCompleter(
+      codec: _decodeFile(path, binding.instantiateImageCodecWithSize),
+      scale: scale,
     );
+    final firstFrame = Completer<void>();
+    final listener = ImageStreamListener(
+      (info, _) {
+        info.dispose();
+        if (!firstFrame.isCompleted) firstFrame.complete();
+      },
+      onError: (error, stack) {
+        if (!firstFrame.isCompleted) firstFrame.completeError(error, stack);
+      },
+    );
+    completer.addListener(listener);
+    try {
+      await firstFrame.future;
+      final cache = binding.imageCache;
+      if (!canCache() || !cache.statusForKey(this).untracked) return;
+      _registerVariant();
+      cache.putIfAbsent(this, () => completer);
+    } finally {
+      completer.removeListener(listener);
+    }
   }
 
   @override
@@ -387,7 +457,8 @@ class JMPageImage extends StatefulWidget {
   final double? width;
   final double? height;
   final Function(Size size)? onTrueSize;
-  final bool decodeToDisplayWidth;
+  final Axis? decodeToDisplayAxis;
+  final double decodeScale;
   final Size? knownSize;
 
   const JMPageImage(
@@ -398,7 +469,8 @@ class JMPageImage extends StatefulWidget {
     this.height,
     this.onTrueSize,
     this.knownSize,
-    this.decodeToDisplayWidth = false,
+    this.decodeToDisplayAxis,
+    this.decodeScale = 1,
   }) : super(key: key);
 
   @override
@@ -517,22 +589,11 @@ class _JMPageImageState extends State<JMPageImage> {
     final name = widget.imageName;
     readerImageDimensions.invalidate(id, name);
     final oldPath = _path;
-    final width =
-        widget.decodeToDisplayWidth &&
-            widget.width != null &&
-            widget.width!.isFinite &&
-            widget.width! > 0
-        ? (widget.width! * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
-            1,
-            4096,
-          )
-        : null;
     setState(() {
       _futureKey = UniqueKey();
       _future = () async {
         try {
-          if (oldPath != null)
-            await BoundedFileImage(oldPath, targetWidth: width).evict();
+          if (oldPath != null) BoundedFileImage.evictPath(oldPath);
           await methods.deleteJmPageImageCache(id, name);
           if (!mounted || generation != _generation) return '';
           return await _init(refreshSize: true);
@@ -561,7 +622,13 @@ class _JMPageImageState extends State<JMPageImage> {
       fit: BoxFit.contain,
       onReload: _reload,
       onImageSize: widget.onTrueSize == null ? null : _onDecodedSize,
-      maxCacheWidth: widget.decodeToDisplayWidth ? 4096 : null,
+      maxCacheWidth: widget.decodeToDisplayAxis == Axis.horizontal
+          ? 4096
+          : null,
+      maxCacheHeight: widget.decodeToDisplayAxis == Axis.vertical
+          ? 16384
+          : null,
+      decodeScale: widget.decodeScale,
     );
   }
 }
@@ -577,6 +644,8 @@ Widget pathFutureImage(
   VoidCallback? onReload,
   ValueChanged<Size>? onImageSize,
   int? maxCacheWidth,
+  int? maxCacheHeight,
+  double decodeScale = 1,
 }) {
   // 使用 key 来确保 FutureBuilder 完全重建
   return FutureBuilder<String>(
@@ -606,6 +675,8 @@ Widget pathFutureImage(
         fit: fit,
         longPressMenuItems: longPressMenuItems,
         maxCacheWidth: maxCacheWidth,
+        maxCacheHeight: maxCacheHeight,
+        decodeScale: decodeScale,
         onReload: onReload,
         onImageSize: onImageSize,
       );
@@ -746,19 +817,27 @@ Widget buildFile(
   Object? imageIdentity,
   List<LongPressMenuItem>? longPressMenuItems,
   int? maxCacheWidth,
+  int? maxCacheHeight,
+  double decodeScale = 1,
   ValueChanged<Size>? onImageSize,
   VoidCallback? onReload,
 }) {
-  final pixelWidth =
-      maxCacheWidth != null && width != null && width.isFinite && width > 0
-      ? (width * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(
-          1,
-          maxCacheWidth,
-        )
-      : null;
+  int? decodePixels(double? extent, int? limit) {
+    if (limit == null || extent == null || !extent.isFinite || extent <= 0) {
+      return null;
+    }
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    return (extent * pixelRatio * decodeScale).ceil().clamp(1, limit);
+  }
+
   final provider = file == null
       ? null
-      : BoundedFileImage(file, targetWidth: pixelWidth);
+      : BoundedFileImage(
+          file,
+          targetWidth: decodePixels(width, maxCacheWidth),
+          targetHeight: decodePixels(height, maxCacheHeight),
+          trackReaderVariant: onReload != null,
+        );
   final image = FadingReaderImage(
     image: provider,
     identity: imageIdentity ?? file ?? 'pending-file',
@@ -872,6 +951,7 @@ class ViewportPageImage extends StatelessWidget {
     this.alignment = Alignment.center,
     this.revision = 0,
     this.onReload,
+    this.onImageSize,
   });
   final int id;
   final String imageName;
@@ -881,6 +961,7 @@ class ViewportPageImage extends StatelessWidget {
   final Alignment alignment;
   final int revision;
   final VoidCallback? onReload;
+  final ValueChanged<Size>? onImageSize;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -891,23 +972,17 @@ class ViewportPageImage extends StatelessWidget {
         identity: (id, imageName, revision),
         alignment: alignment,
         statusScale: 1 / canvasScale,
-        image: PageImageProvider(
+        image: PageImageProvider.forViewport(
           id,
           imageName,
-          targetWidth: !constraints.hasBoundedWidth
-              ? null
-              : viewportImagePixels(constraints.maxWidth, ratio),
-          targetHeight: !constraints.hasBoundedHeight
-              ? null
-              : viewportImagePixels(
-                  constraints.maxHeight,
-                  ratio,
-                  maxDimension: 16384,
-                ),
+          width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
+          height: constraints.hasBoundedHeight ? constraints.maxHeight : null,
+          pixelRatio: ratio,
         ),
         width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
         height: constraints.hasBoundedHeight ? constraints.maxHeight : null,
         onReload: onReload,
+        onImageSize: onImageSize,
       );
     },
   );

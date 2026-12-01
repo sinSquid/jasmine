@@ -29,23 +29,30 @@ class ImagePathCache<K extends Object> {
   }
 
   Future<String> getOrLoad(K key, Future<String> Function() load) {
-    final entry = _entries[key];
+    final entry = _freshEntry(key);
     if (entry != null) {
-      if (_elapsed() < entry.expiresAt) {
-        return _validate(key, entry, load);
-      }
-      _entries.remove(key);
+      return _validate(key, entry).then((path) => path ?? _load(key, load));
     }
     // Do not merge here: every miss must reach the scheduler so visible work
     // can promote an existing background request and detach its cancellation.
     return _load(key, load);
   }
 
-  Future<String> _validate(
-    K key,
-    _ImagePathEntry entry,
-    Future<String> Function() load,
-  ) async {
+  Future<String?> getCached(K key) async {
+    final entry = _freshEntry(key);
+    return entry == null ? null : _validate(key, entry);
+  }
+
+  _ImagePathEntry? _freshEntry(K key) {
+    final entry = _entries[key];
+    if (entry != null) {
+      if (_elapsed() < entry.expiresAt) return entry;
+      _entries.remove(key);
+    }
+    return null;
+  }
+
+  Future<String?> _validate(K key, _ImagePathEntry entry) async {
     bool exists;
     try {
       exists = await _fileExists(entry.path);
@@ -61,7 +68,7 @@ class ImagePathCache<K extends Object> {
       }
     }
     // Invalidated while checking the disk: never return the old path.
-    return _load(key, load);
+    return null;
   }
 
   Future<String> _load(K key, Future<String> Function() load) async {

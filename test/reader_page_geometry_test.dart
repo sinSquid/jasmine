@@ -10,6 +10,7 @@ import 'package:jasmine/configs/ignore_view_log.dart';
 import 'package:jasmine/configs/reader_direction.dart';
 import 'package:jasmine/configs/reader_type.dart';
 import 'package:jasmine/screens/comic_reader_screen.dart';
+import 'package:jasmine/screens/components/fading_reader_image.dart';
 import 'package:jasmine/screens/components/images.dart';
 import 'package:jasmine/screens/components/reader_page_layout.dart';
 
@@ -247,6 +248,34 @@ void main() {
               closeTo(cached ? 1.5 : 0.75, 0.0001),
             );
             if (!cached) {
+              final horizontalZoom =
+                  mode == ReaderType.webToonFreeZoom &&
+                  direction == ReaderDirection.leftToRight;
+              BoundedFileImage? providerFor(JMPageImage page) =>
+                  tester
+                          .widget<FadingReaderImage>(
+                            find.descendant(
+                              of: find.byWidget(page),
+                              matching: find.byType(FadingReaderImage),
+                            ),
+                          )
+                          .image
+                      as BoundedFileImage?;
+              BoundedFileImage? initialProvider;
+              if (horizontalZoom) {
+                responses[requests.indexOf('0')].complete(
+                  reply('lib/assets/ic_launcher.png'),
+                );
+                for (
+                  var frame = 0;
+                  frame < 8 && initialProvider == null;
+                  frame++
+                ) {
+                  await tester.pump();
+                  initialProvider = providerFor(first());
+                }
+                expect(initialProvider, isNotNull);
+              }
               before.onTrueSize!(const Size(1200, 800));
               await tester.pump();
               final after = first();
@@ -256,13 +285,24 @@ void main() {
               } else {
                 expect(after.height, before.height);
               }
+              if (horizontalZoom) {
+                expect(
+                  providerFor(after),
+                  initialProvider,
+                  reason: 'late aspect ratio must not change the decode key',
+                );
+                expect(initialProvider!.targetWidth, isNull);
+                expect(initialProvider.targetHeight, before.height!.ceil());
+              }
             }
             expect(find.byType(JMPageImage).evaluate().length, lessThan(20));
             expect(requests.length, lessThan(20));
             finishing = true;
             await tester.pumpWidget(const SizedBox());
             for (final response in responses) {
-              response.complete(reply('/missing-geometry-fixture.png'));
+              if (!response.isCompleted) {
+                response.complete(reply('/missing-geometry-fixture.png'));
+              }
             }
             await tester.runAsync(() => pumpEventQueue());
             await tester.pumpAndSettle();
