@@ -127,4 +127,136 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('back dismisses the update prompt before leaving its page', (
+    tester,
+  ) async {
+    var dismissed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            return Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => Builder(
+                      builder: (pageContext) {
+                        return Scaffold(
+                          body: TextButton(
+                            onPressed: () => TopConfirm.topConfirm(
+                              pageContext,
+                              '测试更新',
+                              '有新版本',
+                              afterIKnown: () => dismissed = true,
+                            ),
+                            child: const Text('打开更新提示'),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                child: const Text('打开页面'),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.text('打开页面'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('打开更新提示'));
+    await tester.pumpAndSettle();
+    expect(find.text('测试更新'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('测试更新'), findsNothing);
+    expect(find.text('打开更新提示'), findsOneWidget);
+    expect(dismissed, isTrue);
+  });
+
+  testWidgets('a dismissed update action cannot pop the page underneath', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: const Scaffold(body: Text('Home')),
+      ),
+    );
+    navigator.currentState!.push<void>(
+      MaterialPageRoute(
+        builder: (context) {
+          return Scaffold(
+            body: TextButton(
+              onPressed: () => TopConfirm.topConfirm(
+                context,
+                'Update',
+                'Pending action',
+                onPrimary: () => pending.future,
+                primaryText: 'Run',
+              ),
+              child: const Text('Details'),
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Details'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Run'));
+    await tester.binding.handlePopRoute();
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Details'), findsOneWidget);
+    expect(find.text('Update'), findsNothing);
+  });
+
+  testWidgets(
+    'required update stays open on back and runs its download action once',
+    (tester) async {
+      final requested = Completer<void>();
+      var launches = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              return Scaffold(
+                body: TextButton(
+                  onPressed: () => TopConfirm.topConfirm(
+                    context,
+                    '测试必要更新',
+                    '有新版本',
+                    force: true,
+                    primaryText: '去下载',
+                    onPrimary: () {
+                      launches++;
+                      return requested.future;
+                    },
+                  ),
+                  child: const Text('打开更新提示'),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text('打开更新提示'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('测试必要更新'), findsOneWidget);
+      await tester.tap(find.text('去下载'));
+      await tester.tap(find.text('去下载'));
+      expect(launches, 1);
+      requested.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('测试必要更新'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

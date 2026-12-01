@@ -141,6 +141,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
   }
 
   _switch(int value) {
+    if (_saving) return;
     setState(() {
       if (_categoriesSort.contains(value)) {
         _categoriesSort.remove(value);
@@ -185,7 +186,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
     append(Widget widget, int id, String title, Function() onTap) {
       list.add(
         GestureDetector(
-          onTap: onTap,
+          onTap: _saving ? null : onTap,
           child: SizedBox(
             width: blockSize,
             child: Column(
@@ -283,9 +284,13 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
               setState(() => _saving = true);
               try {
                 await saveCategoriesSort(_categoriesSort);
-                if (mounted) Navigator.of(context).pop();
+                if (mounted && ModalRoute.isCurrentOf(context) == true) {
+                  Navigator.of(context).pop();
+                }
               } catch (_) {
-                if (mounted) defaultToast(context, '保存排序失败，请重试');
+                if (mounted && ModalRoute.isCurrentOf(context) == true) {
+                  defaultToast(context, '保存排序失败，请重试');
+                }
               } finally {
                 if (mounted) setState(() => _saving = false);
               }

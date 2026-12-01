@@ -31,11 +31,18 @@ class ComicInfoScreen extends StatefulWidget {
 class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
   var _favouriteLoading = false;
   var _tabIndex = 0;
-  late Future<AlbumResponse> _albumFuture = methods.album(
-    widget.comicId,
-    ignoreViewLog: currentIgnoreVewLog(),
-  );
+  late Future<AlbumResponse> _albumFuture = _loadAlbum();
   late Future<ViewLog?> _viewFuture = _loadViewLog();
+
+  Future<AlbumResponse> _loadAlbum() {
+    final future = methods.album(
+      widget.comicId,
+      ignoreViewLog: currentIgnoreVewLog(),
+    );
+    // A retry may fail before the next frame subscribes its FutureBuilders.
+    future.ignore();
+    return future;
+  }
 
   Future<ViewLog?> _loadViewLog() {
     final future = methods.findViewLog(widget.comicId);
@@ -158,10 +165,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
               future: _albumFuture,
               onRefresh: () async {
                 setState(() {
-                  _albumFuture = methods.album(
-                    widget.comicId,
-                    ignoreViewLog: currentIgnoreVewLog(),
-                  );
+                  _albumFuture = _loadAlbum();
                 });
               },
               successBuilder:

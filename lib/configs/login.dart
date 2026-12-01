@@ -361,6 +361,7 @@ class _LoginDialogState extends State<_LoginDialog> {
   var _password = "";
 
   bool _loading = true, _saving = false, _loadFailed = false;
+  bool _credentialsLoading = false;
 
   @override
   void initState() {
@@ -369,6 +370,8 @@ class _LoginDialogState extends State<_LoginDialog> {
   }
 
   Future<void> _loadCredentials() async {
+    if (!mounted || _credentialsLoading) return;
+    _credentialsLoading = true;
     try {
       final username = await methods.loadUsername();
       final password = await methods.loadPassword();
@@ -379,6 +382,7 @@ class _LoginDialogState extends State<_LoginDialog> {
     } catch (_) {
       _loadFailed = true;
     } finally {
+      _credentialsLoading = false;
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -401,6 +405,7 @@ class _LoginDialogState extends State<_LoginDialog> {
             if (_loadFailed)
               TextButton(
                 onPressed: () {
+                  if (!mounted || _credentialsLoading) return;
                   setState(() {
                     _loading = true;
                     _loadFailed = false;

@@ -261,7 +261,11 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
   }
 
   String _formatUpdateAt(int updateAt) {
-    final milliseconds = updateAt > 1000000000000 ? updateAt : updateAt * 1000;
+    final isMilliseconds = updateAt > 1000000000000;
+    // Check before multiplication as an invalid seconds value can overflow int.
+    final limit = isMilliseconds ? 8640000000000000 : 8640000000000;
+    if (updateAt < -limit || updateAt > limit) return '更新: 未知';
+    final milliseconds = isMilliseconds ? updateAt : updateAt * 1000;
     final dt = DateTime.fromMillisecondsSinceEpoch(milliseconds);
     final month = dt.month.toString().padLeft(2, '0');
     final day = dt.day.toString().padLeft(2, '0');
