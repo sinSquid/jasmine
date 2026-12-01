@@ -15,6 +15,22 @@ class AboutScreen extends StatefulWidget {
 
 class _AboutState extends State<AboutScreen> {
   @override
+  void initState() {
+    super.initState();
+    versionEvent.subscribe(_versionChanged);
+  }
+
+  void _versionChanged(_) {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    versionEvent.unsubscribe(_versionChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return rightClickPop(child: buildScreen(context), context: context);
   }

@@ -283,4 +283,257 @@ void main() {
       expect(await File('${root.path}/1/11/1.img').readAsBytes(), [2]);
     },
   );
+
+  test(
+    'a missing page manifest never relabels committed images with a new order',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'jasmine-orphan-pages-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      await saveSelection(root, 1, 11);
+      final dir = await Directory('${root.path}/1/11').create();
+      final page = File('${dir.path}/0.img');
+      await page.writeAsBytes([7]);
+      var writes = 0;
+      final queue = OfflineDownloadQueue(root, (_, file) async {
+        writes++;
+        await file.writeAsBytes([8]);
+      });
+      await expectLater(
+        queue.enqueue(OfflineChapterJob(1, 11, ['new first page'])),
+        throwsStateError,
+      );
+      expect(writes, 0);
+      expect(await page.readAsBytes(), [7]);
+      expect(await File('${dir.path}/pages.json').exists(), isFalse);
+
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'offlineDownloadDirectory');
+        return root.path;
+      });
+      final downloads = OfflineDownloads(isAndroid: true);
+      addTearDown(downloads.dispose);
+      await downloads.init();
+      expect(downloads.books[1]!.state, '下载记录损坏，请删除后重下');
+    },
+  );
+
+  test(
+    'changed source page order preserves saved progress and requires a new download',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'jasmine-changed-plan-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      await saveSelection(root, 1, 11);
+      await writePlan(root, 1, 11, ['old-first', 'old-second']);
+      final plan = File('${root.path}/1/11/pages.json');
+      final savedPlan = await plan.readAsString();
+      final page = File('${root.path}/1/11/0.img');
+      await page.writeAsBytes([7]);
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'offlineDownloadDirectory') return root.path;
+        expect(call.method, 'offlineChapterPages');
+        return jsonEncode(['new-first']);
+      });
+      final downloads = OfflineDownloads(isAndroid: true);
+      addTearDown(downloads.dispose);
+      await downloads.init();
+      await waitForBook(downloads, 1);
+      final book = downloads.books[1]!;
+      expect(book.complete, isFalse);
+      expect(book.state, '下载页序已变化，请删除后重下');
+      expect(book.downloaded, 1);
+      expect(book.total, 2);
+      expect(await plan.readAsString(), savedPlan);
+      expect(await page.readAsBytes(), [7]);
+      expect(await File('${root.path}/1/11/1.img').exists(), isFalse);
+    },
+  );
+
+  test(
+    'failed deletion of a waiting book leaves an explicit retryable task',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'jasmine-delete-waiting-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final busy = Completer<void>();
+      final release = Completer<void>();
+      final saved = <int>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'offlineDownloadDirectory') return root.path;
+        if (call.method == 'offlineChapterPages') return jsonEncode(['page']);
+        expect(call.method, 'offlineSavePage');
+        final args = call.arguments as Map;
+        final album = args['album'] as int;
+        saved.add(album);
+        if (saved.length == 2) busy.complete();
+        if (album < 3) await release.future;
+        await File(
+          '${root.path}/$album/${args['chapter']}/${args['index']}.img.part',
+        ).writeAsBytes([album]);
+        return true;
+      });
+      final downloads = OfflineDownloads(
+        isAndroid: true,
+        deleteDirectory: (_) async =>
+            throw const FileSystemException('delete denied'),
+      );
+      addTearDown(downloads.dispose);
+      await downloads.add(selection(1, 11));
+      await downloads.add(selection(2, 21));
+      await busy.future.timeout(const Duration(seconds: 5));
+      await downloads.add(selection(3, 31));
+      final waiting = downloads.books[3]!;
+      expect(waiting.state, '等待下载');
+      try {
+        await expectLater(
+          downloads.remove(waiting),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(downloads.books[3], same(waiting));
+        expect(waiting.state, '下载失败，可重试');
+      } finally {
+        release.complete();
+        await waitForBook(downloads, 1);
+        await waitForBook(downloads, 2);
+      }
+      expect(saved, unorderedEquals([1, 2]));
+      await downloads.add(waiting.selection);
+      await waitForBook(downloads, 3);
+      expect(saved, unorderedEquals([1, 2, 3]));
+      expect(saved.last, 3);
+      expect(waiting.complete, isTrue);
+    },
+  );
+
+  test(
+    'partial deletion failure rechecks progress and retries only the lost page',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'jasmine-delete-partial-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      await saveSelection(root, 1, 11);
+      await writePlan(root, 1, 11, ['a', 'b']);
+      await File('${root.path}/1/11/0.img').writeAsBytes([1]);
+      await File('${root.path}/1/11/1.img').writeAsBytes([2]);
+      final saved = <int>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'offlineDownloadDirectory') return root.path;
+        if (call.method == 'offlineChapterPages') return jsonEncode(['a', 'b']);
+        expect(call.method, 'offlineSavePage');
+        final index = (call.arguments as Map)['index'] as int;
+        saved.add(index);
+        await File('${root.path}/1/11/$index.img.part').writeAsBytes([9]);
+        return true;
+      });
+      final downloads = OfflineDownloads(
+        isAndroid: true,
+        deleteDirectory: (directory) async {
+          await File('${directory.path}/11/0.img').delete();
+          throw const FileSystemException('stopped midway through deletion');
+        },
+      );
+      addTearDown(downloads.dispose);
+      await downloads.init();
+      final book = downloads.books[1]!;
+      expect(book.complete, isTrue);
+      await expectLater(
+        downloads.remove(book),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(book.state, '下载失败，可重试');
+      expect(book.downloaded, 1);
+      expect(book.total, 2);
+      expect(book.finished, isEmpty);
+      await expectLater(downloads.chapter(book, 11), throwsStateError);
+      await downloads.add(book.selection);
+      await waitForBook(downloads, 1);
+      expect(saved, [0]);
+      expect(book.downloaded, 2);
+      expect(book.complete, isTrue);
+      expect(await File('${root.path}/1/11/1.img').readAsBytes(), [2]);
+    },
+  );
+
+  test(
+    'an old book reference cannot delete a replacement with the same ID',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'jasmine-delete-stale-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      var version = 1;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'offlineDownloadDirectory') return root.path;
+        if (call.method == 'offlineChapterPages') return jsonEncode(['page']);
+        expect(call.method, 'offlineSavePage');
+        await File('${root.path}/1/11/0.img.part').writeAsBytes([version]);
+        return true;
+      });
+      final downloads = OfflineDownloads(isAndroid: true);
+      addTearDown(downloads.dispose);
+      await downloads.add(selection(1, 11));
+      await waitForBook(downloads, 1);
+      final old = downloads.books[1]!;
+      await downloads.remove(old);
+      version = 2;
+      await downloads.add(selection(1, 11));
+      await waitForBook(downloads, 1);
+      final replacement = downloads.books[1]!;
+      expect(replacement, isNot(same(old)));
+      await expectLater(downloads.remove(old), throwsStateError);
+      expect(downloads.books[1], same(replacement));
+      expect(await File('${root.path}/1/11/0.img').readAsBytes(), [2]);
+    },
+  );
+
+  test(
+    'an old reader cannot resolve a replacement book using its old chapter plan',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'jasmine-stale-reader-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      var version = 1;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'offlineDownloadDirectory') return root.path;
+        if (call.method == 'offlineChapterPages') {
+          return jsonEncode(
+            version == 1 ? ['old-page'] : ['new-first', 'new-last'],
+          );
+        }
+        expect(call.method, 'offlineSavePage');
+        final index = (call.arguments as Map)['index'] as int;
+        await File(
+          '${root.path}/1/11/$index.img.part',
+        ).writeAsBytes([version, index]);
+        return true;
+      });
+      final downloads = OfflineDownloads(isAndroid: true);
+      addTearDown(downloads.dispose);
+      await downloads.add(selection(1, 11));
+      await waitForBook(downloads, 1);
+      final old = downloads.books[1]!;
+      expect((await downloads.chapter(old, 11)).images, hasLength(1));
+      await downloads.remove(old);
+      await expectLater(downloads.chapter(old, 11), throwsStateError);
+      version = 2;
+      await downloads.add(selection(1, 11));
+      await waitForBook(downloads, 1);
+      final replacement = downloads.books[1]!;
+      await expectLater(downloads.chapter(old, 11), throwsStateError);
+      final chapter = await downloads.chapter(replacement, 11);
+      expect(chapter.images, hasLength(2));
+      expect(
+        await File(
+          await downloads.pageFile(11, chapter.images.last),
+        ).readAsBytes(),
+        [2, 1],
+      );
+    },
+  );
 }

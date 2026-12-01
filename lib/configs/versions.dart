@@ -31,11 +31,11 @@ class _SemVer {
     }
     final m = RegExp(r'^(\d+)\.(\d+)\.(\d+)$').firstMatch(src);
     if (m == null) return null;
-    return _SemVer(
-      int.parse(m.group(1)!),
-      int.parse(m.group(2)!),
-      int.parse(m.group(3)!),
-    );
+    final major = int.tryParse(m.group(1)!);
+    final minor = int.tryParse(m.group(2)!);
+    final patch = int.tryParse(m.group(3)!);
+    if (major == null || minor == null || patch == null) return null;
+    return _SemVer(major, minor, patch);
   }
 
   @override
@@ -129,12 +129,15 @@ Future _versionCheck() async {
     final config = await methods.appConfig();
     _announcement = config["announcement"]?.toString() ?? "";
     final remoteLatestVersion = config["latestVersion"]?.toString();
-    final remoteDownloadUrl = config["downloadUrl"]?.toString();
-    if (remoteDownloadUrl != null && remoteDownloadUrl.isNotEmpty) {
-      _downloadUrl = remoteDownloadUrl;
-    } else {
-      _downloadUrl = _defaultDownloadUrl;
-    }
+    final remoteDownloadUrl = config["downloadUrl"]?.toString().trim();
+    final uri = Uri.tryParse(remoteDownloadUrl ?? '');
+    _downloadUrl =
+        uri != null &&
+            (uri.scheme == 'https' || uri.scheme == 'http') &&
+            uri.host.isNotEmpty &&
+            uri.userInfo.isEmpty
+        ? uri.toString()
+        : _defaultDownloadUrl;
     if (remoteLatestVersion != null && remoteLatestVersion.isNotEmpty) {
       final remoteSemVer = _SemVer.parse(remoteLatestVersion);
       if (remoteSemVer != null &&

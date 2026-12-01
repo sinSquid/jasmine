@@ -10,6 +10,7 @@ from PIL import Image
 
 jmcomic.JmModuleConfig.FLAG_ENABLE_JM_LOG = False
 _local = threading.local()
+_chapter_entries_lock = threading.Lock()
 
 
 def _install_android_webp_decoder():
@@ -32,14 +33,16 @@ def _install_android_webp_decoder():
         bitmap = BitmapFactory.decodeByteArray(data, 0, len(data))
         if bitmap is None:
             raise ValueError("无法解码 WebP 图片")
-        output = ByteArrayOutputStream()
+        output = None
         try:
+            output = ByteArrayOutputStream()
             if not bitmap.compress(Bitmap.CompressFormat.PNG, 100, output):
                 raise ValueError("无法读取 WebP 像素")
             return Image.open(BytesIO(bytes(output.toByteArray())))
         finally:
             bitmap.recycle()
-            output.close()
+            if output is not None:
+                output.close()
 
     Image.init()
     Image.register_open("WEBP", open_webp,
@@ -66,18 +69,36 @@ def _require_integer(value, minimum):
         raise ValueError("无效的作品、章节或页序")
 
 
+class _ChapterEntry:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.photo = None
+
+
 @lru_cache(maxsize=8, typed=True)
-def chapter(album_id, chapter_id):
+def _chapter_entry(album_id, chapter_id):
+    return _ChapterEntry()
+
+
+def chapter(album_id, chapter_id, *, refresh=False):
     _require_integer(album_id, 1)
     _require_integer(chapter_id, 1)
-    photo = client().get_photo_detail(str(chapter_id))
-    if int(photo.photo_id) != chapter_id or int(photo.album_id) != album_id:
-        raise ValueError("章节和作品编号不匹配")
-    return photo
+    # lru_cache permits duplicate factory calls on concurrent misses.
+    with _chapter_entries_lock:
+        entry = _chapter_entry(album_id, chapter_id)
+    # Only metadata fetches for this chapter are serialized. Page downloads
+    # keep their existing photo object while another request refreshes it.
+    with entry.lock:
+        if entry.photo is None or refresh:
+            photo = client().get_photo_detail(str(chapter_id))
+            if int(photo.photo_id) != chapter_id or int(photo.album_id) != album_id:
+                raise ValueError("章节和作品编号不匹配")
+            entry.photo = photo
+        return entry.photo
 
 
 def pages(album_id, chapter_id):
-    photo = chapter(album_id, chapter_id)
+    photo = chapter(album_id, chapter_id, refresh=True)
     return json.dumps(photo.page_arr)
 
 
@@ -94,8 +115,8 @@ def save(album_id, chapter_id, index, name, destination):
     # never delete another request's image or replace a previously valid page.
     descriptor, image_path = tempfile.mkstemp(
         prefix=".jm-page-", suffix=".png", dir=directory)
-    os.close(descriptor)
     try:
+        os.close(descriptor)
         client().download_by_image_detail(photo[index], image_path)
         with Image.open(image_path) as image:
             image.verify()

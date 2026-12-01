@@ -19,6 +19,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.io.File
 import opensource.jenny.Jni
 import java.util.concurrent.LinkedBlockingQueue
@@ -47,7 +48,8 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun methods(call: MethodCall, result: MethodChannel.Result) {
-        result.withCoroutine {
+        val offline = call.method == "offlineChapterPages" || call.method == "offlineSavePage"
+        result.withCoroutine(offline = offline) {
             when (call.method) {
                 "invoke" -> Jni.invoke(call.arguments<String>())
                 "saveImageFileToGallery" -> saveImageFileToGallery(call.arguments<String>()!!)
@@ -93,15 +95,17 @@ class MainActivity : FlutterActivity() {
 
     private fun offlineDirectory() = File(filesDir, "offline-jm-v1")
 
-    @Synchronized
     private fun offlineModule(): com.chaquo.python.PyObject {
-        if (!Python.isStarted()) Python.start(AndroidPlatform(applicationContext))
+        // The Python runtime is process-wide, including across Activity instances.
+        synchronized(Python::class.java) {
+            if (!Python.isStarted()) Python.start(AndroidPlatform(applicationContext))
+        }
         return Python.getInstance().getModule("offline_jm")
     }
 
     private val notImplementedToken = Any()
-    private fun MethodChannel.Result.withCoroutine(exec: () -> Any?) {
-        pool.submit {
+    private fun MethodChannel.Result.withCoroutine(offline: Boolean = false, exec: () -> Any?) {
+        val task = Runnable {
             try {
                 val data = exec()
                 uiThreadHandler.post {
@@ -123,7 +127,13 @@ class MainActivity : FlutterActivity() {
                     error("", e.message, "")
                 }
             }
-
+        }
+        try {
+            if (offline) OfflinePythonExecutor.execute(task) else pool.submit(task)
+        } catch (_: RejectedExecutionException) {
+            uiThreadHandler.post {
+                error("offline_busy", "离线下载繁忙，请稍后重试", null)
+            }
         }
     }
 

@@ -22,53 +22,73 @@ class ComicDownloadScreen extends StatefulWidget {
 }
 
 class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
-  late Future _innerDownloadFuture;
-  final Set<int> _taskedEps = {}; // 已经下载的EP
+  late Future<void> _legacyLookup;
+  late Future<void> _offlineLookup;
+  final _taskedEps = <bool, Set<int>>{};
   final Set<int> _selectedEps = {}; // 选中的EP
   bool _submitting = false;
   bool get _parallelAvailable => Platform.isAndroid || widget.offline != null;
   OfflineDownloads get _offline => widget.offline ?? offlineDownloads;
   late bool _parallel = _parallelAvailable;
   Object? _legacyError, _offlineError;
-  int _initGeneration = 0;
+  final _lookupGeneration = <bool, int>{};
 
-  Future _init() async {
-    final generation = ++_initGeneration;
-    _taskedEps.clear();
-    _legacyError = null;
-    _offlineError = null;
-    await Future.wait([
-      () async {
-        try {
-          final task = await methods.downloadById(widget.album.id);
-          if (!mounted || generation != _initGeneration) return;
-          _taskedEps.addAll(task?.chapters.map((e) => e.id) ?? <int>[]);
-        } catch (e) {
-          if (mounted && generation == _initGeneration) _legacyError = e;
+  bool _isTasked(int id) =>
+      _taskedEps.values.any((chapters) => chapters.contains(id));
+
+  void _loadRecords({required bool parallel}) {
+    final generation = (_lookupGeneration[parallel] ?? 0) + 1;
+    _lookupGeneration[parallel] = generation;
+    if (parallel) {
+      _offlineError = null;
+      _offlineLookup = _lookupRecords(parallel: true, generation: generation);
+    } else {
+      _legacyError = null;
+      _legacyLookup = _lookupRecords(parallel: false, generation: generation);
+    }
+  }
+
+  void _retrySelectedMode() =>
+      setState(() => _loadRecords(parallel: _parallel));
+
+  Future<void> _lookupRecords({
+    required bool parallel,
+    required int generation,
+  }) async {
+    final albumId = widget.album.id;
+    try {
+      final DownloadCreate? task;
+      if (parallel) {
+        await _offline.init();
+        task = _offline.books[albumId]?.selection;
+      } else {
+        task = await methods.downloadById(albumId);
+      }
+      if (!mounted || generation != _lookupGeneration[parallel]) return;
+      setState(() {
+        _taskedEps[parallel] = {
+          for (final chapter in task?.chapters ?? <DownloadCreateChapter>[])
+            chapter.id,
+        };
+        _selectedEps.removeWhere(_isTasked);
+      });
+    } catch (e) {
+      if (!mounted || generation != _lookupGeneration[parallel]) return;
+      setState(() {
+        if (parallel) {
+          _offlineError = e;
+        } else {
+          _legacyError = e;
         }
-      }(),
-      if (_parallelAvailable)
-        () async {
-          try {
-            await _offline.init();
-            if (!mounted || generation != _initGeneration) return;
-            final local = _offline.books[widget.album.id];
-            if (local != null) {
-              _taskedEps.addAll(local.selection.chapters.map((e) => e.id));
-            }
-          } catch (e) {
-            if (mounted && generation == _initGeneration) _offlineError = e;
-          }
-        }(),
-    ]);
-    if (!mounted || generation != _initGeneration) return;
-    _selectedEps.removeAll(_taskedEps);
+      });
+    }
   }
 
   @override
   void initState() {
-    _innerDownloadFuture = _init()..ignore();
     super.initState();
+    _loadRecords(parallel: false);
+    if (_parallelAvailable) _loadRecords(parallel: true);
   }
 
   @override
@@ -82,13 +102,18 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
       body: ListView(
         children: [
           ComicInfoCard(albumToSimple(widget.album, null), link: true),
-          ItemBuilder(
-            future: _innerDownloadFuture,
-            onRefresh: () async {
-              setState(() {
-                _innerDownloadFuture = _init()..ignore();
-              });
-            },
+          if (_parallelAvailable)
+            SwitchListTile(
+              title: const Text('多本并行下载'),
+              subtitle: const Text('同时最多 2 本，每本最多 2 张图片'),
+              value: _parallel,
+              onChanged: _submitting
+                  ? null
+                  : (value) => setState(() => _parallel = value),
+            ),
+          ItemBuilder<void>(
+            future: _parallel ? _offlineLookup : _legacyLookup,
+            onRefresh: () async => _retrySelectedMode(),
             successBuilder: (BuildContext context, AsyncSnapshot snapshot) {
               final seen = <int>{};
               List<Series> series = widget.album.series.isEmpty
@@ -103,22 +128,9 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (_parallelAvailable)
-                    SwitchListTile(
-                      title: const Text('多本并行下载'),
-                      subtitle: const Text('同时最多 2 本，每本最多 2 张图片'),
-                      value: _parallel,
-                      onChanged: _submitting
-                          ? null
-                          : (v) => setState(() => _parallel = v),
-                    ),
                   if ((_parallel ? _offlineError : _legacyError) != null)
                     InkWell(
-                      onTap: () {
-                        setState(() {
-                          _innerDownloadFuture = _init()..ignore();
-                        });
-                      },
+                      onTap: _retrySelectedMode,
                       child: const Padding(
                         padding: EdgeInsets.all(16),
                         child: Column(
@@ -171,7 +183,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
               setState(() {
                 _selectedEps.clear();
                 series.map((e) => e.id).forEach((element) {
-                  if (!_taskedEps.contains(element)) {
+                  if (!_isTasked(element)) {
                     _selectedEps.add(element);
                   }
                 });
@@ -269,7 +281,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
   }
 
   void _clickOfEp(int id) {
-    if (_taskedEps.contains(id)) {
+    if (_isTasked(id)) {
       return;
     }
     if (_selectedEps.contains(id)) {
@@ -284,7 +296,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
   }
 
   Color _colorOfEp(int id) {
-    if (_taskedEps.contains(id)) {
+    if (_isTasked(id)) {
       return Colors.grey.shade300;
     }
     if (_selectedEps.contains(id)) {
@@ -296,7 +308,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
   }
 
   Icon _iconOfEp(int id) {
-    if (_taskedEps.contains(id)) {
+    if (_isTasked(id)) {
       return const Icon(Icons.download_rounded, color: Colors.black);
     }
     if (_selectedEps.contains(id)) {
@@ -308,7 +320,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
   }
 
   Color _textColorOfEp(int id) {
-    if (_taskedEps.contains(id)) {
+    if (_isTasked(id)) {
       return Colors.black;
     }
     if (_selectedEps.contains(id)) {

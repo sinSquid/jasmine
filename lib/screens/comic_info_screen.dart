@@ -35,7 +35,14 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
     widget.comicId,
     ignoreViewLog: currentIgnoreVewLog(),
   );
-  late Future<ViewLog?> _viewFuture = methods.findViewLog(widget.comicId);
+  late Future<ViewLog?> _viewFuture = _loadViewLog();
+
+  Future<ViewLog?> _loadViewLog() {
+    final future = methods.findViewLog(widget.comicId);
+    // Other tabs do not mount the continue-reading FutureBuilder.
+    future.ignore();
+    return future;
+  }
 
   @override
   void didChangeDependencies() {
@@ -46,7 +53,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
   @override
   void didPopNext() {
     setState(() {
-      _viewFuture = methods.findViewLog(widget.comicId);
+      _viewFuture = _loadViewLog();
     });
   }
 

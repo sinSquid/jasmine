@@ -9,7 +9,7 @@ import tempfile
 import threading
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SOURCE = (Path(__file__).resolve().parent.parent /
           'android/app/src/main/python/offline_jm.py')
@@ -93,11 +93,13 @@ class OfflineAdapterTest(unittest.TestCase):
     def test_requests_timeout_cache_and_page_order(self):
         self.assertEqual(json.loads(self.backend.pages(10, 12)), self.photo.page_arr)
         self.assertEqual(json.loads(self.backend.pages(10, 12)), self.photo.page_arr)
-        self.assertEqual(self.reads, ['12'])
+        self.assertIs(self.backend.chapter(10, 12), self.photo)
+        self.assertIs(self.backend.chapter(10, 12), self.photo)
+        self.assertEqual(self.reads, ['12', '12'])
         self.assertEqual(self.option.client.postman.type, 'requests')
         self.assertEqual(self.option.client.postman.meta_data['timeout'], 25)
         self.assertEqual(self.option.client.retry_times, 1)
-        self.assertEqual(self.backend.chapter.cache_parameters()['maxsize'], 8)
+        self.assertEqual(self.backend._chapter_entry.cache_parameters()['maxsize'], 8)
 
     def test_invalid_ids_are_rejected_even_after_matching_integer_is_cached(self):
         self.backend.pages(10, 12)
@@ -154,6 +156,92 @@ class OfflineAdapterTest(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), b'previous image')
         self.assert_no_staging()
 
+    def test_descriptor_close_error_cleans_staging_before_download(self):
+        self.target.parent.mkdir(parents=True)
+        self.target.write_bytes(b'previous image')
+        original_close = os.close
+        closed = []
+
+        def close_with_io_error(descriptor):
+            # On Linux close can release the descriptor and still report a
+            # delayed I/O error. Retrying close could close an unrelated FD.
+            original_close(descriptor)
+            closed.append(descriptor)
+            raise OSError('synthetic close I/O error')
+
+        with patch.object(self.backend.os, 'close', side_effect=close_with_io_error):
+            with self.assertRaisesRegex(OSError, 'close I/O error'):
+                self.save()
+        self.assertEqual(len(closed), 1)
+        with self.assertRaises(OSError):
+            os.fstat(closed[0])
+        self.assertEqual(self.writes, [])
+        self.assertEqual(self.target.read_bytes(), b'previous image')
+        self.assert_no_staging()
+
+    def test_pages_refreshes_only_requested_chapter_and_keeps_active_snapshot(self):
+        other = Photo()
+        other.album_id, other.photo_id = '20', '22'
+        other.page_arr = ['other.jpg']
+        photos = {'12': self.photo, '22': other}
+
+        def get_photo(chapter):
+            self.reads.append(chapter)
+            return photos[chapter]
+
+        self.client.get_photo_detail = get_photo
+        self.backend.pages(10, 12)
+        self.backend.pages(20, 22)
+        active_snapshot = self.backend.chapter(10, 12)
+        replacement = Photo()
+        replacement.page_arr = ['replacement.jpg', 'second.jpg']
+        photos['12'] = replacement
+
+        self.assertEqual(json.loads(self.backend.pages(10, 12)), replacement.page_arr)
+        self.assertIs(self.backend.chapter(20, 22), other)
+        self.assertEqual(self.reads, ['12', '22', '12'])
+        self.assertEqual(active_snapshot.page_arr, ['first.jpg', 'second.jpg'])
+        self.backend.save(10, 12, 0, 'replacement.jpg', str(self.target))
+        self.assertEqual(self.target.read_bytes(), b'IMAGE:replacement.jpg')
+        with self.assertRaisesRegex(ValueError, '页序发生变化'):
+            self.save()
+        self.assertEqual(self.target.read_bytes(), b'IMAGE:replacement.jpg')
+
+    def test_refresh_waits_only_for_its_own_chapter(self):
+        self.backend.pages(10, 12)
+        replacement = Photo()
+        replacement.page_arr = ['fresh.jpg']
+        other = Photo()
+        other.album_id, other.photo_id = '20', '22'
+        fetching, finish, waiting = threading.Event(), threading.Event(), threading.Event()
+
+        def get_photo(chapter):
+            if chapter == '22':
+                return other
+            fetching.set()
+            if not finish.wait(timeout=3):
+                raise TimeoutError('test metadata fetch did not finish')
+            return replacement
+
+        def read_same():
+            waiting.set()
+            return self.backend.chapter(10, 12)
+
+        self.client.get_photo_detail = get_photo
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            refreshed = pool.submit(self.backend.pages, 10, 12)
+            try:
+                self.assertTrue(fetching.wait(timeout=2))
+                same = pool.submit(read_same)
+                self.assertTrue(waiting.wait(timeout=2))
+                independent = pool.submit(self.backend.chapter, 20, 22)
+                self.assertIs(independent.result(timeout=2), other)
+                self.assertFalse(same.done())
+            finally:
+                finish.set()
+            self.assertEqual(json.loads(refreshed.result(timeout=2)), ['fresh.jpg'])
+            self.assertIs(same.result(timeout=2), replacement)
+
     def test_concurrent_failure_cannot_delete_another_requests_staging_file(self):
         barrier = threading.Barrier(2)
         paths = []
@@ -177,6 +265,66 @@ class OfflineAdapterTest(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), b'IMAGE:success')
         self.assert_no_staging()
 
+    def webp_decoder(self, output_factory, dimensions=(2, 3), compress=True):
+        factories = {}
+        bitmap = SimpleNamespace(compress=Mock(return_value=compress), recycle=Mock())
+        allocations = []
+
+        def decode(data, offset, length, options=None):
+            if options is not None:
+                options.outWidth, options.outHeight = dimensions
+                return None
+            allocations.append(bitmap)
+            return bitmap
+
+        image = SimpleNamespace(
+            init=lambda: None,
+            register_open=lambda name, factory, accept: factories.update({name: factory}),
+            open=lambda stream: stream.read(),
+        )
+        modules = {
+            'PIL': SimpleNamespace(features=SimpleNamespace(check=lambda _: False)),
+            'android.graphics': SimpleNamespace(
+                Bitmap=SimpleNamespace(CompressFormat=SimpleNamespace(PNG='PNG')),
+                BitmapFactory=SimpleNamespace(Options=SimpleNamespace, decodeByteArray=decode)),
+            'java.io': SimpleNamespace(ByteArrayOutputStream=output_factory),
+        }
+        with patch.dict(sys.modules, modules), patch.object(self.backend, 'Image', image):
+            self.backend._install_android_webp_decoder()
+        # The registered decoder reads the module's Image at call time.
+        self.backend.Image = image
+        return factories['WEBP'], bitmap, allocations
+
+    def test_webp_stream_allocation_failure_still_recycles_bitmap(self):
+        from io import BytesIO
+        factory, bitmap, _ = self.webp_decoder(
+            Mock(side_effect=MemoryError('synthetic stream allocation failure')))
+        with self.assertRaises(MemoryError):
+            factory(BytesIO(b'RIFFfixtureWEBP'), '')
+        bitmap.recycle.assert_called_once()
+
+    def test_webp_compression_failure_recycles_bitmap_and_closes_stream(self):
+        from io import BytesIO
+        output = SimpleNamespace(close=Mock())
+        factory, bitmap, _ = self.webp_decoder(lambda: output, compress=False)
+        with self.assertRaises(ValueError):
+            factory(BytesIO(b'RIFFfixtureWEBP'), '')
+        bitmap.recycle.assert_called_once()
+        output.close.assert_called_once()
+
+    def test_webp_success_and_size_limit_keep_resource_bounds(self):
+        from io import BytesIO
+        output = SimpleNamespace(close=Mock(), toByteArray=lambda: b'PNG pixels')
+        factory, bitmap, allocations = self.webp_decoder(lambda: output)
+        self.assertEqual(factory(BytesIO(b'RIFFfixtureWEBP'), ''), b'PNG pixels')
+        self.assertEqual(len(allocations), 1)
+        bitmap.recycle.assert_called_once()
+        output.close.assert_called_once()
+        factory, _, allocations = self.webp_decoder(lambda: output, dimensions=(4096, 4097))
+        with self.assertRaises(ValueError):
+            factory(BytesIO(b'RIFFfixtureWEBP'), '')
+        self.assertEqual(allocations, [])
+
 
 @unittest.skipUnless(os.environ.get('JASMINE_OFFLINE_REAL_DEPENDENCIES') == '1',
                      'Run explicitly in the pinned clean Python environment')
@@ -185,6 +333,7 @@ class OfflineImportTest(unittest.TestCase):
         self.assertIsNone(importlib.util.find_spec('curl_cffi'))
         import jmcomic
         self.assertEqual(jmcomic.__version__, '2.6.12')
+        self.assertIsNone(jmcomic.JmModuleConfig.DEFAULT_CLIENT_CACHE)
         backend = load_backend()
         # Client construction normally reads /setting for cookies. This test
         # checks imports/backend selection only, without a remote-service call.
@@ -193,6 +342,7 @@ class OfflineImportTest(unittest.TestCase):
                 side_effect=AssertionError('network forbidden in import regression')):
             client = backend.client()
         self.assertEqual(type(client.postman).__name__, 'RequestsPostman')
+        self.assertIsNone(client.get_cache_dict())
         self.assertIsNone(importlib.util.find_spec('curl_cffi'))
 
 

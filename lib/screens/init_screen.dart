@@ -55,6 +55,7 @@ class _InitScreenState extends State<InitScreen> {
               child: Image.file(
                 File(_startupImagePath!),
                 fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Text("initializing..."),
                 width: MediaQuery.of(context).size.width,
                 height: MediaQuery.of(context).size.height,
               ),
@@ -63,15 +64,22 @@ class _InitScreenState extends State<InitScreen> {
     );
   }
 
+  Future<void> _loadStartupImage() async {
+    try {
+      final path = await methods.getStartupImagePath();
+      if (mounted && path.isNotEmpty) {
+        setState(() => _startupImagePath = path);
+      }
+    } catch (_) {
+      debugPrient('启动图不可用，继续初始化');
+    }
+  }
+
   Future _init() async {
     try {
       await methods.init();
       if (!mounted) return;
-      final startupImagePath = await methods.getStartupImagePath();
-      if (!mounted) return;
-      setState(() {
-        _startupImagePath = startupImagePath;
-      });
+      unawaited(_loadStartupImage());
       await methods.init2();
       if (!mounted) return;
       await initConfigs(context);

@@ -328,15 +328,23 @@ final _proServerRegionPattern = RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)+$');
 
 class _ProServerNameWidgetState extends State<ProServerNameWidget> {
   String _serverName = "";
+  bool _loading = true;
 
   @override
   void initState() {
-    methods.getProServerName().then((value) {
-      setState(() {
-        _serverName = value;
-      });
-    });
     super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final value = await methods.getProServerName();
+      if (mounted) _serverName = value;
+    } catch (_) {
+      if (mounted) defaultToast(context, '发电方式读取失败，请重新选择');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -344,20 +352,23 @@ class _ProServerNameWidgetState extends State<ProServerNameWidget> {
     return ListTile(
       title: const Text("发电方式"),
       subtitle: Text(_loadServerName()),
-      onTap: () async {
-        final serverName = await chooseMapDialog(
-          context,
-          title: "选择发电方式",
-          values: {for (final id in _proServerIds) id: id},
-        );
-        if (serverName != null && serverName.isNotEmpty) {
-          final name = serverName;
-          await methods.setProServerName(name);
-          setState(() {
-            _serverName = name;
-          });
-        }
-      },
+      onTap: _loading
+          ? null
+          : () => runUiAction(context, () async {
+              final serverName = await chooseMapDialog(
+                context,
+                title: "选择发电方式",
+                values: {for (final id in _proServerIds) id: id},
+              );
+              if (mounted && serverName != null && serverName.isNotEmpty) {
+                final name = serverName;
+                await methods.setProServerName(name);
+                if (!mounted) return;
+                setState(() {
+                  _serverName = name;
+                });
+              }
+            }),
     );
   }
 
@@ -388,37 +399,47 @@ class _ReferralTilesState extends State<ReferralTiles> {
   int _unbindWaitDays = 0;
   int _campaignStart = 0;
   int _campaignEnd = 0;
+  int _requestRevision = 0;
 
   @override
   void initState() {
     super.initState();
-    methods.loadLastLoginUsername().then((value) {
-      if (!mounted) return;
-      setState(() {
-        _username = value;
-      });
-    });
+    methods.loadLastLoginUsername().then(
+      (value) {
+        if (!mounted) return;
+        setState(() {
+          _username = value;
+        });
+      },
+      onError: (Object _) {
+        if (mounted) defaultToast(context, '账号读取失败，请稍后重试');
+      },
+    );
     _load();
   }
 
   Future<void> _load() async {
+    final revision = ++_requestRevision;
     try {
       final raw = await methods.referralCall('{"action":"local"}');
-      if (!mounted || raw.isEmpty) return;
+      if (!mounted || revision != _requestRevision || raw.isEmpty) return;
       _apply(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {}
   }
 
   Future<void> _referral(String payload, String ok) async {
+    final revision = ++_requestRevision;
     try {
       final raw = await methods.referralCall(payload);
-      if (!mounted) return;
+      if (!mounted || revision != _requestRevision) return;
       if (raw.isNotEmpty) {
         _apply(jsonDecode(raw) as Map<String, dynamic>);
       }
       defaultToast(context, ok);
     } catch (e) {
-      if (mounted) defaultToast(context, _referralError(e));
+      if (mounted && revision == _requestRevision) {
+        defaultToast(context, _referralError(e));
+      }
     }
   }
 
@@ -449,7 +470,7 @@ class _ReferralTilesState extends State<ReferralTiles> {
               context,
               title: "填写推荐人用户名",
             );
-            if (name == null || name.trim().isEmpty) return;
+            if (!mounted || name == null || name.trim().isEmpty) return;
             await _referral(
               jsonEncode({"action": "bind", "referrer": name.trim()}),
               "已绑定",

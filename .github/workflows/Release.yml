@@ -47,6 +47,7 @@ jobs:
 
   ci-pass:
     name: CI is green
+    if: ${{ always() && needs.check_release.result == 'success' && (needs.build_release_assets.result == 'success' || needs.build_release_assets.result == 'skipped') }}
     runs-on: ubuntu-latest
     needs:
       - check_release
@@ -101,8 +102,7 @@ jobs:
           for key in "${!asset_dict[@]}"; do
             if [[ "$key" != android-* && "$INCLUDE_SOURCE_PLATFORMS" != true ]]; then continue; fi
             asset_name=${asset_dict[$key]}
-            asset_exists=$(jq ".assets[].label" release_assets.json | grep -Fx "\"$asset_name\"" || echo "NOT_FOUND")
-            if [ "$asset_exists" == "NOT_FOUND" ]; then
+            if ! jq -e --arg name "$asset_name" 'any(.assets[]; .name == $name)' release_assets.json >/dev/null; then
               echo "Asset $asset_name does not exist. Upload is required."
               matrix+="{\"target\": \"$key\", \"host\": \"${host_dict[$key]}\"},"
             else
@@ -117,6 +117,7 @@ jobs:
 
   build_release_assets:
     name: Build release assets
+    if: needs.check_release.outputs.matrix != '[]'
     needs:
       - check_release
     strategy:
@@ -326,10 +327,7 @@ jobs:
         env:
           KEY_FILE_BASE64: ${{ secrets.KEY_FILE_BASE64 }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo $KEY_FILE_BASE64 > key.jks.base64
-          base64 -d key.jks.base64 > key.jks
-          echo $KEY_PASSWORD | $ANDROID_HOME/build-tools/30.0.2/apksigner sign --ks key.jks build/app/outputs/flutter-apk/app-release.apk
+        run: sh scripts/sign-apk-github-actions.sh
 
       - name: Upload Asset (windows)
         if: matrix.config.target == 'windows'
@@ -341,7 +339,7 @@ jobs:
           $asset_name = "${{ github.event.repository.name }}-$VERSION-windows-x86_64.zip"
           echo "Uploading asset $asset_name from $asset_path"
           mv $asset_path $asset_name
-          gh release upload $VERSION $asset_name#$asset_name --clobber
+          gh release upload "$VERSION" "${asset_name}#${asset_name}"
 
       - name: Upload Asset (android , linux)
         if: startsWith(matrix.config.target, 'android') || startsWith(matrix.config.target, 'linux')
@@ -371,7 +369,7 @@ jobs:
           
           echo "Uploading asset $asset_name from $asset_path"
           mv $asset_path $asset_name
-          gh release upload $VERSION "${asset_name}#${asset_name}" --clobber 
+          gh release upload "$VERSION" "${asset_name}#${asset_name}"
 
       - name: Upload Asset (macos , ios)
         if: startsWith(matrix.config.target, 'macos') || startsWith(matrix.config.target, 'ios')
@@ -388,5 +386,5 @@ jobs:
           fi
           echo "Uploading asset $asset_name from $asset_path"
           mv $asset_path $asset_name
-          gh release upload $VERSION "${asset_name}#${asset_name}" --clobber 
+          gh release upload "$VERSION" "${asset_name}#${asset_name}"
           

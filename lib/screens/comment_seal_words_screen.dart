@@ -14,6 +14,19 @@ class CommentSealWordsScreen extends StatefulWidget {
 
 class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
   final TextEditingController _textController = TextEditingController();
+  bool _busy = false;
+
+  Future<void> _mutate(Future<void> Function() action) async {
+    if (!mounted || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) defaultToast(context, '关键词保存失败，请重试');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _persist(List<String> words) async {
     await saveCommentSealWords(words);
@@ -32,7 +45,7 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
       words.add(word);
       await _persist(words);
     }
-    _textController.clear();
+    if (mounted) _textController.clear();
   }
 
   Future<void> _editWord(int index) async {
@@ -42,7 +55,7 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
       title: '修改关键词',
       src: words[index],
     );
-    if (edited == null) {
+    if (!mounted || edited == null) {
       return;
     }
     final word = edited.trim();
@@ -63,6 +76,7 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
     if (!await confirmDialog(context, "清空关键词", "确定清空全部评论封印关键词吗?")) {
       return;
     }
+    if (!mounted) return;
     await _persist(<String>[]);
   }
 
@@ -85,7 +99,7 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_sweep),
-            onPressed: words.isEmpty ? null : _clearAll,
+            onPressed: words.isEmpty || _busy ? null : () => _mutate(_clearAll),
           ),
         ],
       ),
@@ -98,15 +112,19 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
                 Expanded(
                   child: TextField(
                     controller: _textController,
+                    enabled: !_busy,
                     decoration: const InputDecoration(
                       hintText: "输入关键词",
                       border: OutlineInputBorder(),
                     ),
-                    onSubmitted: (_) => _addWord(),
+                    onSubmitted: (_) => _mutate(_addWord),
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton(icon: const Icon(Icons.add), onPressed: _addWord),
+                IconButton(
+                  icon: const Icon(Icons.add),
+                  onPressed: _busy ? null : () => _mutate(_addWord),
+                ),
               ],
             ),
           ),
@@ -118,10 +136,14 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
                     itemBuilder: (context, index) {
                       return ListTile(
                         title: Text(words[index]),
-                        onTap: () => _editWord(index),
+                        onTap: _busy
+                            ? null
+                            : () => _mutate(() => _editWord(index)),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete),
-                          onPressed: () => _removeWord(index),
+                          onPressed: _busy
+                              ? null
+                              : () => _mutate(() => _removeWord(index)),
                         ),
                       );
                     },

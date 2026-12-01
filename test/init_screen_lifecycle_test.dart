@@ -100,4 +100,68 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'failed startup artwork lookup does not interrupt initialization',
+    (tester) async {
+      rootBundle.clear();
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        final request = jsonDecode(call.arguments as String) as Map;
+        final method = request['method'] as String;
+        calls.add(method);
+        if (method == 'get_startup_image_path') {
+          throw PlatformException(code: 'startup image file unavailable');
+        }
+        final data = switch (method) {
+          'pre_login' =>
+            '{"pre_set":false,"pre_login":false,"self_info":null,"message":""}',
+          'config_links' => '{}',
+          'load_property' when request['params'] == 'checkVersionPeriod' =>
+            '-1',
+          _ => '',
+        };
+        return jsonEncode({'error_message': '', 'response_data': data});
+      });
+      await tester.pumpWidget(const MaterialApp(home: InitScreen()));
+      await tester.pumpAndSettle();
+      expect(calls, contains('get_startup_image_path'));
+      expect(calls, contains('init_dart2'));
+      expect(find.byType(FirstLoginScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('a pending startup image cannot block essential initialization', (
+    tester,
+  ) async {
+    rootBundle.clear();
+    final image = Completer<String>();
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final request = jsonDecode(call.arguments as String) as Map;
+      final method = request['method'] as String;
+      calls.add(method);
+      if (method == 'get_startup_image_path') return image.future;
+      final data = switch (method) {
+        'pre_login' =>
+          '{"pre_set":false,"pre_login":false,"self_info":null,"message":""}',
+        'config_links' => '{}',
+        'load_property' when request['params'] == 'checkVersionPeriod' => '-1',
+        _ => '',
+      };
+      return jsonEncode({'error_message': '', 'response_data': data});
+    });
+    await tester.pumpWidget(const MaterialApp(home: InitScreen()));
+    await tester.pumpAndSettle();
+    try {
+      expect(calls, contains('init_dart2'));
+      expect(find.byType(FirstLoginScreen), findsOneWidget);
+      expect(image.isCompleted, isFalse);
+    } finally {
+      image.complete(jsonEncode({'error_message': '', 'response_data': ''}));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

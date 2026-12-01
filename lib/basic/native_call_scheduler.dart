@@ -111,6 +111,12 @@ class NativeCallScheduler {
       call.start();
     } else {
       if (_foreground.length + _background.length >= maxWaiting) {
+        // A full set of running workers prevents _drain from visiting queued
+        // work. Reclaim cancelled slots before rejecting a new caller.
+        _pruneCancelled(_foreground);
+        _pruneCancelled(_background);
+      }
+      if (_foreground.length + _background.length >= maxWaiting) {
         forget();
         return Future.error(StateError('原生调用繁忙，请稍后重试'));
       }
@@ -133,15 +139,25 @@ class NativeCallScheduler {
     _drain();
   }
 
+  bool _dropIfCancelled(Queue<_Call> queue, _Call call) {
+    if (call.cancelled?.call() != true) return false;
+    queue.remove(call);
+    call.timer?.cancel();
+    call.fail(StateError('预加载已取消'));
+    return true;
+  }
+
+  void _pruneCancelled(Queue<_Call> queue) {
+    for (final call in queue.toList(growable: false)) {
+      _dropIfCancelled(queue, call);
+    }
+  }
+
   _Call? _takeEligible(Queue<_Call> queue) {
     // At most maxWaiting entries: blocked keys cannot stall unrelated work.
     for (final call in queue.toList(growable: false)) {
-      if (call.cancelled?.call() == true) {
-        queue.remove(call);
-        call.timer?.cancel();
-        call.fail(StateError('预加载已取消'));
-      } else if (call.serialKey == null ||
-          !_activeKeys.contains(call.serialKey)) {
+      if (_dropIfCancelled(queue, call)) continue;
+      if (call.serialKey == null || !_activeKeys.contains(call.serialKey)) {
         queue.remove(call);
         return call;
       }

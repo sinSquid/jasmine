@@ -32,6 +32,12 @@ class DownloadForegroundService : Service() {
         return START_NOT_STICKY
     }
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Android 15+ requires a timed-out dataSync service to stop promptly;
+        // leaving the inherited no-op would terminate the whole application.
+        stopSelf()
+    }
+
     override fun onDestroy() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)

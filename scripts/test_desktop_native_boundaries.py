@@ -53,6 +53,51 @@ class DesktopNativeBoundariesTest(unittest.TestCase):
             executed = subprocess.run([str(output)], capture_output=True, text=True, timeout=10)
             self.assertEqual(executed.returncode, 0, executed.stdout + executed.stderr)
 
+    def test_font_change_before_engine_creation_and_after_disposal(self):
+        handler = function('windows/runner/flutter_window.cpp', 'LRESULT\nFlutterWindow::MessageHandler(')
+        self.run_cpp(r'''
+#include <optional>
+using HWND = void*;
+using LRESULT = long;
+using UINT = unsigned int;
+using WPARAM = unsigned long;
+using LPARAM = long;
+const UINT WM_FONTCHANGE = 29;
+class Win32Window {
+public:
+  LRESULT MessageHandler(HWND, UINT, WPARAM, LPARAM) noexcept { return 42; }
+};
+struct Engine { int reloads = 0; void ReloadSystemFonts() { reloads++; } };
+struct Controller {
+  Engine state;
+  bool ready = true;
+  std::optional<LRESULT> handled;
+  Engine* engine() { return ready ? &state : nullptr; }
+  std::optional<LRESULT> HandleTopLevelWindowProc(HWND, UINT, WPARAM, LPARAM) { return handled; }
+};
+class FlutterWindow : public Win32Window {
+public:
+  std::unique_ptr<Controller> flutter_controller_;
+  LRESULT MessageHandler(HWND, UINT, WPARAM, LPARAM) noexcept;
+};
+''' + handler + r'''
+int main() {
+  FlutterWindow window;
+  assert(window.MessageHandler(nullptr, WM_FONTCHANGE, 0, 0) == 42);
+  window.flutter_controller_ = std::make_unique<Controller>();
+  window.flutter_controller_->ready = false;
+  assert(window.MessageHandler(nullptr, WM_FONTCHANGE, 0, 0) == 42);
+  window.flutter_controller_->ready = true;
+  assert(window.MessageHandler(nullptr, WM_FONTCHANGE, 0, 0) == 42);
+  assert(window.flutter_controller_->state.reloads == 1);
+  window.flutter_controller_->handled = 99;
+  assert(window.MessageHandler(nullptr, WM_FONTCHANGE, 0, 0) == 99);
+  assert(window.flutter_controller_->state.reloads == 1);
+  window.flutter_controller_.reset();
+  assert(window.MessageHandler(nullptr, WM_FONTCHANGE, 0, 0) == 42);
+}
+''')
+
     def test_windows_bridge_rejects_bad_arguments_and_null_response(self):
         invoke = function('windows/runner/methods_plugin.cpp', 'void InvokeThread(')
         handle = function('windows/runner/methods_plugin.cpp', 'void MethodsPlugin::HandleMethodCall(')

@@ -29,55 +29,71 @@ class DownloadsScreen extends StatefulWidget {
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
   OfflineDownloads get _offline => widget.offline ?? offlineDownloads;
-  bool _loading = true;
+  bool _loadingLegacy = true;
+  bool _loadingOffline = true;
+  bool get _loading => _loadingLegacy || _loadingOffline;
   List<DownloadAlbum> _downloads = [];
 
   Object? _error;
   StackTrace? _stackTrace;
   Object? _offlineError;
   StackTrace? _offlineStackTrace;
-  int _requestId = 0;
+  int _legacyRequestId = 0;
+  int _offlineRequestId = 0;
 
-  Future<void> _load() async {
+  Future<void> _loadOffline() async {
     if (!mounted) return;
-    final requestId = ++_requestId;
+    final requestId = ++_offlineRequestId;
     setState(() {
-      _loading = true;
-      _error = null;
+      _loadingOffline = true;
       _offlineError = null;
     });
-    // Neither storage source should prevent the other library from opening.
-    await Future.wait([
-      () async {
-        try {
-          await _offline.init();
-        } catch (e, st) {
-          if (!mounted || requestId != _requestId) return;
-          _offlineError = e;
-          _offlineStackTrace = st;
-        }
-      }(),
-      () async {
-        try {
-          final downloads = await methods.allDownloads();
-          if (!mounted || requestId != _requestId) return;
-          _downloads = downloads;
-        } catch (e, st) {
-          if (!mounted || requestId != _requestId) return;
-          _error = e;
-          _stackTrace = st;
-        }
-      }(),
-    ]);
-    if (mounted && requestId == _requestId) {
-      setState(() => _loading = false);
+    Object? failure;
+    StackTrace? failureStack;
+    try {
+      await _offline.init();
+    } catch (error, stack) {
+      failure = error;
+      failureStack = stack;
     }
+    if (!mounted || requestId != _offlineRequestId) return;
+    setState(() {
+      _loadingOffline = false;
+      _offlineError = failure;
+      _offlineStackTrace = failureStack;
+    });
+  }
+
+  Future<void> _loadLegacy() async {
+    if (!mounted) return;
+    final requestId = ++_legacyRequestId;
+    setState(() {
+      _loadingLegacy = true;
+      _error = null;
+    });
+    List<DownloadAlbum>? downloads;
+    Object? failure;
+    StackTrace? failureStack;
+    try {
+      downloads = await methods.allDownloads();
+    } catch (error, stack) {
+      failure = error;
+      failureStack = stack;
+    }
+    if (!mounted || requestId != _legacyRequestId) return;
+    setState(() {
+      _loadingLegacy = false;
+      if (downloads != null) _downloads = downloads;
+      _error = failure;
+      _stackTrace = failureStack;
+    });
   }
 
   @override
   void initState() {
-    _load();
     super.initState();
+    unawaited(_loadOffline());
+    unawaited(_loadLegacy());
   }
 
   @override
@@ -118,7 +134,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     try {
       await action();
       unawaited(syncDownloadOngoingNotification());
-      await _load();
+      await _loadLegacy();
     } catch (_) {
       if (mounted) defaultToast(context, '下载操作失败，请重试');
     } finally {
@@ -130,18 +146,23 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Widget _body() {
-    if (_loading && _downloads.isEmpty && _offline.books.isEmpty) {
-      return const ContentLoading(label: "加载中");
-    }
-    // if (_loading) 可以加个浮层, 极为短暂, 性价比比较低
-    if ((_error != null || _offlineError != null) &&
-        _downloads.isEmpty &&
-        _offline.books.isEmpty) {
-      return ContentError(
-        error: _error ?? _offlineError,
-        stackTrace: _error != null ? _stackTrace : _offlineStackTrace,
-        onRefresh: _load,
-      );
+    if (_downloads.isEmpty && _offline.books.isEmpty) {
+      final hasError = _error != null || _offlineError != null;
+      if (_loading && !hasError) {
+        return const ContentLoading(label: "加载中");
+      }
+      if (!_loading && hasError) {
+        return ContentError(
+          error: _error ?? _offlineError,
+          stackTrace: _error != null ? _stackTrace : _offlineStackTrace,
+          onRefresh: () async {
+            await Future.wait([
+              if (_offlineError != null) _loadOffline(),
+              if (_error != null) _loadLegacy(),
+            ]);
+          },
+        );
+      }
     }
     return _listView();
   }
@@ -149,18 +170,18 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Widget _listView() {
     final local = _offline.books.values.toList(growable: false);
     final failures = [
-      if (_offlineError != null) '并行下载列表加载失败',
-      if (_error != null) '旧下载列表加载失败',
+      if (_offlineError != null) (title: '并行下载列表加载失败', retry: _loadOffline),
+      if (_error != null) (title: '旧下载列表加载失败', retry: _loadLegacy),
     ];
     return ListView.builder(
       itemCount: failures.length + local.length + _downloads.length,
       itemBuilder: (context, index) {
         if (index < failures.length) {
           return ListTile(
-            title: Text(failures[index]),
+            title: Text(failures[index].title),
             trailing: IconButton(
               tooltip: '重新加载下载列表',
-              onPressed: _loading ? null : _load,
+              onPressed: failures[index].retry,
               icon: const Icon(Icons.refresh),
             ),
           );
@@ -285,7 +306,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           context,
           MaterialPageRoute(builder: (context) => const DownloadImportScreen()),
         );
-        _load();
+        _loadLegacy();
       },
       icon: const Icon(Icons.drive_folder_upload),
     );
@@ -300,7 +321,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             builder: (context) => const DownloadsExportScreen(),
           ),
         );
-        _load();
+        _loadLegacy();
       },
       icon: const Icon(Icons.sim_card_download_outlined),
     );

@@ -167,26 +167,36 @@ class ReaderWheel {
 }
 
 /// Listens inside a page so this handler is registered before the [PageView].
+/// The gallery custom child is inside PhotoView's Transform. Read that page's
+/// actual scale at event time; scale-state callbacks are shared by all pages.
 Widget readerMouseWheel({
-  required bool Function() enabled,
+  required double initialScale,
   required void Function(PointerScrollEvent event) onScroll,
   required Widget child,
 }) {
-  return Listener(
-    behavior: HitTestBehavior.translucent,
-    onPointerSignal: (PointerSignalEvent event) {
-      if (!enabled()) return;
-      if (event is! PointerScrollEvent ||
-          event.kind != PointerDeviceKind.mouse ||
-          event.scrollDelta == Offset.zero) {
-        return;
-      }
-      GestureBinding.instance.pointerSignalResolver.register(event, (
-        PointerSignalEvent event,
-      ) {
-        onScroll(event as PointerScrollEvent);
-      });
-    },
-    child: child,
+  return Builder(
+    builder: (context) => Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerSignal: (PointerSignalEvent event) {
+        final scale = context
+            .findAncestorWidgetOfExactType<Transform>()
+            ?.transform
+            .getMaxScaleOnAxis();
+        if (scale == null || !scale.isFinite || scale > initialScale + 0.0001) {
+          return;
+        }
+        if (event is! PointerScrollEvent ||
+            event.kind != PointerDeviceKind.mouse ||
+            event.scrollDelta == Offset.zero) {
+          return;
+        }
+        GestureBinding.instance.pointerSignalResolver.register(event, (
+          PointerSignalEvent event,
+        ) {
+          onScroll(event as PointerScrollEvent);
+        });
+      },
+      child: child,
+    ),
   );
 }

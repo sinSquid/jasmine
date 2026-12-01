@@ -7,6 +7,11 @@ import 'dart:io';
 /// the complete, decoded image file is written, or throw on any failure.
 typedef SaveOfflinePage = Future<void> Function(String pageKey, File temporary);
 
+/// Existing image indices cannot be safely associated with the requested plan.
+class OfflineChapterPlanError extends StateError {
+  OfflineChapterPlanError(super.message);
+}
+
 class OfflineChapterJob {
   OfflineChapterJob(this.albumId, this.chapterId, Iterable<String> pages)
     : pages = List.unmodifiable(pages) {
@@ -80,11 +85,16 @@ class OfflineDownloadQueue {
       final plan = jsonEncode(job.pages);
       if (await manifest.exists()) {
         if (await manifest.readAsString() != plan) {
-          throw StateError(
+          throw OfflineChapterPlanError(
             'Saved pages belong to a different chapter revision',
           );
         }
       } else {
+        if (await dir
+            .list(followLinks: false)
+            .any((file) => file is File && file.path.endsWith('.img'))) {
+          throw OfflineChapterPlanError('Committed pages have no saved order');
+        }
         final staging = File('${manifest.path}.part');
         await staging.writeAsString(plan, flush: true);
         await staging.rename(manifest.path);

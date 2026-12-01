@@ -21,11 +21,20 @@ class OfflineBook {
 }
 
 class OfflineDownloads extends ChangeNotifier {
-  OfflineDownloads({@visibleForTesting bool? isAndroid})
-    : _isAndroid = isAndroid ?? Platform.isAndroid;
+  OfflineDownloads({
+    @visibleForTesting bool? isAndroid,
+    @visibleForTesting Future<void> Function(Directory)? deleteDirectory,
+  }) : _isAndroid = isAndroid ?? Platform.isAndroid,
+       _deleteDirectory = deleteDirectory ?? _deleteRecursively;
 
   static const _native = MethodChannel('methods');
   final bool _isAndroid;
+  final Future<void> Function(Directory) _deleteDirectory;
+
+  static Future<void> _deleteRecursively(Directory directory) async {
+    await directory.delete(recursive: true);
+  }
+
   final books = <int, OfflineBook>{};
   final _pending = Queue<OfflineBook>();
   final _running = <int>{};
@@ -107,7 +116,14 @@ class OfflineDownloads extends ChangeNotifier {
     for (final c in book.selection.chapters) {
       final dir = _chapter(id, c.id);
       final plan = File('${dir.path}/pages.json');
-      if (!await plan.exists()) continue;
+      if (!await plan.exists()) {
+        if (await dir.exists() &&
+            await dir
+                .list(followLinks: false)
+                .any((file) => file is File && file.path.endsWith('.img')))
+          damaged = true;
+        continue;
+      }
       final List<String> pages;
       try {
         pages = (jsonDecode(await plan.readAsString()) as List).cast<String>();
@@ -209,11 +225,15 @@ class OfflineDownloads extends ChangeNotifier {
           for (var i = 0; i < names.length; i++)
             jsonEncode([album, c.id, i, names[i]]),
         ];
-        book.pageCounts[c.id] = keys.length;
+        // Existing progress belongs to the saved manifest, not to a newly
+        // fetched revision which the queue may reject.
+        book.pageCounts.putIfAbsent(c.id, () => keys.length);
         await _queue.enqueue(OfflineChapterJob(album, c.id, keys));
         book.finished.add(c.id);
       }
       book.state = '已下载';
+    } on OfflineChapterPlanError {
+      book.state = '下载页序已变化，请删除后重下';
     } catch (_) {
       book.state = '下载失败，可重试';
     } finally {
@@ -225,19 +245,43 @@ class OfflineDownloads extends ChangeNotifier {
 
   Future<void> remove(OfflineBook book) async {
     final id = book.selection.album.id;
+    if (!identical(books[id], book)) {
+      throw StateError('下载记录已更新，请重新选择');
+    }
     if (_running.contains(id) || !_editing.add(id))
       throw StateError('请等待当前下载结束');
     try {
       _pending.remove(book);
-      await Directory('${_root.path}/$id').delete(recursive: true);
+      await _deleteDirectory(Directory('${_root.path}/$id'));
       books.remove(id);
       notifyListeners();
+    } catch (_) {
+      // Deletion may already have removed some files. Do not silently resume
+      // a task the user tried to remove; expose an explicit retry instead.
+      try {
+        await _inspect(book);
+      } catch (_) {
+        // If the remaining files cannot be inspected, do not advertise stale
+        // chapters or a stale completed-page count as safe to read.
+        book.finished.clear();
+        book.pageCounts.clear();
+        book.downloaded = 0;
+        book.state = '下载失败，可重试';
+      }
+      if (book.state != '下载记录损坏，请删除后重下') {
+        book.state = '下载失败，可重试';
+      }
+      notifyListeners();
+      rethrow;
     } finally {
       _editing.remove(id);
     }
   }
 
   Future<ChapterResponse> chapter(OfflineBook book, int id) async {
+    if (!identical(books[book.selection.album.id], book)) {
+      throw StateError('下载记录已更新，请重新打开');
+    }
     if (!book.finished.contains(id)) throw StateError('此章尚未下载完成');
     final album = book.selection.album;
     final c = book.selection.chapters.firstWhere((c) => c.id == id);

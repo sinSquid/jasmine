@@ -66,7 +66,7 @@ Widget commentSealWordsSetting() {
               builder: (context) => const CommentSealWordsScreen(),
             ),
           );
-          setState(() {});
+          if (context.mounted) setState(() {});
         },
       );
     },

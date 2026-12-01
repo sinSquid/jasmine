@@ -20,6 +20,7 @@ class _WeekScreenState extends State<WeekScreen> {
   @override
   void initState() {
     _weekData = methods.week(0);
+    _weekData.ignore();
     _key = UniqueKey();
     super.initState();
   }
@@ -33,6 +34,7 @@ class _WeekScreenState extends State<WeekScreen> {
         future: _weekData,
         onRefresh: () async {
           _weekData = methods.week(0);
+          _weekData.ignore();
           _key = UniqueKey();
           setState(() {});
         },

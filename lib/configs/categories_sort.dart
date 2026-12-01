@@ -73,7 +73,7 @@ class CategoriesSortScreen extends StatefulWidget {
 }
 
 class _CategoriesSortScreenState extends State<CategoriesSortScreen> {
-  Future<CategoriesResponse> _categoriesFuture = methods.categories();
+  Future<CategoriesResponse> _categoriesFuture = methods.categories()..ignore();
   Key _key = UniqueKey();
 
   @override
@@ -103,6 +103,7 @@ class _CategoriesSortScreenState extends State<CategoriesSortScreen> {
                   onRefresh: () async {
                     setState(() {
                       _categoriesFuture = methods.categories();
+                      _categoriesFuture.ignore();
                       _key = UniqueKey();
                     });
                   },

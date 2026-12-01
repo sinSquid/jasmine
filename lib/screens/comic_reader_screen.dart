@@ -1673,12 +1673,6 @@ class _ComicReaderWebToonState extends _ComicReaderState
 
 // Upgrade only after the gesture settles, in bounded resolution tiers.
 mixin _GalleryResolution on _ComicReaderState {
-  PhotoViewScaleState _wheelScale = PhotoViewScaleState.initial;
-
-  bool get _wheelPageEnabled =>
-      _wheelScale == PhotoViewScaleState.initial ||
-      _wheelScale == PhotoViewScaleState.zoomedOut;
-
   final _qualityPage = ValueNotifier<(int, double)?>(null);
   Timer? _qualityTimer;
   void _requestQuality(int page, double zoom) {
@@ -1695,7 +1689,6 @@ mixin _GalleryResolution on _ComicReaderState {
   }
 
   void _onScaleState(PhotoViewScaleState state) {
-    _wheelScale = state;
     if (state == PhotoViewScaleState.covering ||
         state == PhotoViewScaleState.originalSize) {
       _requestQuality(_current, 2);
@@ -1833,7 +1826,7 @@ class _ComicReaderGalleryState extends _ComicReaderState
                 _requestQuality(index, (value.scale ?? 0.5) / 0.5);
               },
               child: readerMouseWheel(
-                enabled: () => _wheelPageEnabled,
+                initialScale: 0.5,
                 onScroll: _wheel.onScroll,
                 child: ValueListenableBuilder<(int, double)?>(
                   valueListenable: _qualityPage,
@@ -2207,7 +2200,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
         _requestQuality(index, (value.scale ?? 0.5) / 0.5);
       },
       child: readerMouseWheel(
-        enabled: () => _wheelPageEnabled,
+        initialScale: 0.5,
         onScroll: _wheel.onScroll,
         child: ValueListenableBuilder<(int, double)?>(
           valueListenable: _qualityPage,

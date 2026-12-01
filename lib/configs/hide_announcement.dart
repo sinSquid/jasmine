@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../basic/methods.dart';
+import '../basic/ui_action.dart';
 import 'is_pro.dart';
 
 const _propertyName = "hideAnnouncement";
@@ -19,17 +20,17 @@ bool currentHideAnnouncement() {
 }
 
 Widget hideAnnouncementSetting() {
-  return StatefulBuilder(
+  return SettingsBuilder(
     builder: (BuildContext context, void Function(void Function()) setState) {
       return SwitchListTile(
         title: const Text("不展示公告"),
         subtitle: Text(_hideAnnouncement ? "是" : "否"),
         value: _hideAnnouncement,
-        onChanged: (value) async {
+        onChanged: (value) => runUiAction(context, () async {
           await methods.saveProperty(_propertyName, "$value");
           _hideAnnouncement = value;
           setState(() {});
-        },
+        }),
       );
     },
   );

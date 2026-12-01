@@ -60,4 +60,25 @@ void main() {
       expect(staleStarted, isFalse);
     },
   );
+
+  testWidgets('cancelled preload frees its queue slot while workers are busy', (
+    tester,
+  ) async {
+    final scheduler = NativeCallScheduler(maxActive: 1, maxWaiting: 1);
+    final worker = Completer<int>();
+    final running = scheduler.run(() => worker.future);
+    var cancelled = false;
+    final stale = NativeCallScheduler.speculative(
+      () => scheduler.run(() async => 2),
+      isCancelled: () => cancelled,
+    );
+    final staleResult = expectLater(stale, throwsStateError);
+    cancelled = true;
+    final foreground = scheduler.run(() async => 3);
+    final foregroundResult = expectLater(foreground, completion(3));
+    worker.complete(1);
+    await running;
+    await staleResult;
+    await foregroundResult;
+  });
 }

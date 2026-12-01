@@ -88,6 +88,8 @@ void main() {
   bool failLegacy = false;
   bool failHistory = false;
   bool failLookup = false;
+  Completer<String>? pendingLookup;
+  Completer<String>? pendingLegacyDownloads;
   var legacy = <Map<String, dynamic>>[];
   String reply(String value) =>
       jsonEncode({'error_message': '', 'response_data': value});
@@ -97,6 +99,8 @@ void main() {
     failLegacy = false;
     failHistory = false;
     failLookup = false;
+    pendingLookup = null;
+    pendingLegacyDownloads = null;
     legacy = [];
     messenger.setMockMethodCallHandler(channel, (call) async {
       final request = jsonDecode(call.arguments as String) as Map;
@@ -104,11 +108,11 @@ void main() {
       requests.add(method);
       if (method == 'all_downloads') {
         if (failLegacy) throw PlatformException(code: 'legacy unavailable');
-        return reply(jsonEncode(legacy));
+        return pendingLegacyDownloads?.future ?? reply(jsonEncode(legacy));
       }
       if (method == 'download_by_id') {
         if (failLookup) throw PlatformException(code: 'legacy unavailable');
-        return reply('null');
+        return pendingLookup?.future ?? reply('null');
       }
       if (method == 'find_view_log') {
         if (failHistory) throw PlatformException(code: 'history unavailable');
@@ -191,6 +195,35 @@ void main() {
     },
   );
 
+  testWidgets(
+    'parallel retry does not wait for or repeat a pending legacy query',
+    (tester) async {
+      final pending = Completer<String>();
+      pendingLegacyDownloads = pending;
+      local.failInit = true;
+      await tester.pumpWidget(
+        MaterialApp(home: DownloadsScreen(offline: local)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('并行下载列表加载失败'), findsOneWidget);
+      expect(
+        requests.where((method) => method == 'all_downloads'),
+        hasLength(1),
+      );
+      local.failInit = false;
+      await tester.tap(find.byTooltip('重新加载下载列表'));
+      await tester.pumpAndSettle();
+      expect(find.text('并行下载列表加载失败'), findsNothing);
+      expect(
+        requests.where((method) => method == 'all_downloads'),
+        hasLength(1),
+      );
+      expect(pending.isCompleted, isFalse);
+      pending.complete(reply('[]'));
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('local chapter opens even if legacy reading history fails', (
     tester,
   ) async {
@@ -206,6 +239,77 @@ void main() {
     expect(reader.chapterId, 891);
     expect(reader.initRank, 0);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a pending local lookup does not block legacy downloads', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    local.initializations.add(pending.future);
+    await tester.pumpWidget(
+      MaterialApp(home: ComicDownloadScreen(_album(), offline: local)),
+    );
+    await tester.pump();
+    expect(find.byType(SwitchListTile), findsOneWidget);
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('全选'));
+    await tester.pump();
+    await tester.tap(find.text('确定下载'));
+    await tester.pumpAndSettle();
+    expect(requests, contains('create_download'));
+    expect(local.added, isEmpty);
+    expect(pending.isCompleted, isFalse);
+    pending.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a pending legacy lookup does not block parallel downloads', (
+    tester,
+  ) async {
+    final pending = Completer<String>();
+    pendingLookup = pending;
+    await tester.pumpWidget(
+      MaterialApp(home: ComicDownloadScreen(_album(), offline: local)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('全选'));
+    await tester.pump();
+    await tester.tap(find.text('确定下载'));
+    await tester.pumpAndSettle();
+    expect(local.added.single.chapters.single.id, 891);
+    expect(requests, isNot(contains('create_download')));
+    expect(pending.isCompleted, isFalse);
+    pending.complete(reply('null'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('legacy books appear while parallel storage is loading', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    local.initializations.add(pending.future);
+    legacy = [
+      DownloadAlbum(
+        id: 892,
+        name: 'Legacy book',
+        author: '[]',
+        tags: '[]',
+        works: '[]',
+        description: '',
+        dlSquareCoverStatus: 1,
+        dl_3x4CoverStatus: 1,
+        dlStatus: 1,
+        imageCount: 1,
+        dledImageCount: 1,
+      ).toJson(),
+    ];
+    await tester.pumpWidget(MaterialApp(home: DownloadsScreen(offline: local)));
+    await tester.pump();
+    expect(find.text('Legacy book'), findsOneWidget);
+    expect(pending.isCompleted, isFalse);
+    pending.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('failed local storage still permits choosing legacy download', (
@@ -245,6 +349,34 @@ void main() {
     expect(local.added.single.chapters.single.id, 891);
     expect(requests, isNot(contains('create_download')));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('chapter lookup retry only reissues the failing source', (
+    tester,
+  ) async {
+    local.failInit = true;
+    final oldQuery = Completer<String>();
+    pendingLookup = oldQuery;
+    await tester.pumpWidget(
+      MaterialApp(home: ComicDownloadScreen(_album(), offline: local)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      requests.where((method) => method == 'download_by_id'),
+      hasLength(1),
+    );
+    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    local.failInit = false;
+    await tester.tap(find.byIcon(Icons.sync_problem));
+    await tester.pumpAndSettle();
+    expect(find.text('全选'), findsOneWidget);
+    expect(
+      requests.where((method) => method == 'download_by_id'),
+      hasLength(1),
+    );
+    expect(oldQuery.isCompleted, isFalse);
+    oldQuery.complete(reply('null'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('an old initialization failure cannot overwrite a newer retry', (
