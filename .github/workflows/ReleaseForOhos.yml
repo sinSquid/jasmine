@@ -17,7 +17,21 @@ env:
   RUST_TOOLCHAIN: nightly-2025-02-15
 
 jobs:
+  verify-release-source:
+    name: Verify release source commit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/check_release_ref.py --require-tag
+
   build-core: 
+    needs: verify-release-source
     runs-on: ubuntu-latest
     container: ghcr.io/niuhuan/harmony-next-flutter-pipeline-docker/image:3.22.0-ohos
     steps:
@@ -106,5 +120,8 @@ jobs:
           asset_name="${{ github.event.repository.name }}-$VERSION-unsigned.hap"
           echo "Uploading asset $asset_name from $asset_path"
           mv "$asset_path" "$asset_name"
+          git fetch --no-tags --depth=1 origin "refs/tags/$VERSION" || exit 1
+          tag_commit=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || exit 1
+          test "$tag_commit" = "$GITHUB_SHA" || { echo 'Release tag differs from the build commit' >&2; exit 1; }
           gh release upload "$VERSION" "${asset_name}#${asset_name}"
 

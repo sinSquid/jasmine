@@ -64,6 +64,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v3
+        with:
+          # The release-ref guard must see existing lightweight/annotated tags.
+          fetch-depth: 0
+
+      - name: Verify release source commit
+        run: python3 scripts/check_release_ref.py
 
       - name: Check and create release
         id: check-release
@@ -95,6 +101,7 @@ jobs:
           else
             echo "Release $VERSION already exists."
           fi
+          python3 scripts/check_release_ref.py --remote --require-tag
           gh release view $VERSION --json assets > release_assets.json
           echo release_assets.json :
           cat release_assets.json
@@ -339,6 +346,11 @@ jobs:
           $asset_name = "${{ github.event.repository.name }}-$VERSION-windows-x86_64.zip"
           echo "Uploading asset $asset_name from $asset_path"
           mv $asset_path $asset_name
+          git fetch --no-tags --depth=1 origin "refs/tags/$VERSION"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $tagCommit = git rev-parse --verify 'FETCH_HEAD^{commit}'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($tagCommit -ne $env:GITHUB_SHA) { throw 'Release tag differs from the build commit' }
           gh release upload "$VERSION" "${asset_name}#${asset_name}"
 
       - name: Upload Asset (android , linux)
@@ -369,6 +381,9 @@ jobs:
           
           echo "Uploading asset $asset_name from $asset_path"
           mv $asset_path $asset_name
+          git fetch --no-tags --depth=1 origin "refs/tags/$VERSION" || exit 1
+          tag_commit=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || exit 1
+          test "$tag_commit" = "$GITHUB_SHA" || { echo 'Release tag differs from the build commit' >&2; exit 1; }
           gh release upload "$VERSION" "${asset_name}#${asset_name}"
 
       - name: Upload Asset (macos , ios)
@@ -386,5 +401,8 @@ jobs:
           fi
           echo "Uploading asset $asset_name from $asset_path"
           mv $asset_path $asset_name
+          git fetch --no-tags --depth=1 origin "refs/tags/$VERSION" || exit 1
+          tag_commit=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || exit 1
+          test "$tag_commit" = "$GITHUB_SHA" || { echo 'Release tag differs from the build commit' >&2; exit 1; }
           gh release upload "$VERSION" "${asset_name}#${asset_name}"
           
