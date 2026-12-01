@@ -21,14 +21,24 @@ class DebouncedWriter<T> {
     _pending = value;
     _hasPending = true;
     _timer?.cancel();
-    _timer = Timer(delay, flush);
+    _timer = Timer(delay, () => _flush(respectDelay: true));
   }
 
-  Future<void> flush() async {
-    _timer?.cancel();
-    if (_running != null) {
-      await _running;
-      if (_hasPending) await flush();
+  Future<void> flush() => _flush(respectDelay: false);
+
+  Future<void> _flush({required bool respectDelay}) async {
+    if (respectDelay && (_timer?.isActive ?? false)) return;
+    if (!respectDelay) {
+      _timer?.cancel();
+      _timer = null;
+    }
+    final running = _running;
+    if (running != null) {
+      // A timer can leave the latest value to the writer that already owns
+      // the slot. Only an explicit flush needs to wait for completion.
+      if (respectDelay) return;
+      await running;
+      if (_hasPending || _running != null) await _flush(respectDelay: false);
       return;
     }
     if (!_hasPending) return;
@@ -44,7 +54,9 @@ class DebouncedWriter<T> {
       _running = null;
       completion.complete();
     }
-    if (_hasPending && !(_timer?.isActive ?? false)) await flush();
+    if (_hasPending && !(_timer?.isActive ?? false)) {
+      await _flush(respectDelay: respectDelay);
+    }
   }
 
   Future<void> close() async {
