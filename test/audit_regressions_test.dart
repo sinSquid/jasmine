@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/configs/network_api_host.dart';
@@ -65,7 +67,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: NetworkSettingScreen()));
     expect(find.text('网络设置'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.download));
+    await tester.tap(find.byIcon(TablerIcons.download));
     await tester.pumpAndSettle();
     expect(find.byType(DownloadsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);

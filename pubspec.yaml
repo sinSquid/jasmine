@@ -30,6 +30,7 @@ dependencies:
   flutter_inappwebview: ^6.1.5
   url_launcher: ^6.3.2
   ffi: ^2.1.0
+  tabler_icons_plus: 3.55.0
 
 dev_dependencies:
   flutter_test:

@@ -11,6 +11,7 @@ import 'package:jasmine/configs/pager_cover_rate.dart';
 import 'package:jasmine/configs/pager_view_mode.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 class BrowserBottomSheetAction extends StatelessWidget {
   const BrowserBottomSheetAction({Key? key}) : super(key: key);
@@ -21,7 +22,7 @@ class BrowserBottomSheetAction extends StatelessWidget {
       onPressed: () {
         _displayBrowserBottomSheet(context);
       },
-      icon: const Icon(Icons.menu),
+      icon: const Icon(TablerIcons.menu2),
     );
   }
 }
@@ -71,7 +72,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
           children: [
             Expanded(child: Container()),
             _bottomIcon(
-              icon: Icons.view_quilt,
+              icon: TablerIcons.layoutDashboard,
               title: currentPagerViewModeName,
               onPressed: () => runUiAction(context, () async {
                 await choosePagerViewMode(context);
@@ -80,7 +81,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
             ),
             Expanded(child: Container()),
             _bottomIcon(
-              icon: Icons.view_day_outlined,
+              icon: TablerIcons.layoutRows,
               title: currentPagerControllerModeName,
               onPressed: () => runUiAction(context, () async {
                 await choosePagerControllerMode(context);
@@ -89,7 +90,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
             ),
             Expanded(child: Container()),
             _bottomIcon(
-              icon: Icons.grid_on_sharp,
+              icon: TablerIcons.gridDots,
               title: pagerCoverRateName(currentPagerCoverRate),
               onPressed: () => runUiAction(context, () async {
                 await choosePagerCoverRate(context);
@@ -98,7 +99,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
             ),
             Expanded(child: Container()),
             _bottomIcon(
-              icon: Icons.view_column_sharp,
+              icon: TablerIcons.columns,
               title: "$pagerColumnNumber 列",
               onPressed: () => runUiAction(context, () async {
                 await choosePagerColumnCount(context);
@@ -112,7 +113,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
           children: [
             Expanded(child: Container()),
             _bottomIcon(
-              icon: Icons.cleaning_services_rounded,
+              icon: TablerIcons.eraser,
               title: "清理",
               onPressed: () => runUiAction(context, () async {
                 defaultToast(context, "清理中");
@@ -128,7 +129,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
             ),
             Expanded(child: Container()),
             _bottomIcon(
-              icon: Icons.auto_delete_outlined,
+              icon: TablerIcons.clockCog,
               title: autoCleanName(),
               onPressed: () => runUiAction(context, () async {
                 await chooseAutoClean(context);
@@ -137,7 +138,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
             ),
             Expanded(child: Container()),
             _bottomIcon(
-              icon: Icons.shuffle,
+              icon: TablerIcons.route,
               title: currentApiHostName,
               onPressed: () => runUiAction(context, () async {
                 await chooseApiHost(context);
@@ -146,7 +147,7 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
             ),
             Expanded(child: Container()),
             _bottomIcon(
-              icon: Icons.repeat_one,
+              icon: TablerIcons.server,
               title: currentCdnHostName,
               onPressed: () => runUiAction(context, () async {
                 await chooseCdnHost(context);

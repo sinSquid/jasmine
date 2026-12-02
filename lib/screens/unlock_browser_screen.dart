@@ -1,7 +1,9 @@
 import 'package:jasmine/basic/ui_action.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
@@ -120,7 +122,7 @@ class _UnlockBrowserScreenState extends State<UnlockBrowserScreen> {
           IconButton(
             tooltip: '刷新',
             onPressed: () => _webViewController?.reload(),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(TablerIcons.refresh),
           ),
           IconButton(
             tooltip: '菜单',
@@ -141,7 +143,7 @@ class _UnlockBrowserScreenState extends State<UnlockBrowserScreen> {
                 },
               );
             },
-            icon: const Icon(Icons.more_vert),
+            icon: const Icon(TablerIcons.dotsVertical),
           ),
         ],
       ),

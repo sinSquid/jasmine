@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/screens/components/floating_search_bar.dart';
 
@@ -48,7 +49,7 @@ class _ComicSearchScreenState extends State<ComicSearchScreen> {
                   keywords: _keywords,
                 );
               },
-              icon: const Icon(Icons.search),
+              icon: const Icon(TablerIcons.search),
             ),
             const BrowserBottomSheetAction(),
             buildOrderSwitch(context, _sortBy, (value) {

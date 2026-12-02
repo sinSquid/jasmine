@@ -1,10 +1,14 @@
 import 'package:jasmine/basic/ui_action.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 import '../basic/commons.dart';
+
 import 'package:jasmine/basic/log.dart';
+
 import '../basic/methods.dart';
 import '../configs/is_pro.dart';
 import 'access_key_replace_screen.dart';
@@ -64,7 +68,7 @@ class _ProScreenState extends State<ProScreen> {
             height: min / 2,
             child: Center(
               child: Icon(
-                isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+                isPro ? TablerIcons.boltFilled : TablerIcons.bolt,
                 size: min / 3,
                 color: Colors.grey.shade500,
               ),

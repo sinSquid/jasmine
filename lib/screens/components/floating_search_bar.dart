@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 class FloatingSearchBarScreen extends StatefulWidget {
   final FloatingSearchBarController controller;
@@ -142,7 +143,7 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
                           IconButton(
                             onPressed: _hideSearchBar,
                             icon: Icon(
-                              Icons.arrow_back,
+                              TablerIcons.arrowLeft,
                               color: Colors.grey.shade800,
                             ),
                           ),

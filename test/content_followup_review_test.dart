@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/entities.dart';
@@ -87,7 +88,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('Alpha'));
-      await tester.tap(find.byIcon(Icons.save));
+      await tester.tap(find.byIcon(TablerIcons.deviceFloppy));
       await tester.pump();
       await tester.tap(find.text('Beta'));
       await tester.pump();
@@ -116,10 +117,10 @@ void main() {
         const MaterialApp(home: ComicInfoScreen(1, null)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.sync_problem));
+      await tester.tap(find.byIcon(TablerIcons.refreshAlert));
       await tester.pumpAndSettle();
       expect(requests, 2);
-      expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+      expect(find.byIcon(TablerIcons.refreshAlert), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -164,17 +165,17 @@ void main() {
     expectSummary();
     first.complete(failure());
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    expect(find.byIcon(TablerIcons.refreshAlert), findsOneWidget);
     expectSummary();
 
-    final refresh = find.byIcon(Icons.sync_problem);
+    final refresh = find.byIcon(TablerIcons.refreshAlert);
     await tester.tap(refresh);
     await tester.tap(refresh);
     await tester.pumpAndSettle();
     expect(requests, 2);
     expectSummary();
     expect(refresh, findsNothing);
-    expect(find.byIcon(Icons.sync), findsOneWidget);
+    expect(find.byIcon(TablerIcons.loader2), findsOneWidget);
 
     final album = AlbumResponse(
       id: 631,
@@ -198,7 +199,7 @@ void main() {
     expect(card, findsOneWidget);
     expect(tester.widget<ComicInfoCard>(card).comic.name, album.name);
     expect(find.text('章节 (0)'), findsOneWidget);
-    expect(find.byIcon(Icons.sync_problem), findsNothing);
+    expect(find.byIcon(TablerIcons.refreshAlert), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -232,7 +233,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.save));
+    await tester.tap(find.byIcon(TablerIcons.deviceFloppy));
     await tester.binding.handlePopRoute();
     pending.complete(reply(''));
     await tester.pumpAndSettle();

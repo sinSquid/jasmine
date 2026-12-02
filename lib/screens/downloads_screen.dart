@@ -1,10 +1,14 @@
 import '../basic/offline_downloads.dart';
 import 'comic_reader_screen.dart';
+
 import 'package:jasmine/basic/ui_action.dart';
 import 'package:jasmine/basic/log.dart';
+
 import 'dart:async';
+
 import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/configs/download_thread_count.dart';
@@ -113,7 +117,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             onPressed: _mutating
                 ? null
                 : () => _mutate(methods.renewAllDownloads),
-            icon: const Icon(Icons.autorenew),
+            icon: const Icon(TablerIcons.refresh),
           ),
         ],
       ),
@@ -182,7 +186,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             trailing: IconButton(
               tooltip: '重新加载下载列表',
               onPressed: failures[index].retry,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(TablerIcons.refresh),
             ),
           );
         }
@@ -281,7 +285,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             }),
       trailing: book.state.startsWith('下载失败')
           ? IconButton(
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(TablerIcons.refresh),
               tooltip: '重试下载',
               onPressed: () =>
                   runUiAction(context, () => _offline.add(book.selection)),
@@ -308,7 +312,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         );
         _loadLegacy();
       },
-      icon: const Icon(Icons.drive_folder_upload),
+      icon: const Icon(TablerIcons.fileImport),
     );
   }
 
@@ -323,7 +327,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         );
         _loadLegacy();
       },
-      icon: const Icon(Icons.sim_card_download_outlined),
+      icon: const Icon(TablerIcons.fileExport),
     );
   }
 

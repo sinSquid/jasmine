@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 
@@ -56,7 +57,7 @@ class _ViewLogScreenState extends State<ViewLogScreen> {
             onPressed: _mutating
                 ? null
                 : () => _mutate(methods.clearViewLog, confirm: true),
-            icon: const Icon(Icons.auto_delete),
+            icon: const Icon(TablerIcons.trashX),
           ),
           const BrowserBottomSheetAction(),
         ],

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:photo_view/photo_view.dart';
 
@@ -169,7 +170,7 @@ class _FilePhotoViewScreenState extends State<FilePhotoViewScreen> {
                 bottomRight: Radius.circular(8),
               ),
             ),
-            child: Icon(Icons.keyboard_backspace, color: Colors.white),
+            child: Icon(TablerIcons.arrowLeft, color: Colors.white),
           ),
         ),
       ],

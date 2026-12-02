@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:event/event.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/screens/components/content_error.dart';
 
 import '../basic/methods.dart';
@@ -295,7 +296,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
                 if (mounted) setState(() => _saving = false);
               }
             },
-      icon: const Icon(Icons.save),
+      icon: const Icon(TablerIcons.deviceFloppy),
     );
   }
 }

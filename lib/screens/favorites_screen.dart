@@ -1,5 +1,6 @@
 import 'package:jasmine/basic/ui_action.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/log.dart';
 import 'package:jasmine/basic/methods.dart';
@@ -134,7 +135,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             onPressed: _isLoading ? null : _chooseSort,
             child: Row(
               children: [
-                const Icon(Icons.sort, size: 15),
+                const Icon(TablerIcons.arrowsSort, size: 15),
                 Container(width: 8),
                 Text(_sortNameMap[_sort] ?? ""),
               ],
@@ -144,7 +145,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             onPressed: _chooseFolder,
             child: Row(
               children: [
-                const Icon(Icons.folder_copy_outlined, size: 15),
+                const Icon(TablerIcons.folders, size: 15),
                 Container(width: 8),
                 _folderId == 0
                     ? Text(_folderMap[_folderId] ?? "")

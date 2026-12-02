@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/configs/login.dart';
 import 'package:jasmine/screens/about_screen.dart';
@@ -68,9 +69,7 @@ class _UserScreenState extends State<UserScreen>
                   ),
                 );
               },
-              icon: Icon(
-                isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
-              ),
+              icon: Icon(isPro ? TablerIcons.boltFilled : TablerIcons.bolt),
             ),
           if (normalPlatform)
             IconButton(
@@ -83,9 +82,7 @@ class _UserScreenState extends State<UserScreen>
                   ),
                 );
               },
-              icon: Icon(
-                isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
-              ),
+              icon: Icon(isPro ? TablerIcons.boltFilled : TablerIcons.bolt),
             ),
           _buildSettingsIcon(),
           if (normalPlatform) _buildAboutIcon(),
@@ -191,7 +188,7 @@ class _UserScreenState extends State<UserScreen>
             ? constraints.maxWidth
             : constraints.maxHeight;
         return Icon(
-          Icons.refresh,
+          TablerIcons.refresh,
           size: size * .5,
           color: Colors.white.withOpacity(.5),
         );
@@ -360,7 +357,7 @@ class _UserScreenState extends State<UserScreen>
           ),
         );
       },
-      icon: const Icon(Icons.settings),
+      icon: const Icon(TablerIcons.settings),
     );
   }
 
@@ -378,7 +375,7 @@ class _UserScreenState extends State<UserScreen>
       icon: const VersionBadged(
         child: Padding(
           padding: EdgeInsets.all(1),
-          child: Icon(Icons.info_outlined),
+          child: Icon(TablerIcons.infoCircle),
         ),
       ),
     );

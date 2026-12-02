@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/basic/navigator.dart';
@@ -122,7 +123,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                         ),
                       );
                     },
-                    icon: const Icon(Icons.download),
+                    icon: const Icon(TablerIcons.download),
                   );
                 },
           ),
@@ -137,7 +138,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                   if (_favouriteLoading) {
                     return IconButton(
                       onPressed: () {},
-                      icon: const Icon(Icons.sync),
+                      icon: const Icon(TablerIcons.loader2),
                     );
                   }
                   return IconButton(
@@ -146,8 +147,8 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                     },
                     icon: Icon(
                       snapshot.requireData.isFavorite
-                          ? Icons.bookmark
-                          : Icons.bookmark_border,
+                          ? TablerIcons.bookmarkFilled
+                          : TablerIcons.bookmark,
                     ),
                   );
                 },
@@ -419,9 +420,8 @@ class _ComicSerialsState extends State<_ComicSerials> {
             },
             color: Theme.of(context).colorScheme.brightness == Brightness.light
                 ? Colors.white
-                : Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.color?.withOpacity(.17),
+                : Theme.of(context).textTheme.bodyMedium?.color
+                      ?.withOpacity(.17),
             child: CcBuilder(
               (context) => Text(
                 e.sort + (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),
@@ -449,9 +449,8 @@ class _ComicSerialsState extends State<_ComicSerials> {
             },
             color: Theme.of(context).colorScheme.brightness == Brightness.light
                 ? Colors.white
-                : Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.color?.withOpacity(.17),
+                : Theme.of(context).textTheme.bodyMedium?.color
+                      ?.withOpacity(.17),
             child: CcBuilder(
               (context) => Text(
                 e.sort + (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),

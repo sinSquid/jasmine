@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/log.dart';
+
 import 'error_types.dart';
 
 class ContentError extends StatelessWidget {
@@ -21,23 +23,23 @@ class ContentError extends StatelessWidget {
     late IconData iconData;
     switch (type) {
       case ERROR_TYPE_NETWORK:
-        iconData = Icons.wifi_off_rounded;
+        iconData = TablerIcons.wifiOff;
         message = "连接不上啦, 请检查网络";
         break;
       case ERROR_TYPE_PERMISSION:
-        iconData = Icons.highlight_off;
+        iconData = TablerIcons.circleX;
         message = "没有权限或路径不可用";
         break;
       case ERROR_TYPE_TIME:
-        iconData = Icons.timer_off;
+        iconData = TablerIcons.clockOff;
         message = "请检查设备时间";
         break;
       case ERROR_TYPE_UNDER_REVIEW:
-        iconData = Icons.highlight_off;
+        iconData = TablerIcons.circleX;
         message = "资源未审核或不可用";
         break;
       default:
-        iconData = Icons.highlight_off;
+        iconData = TablerIcons.circleX;
         message = "啊哦, 被玩坏了";
         break;
     }

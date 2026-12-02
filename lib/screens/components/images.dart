@@ -1,10 +1,13 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/log.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui show Codec, ImmutableBuffer, TargetImageSize;
 import 'dart:math' as math;
@@ -741,7 +744,7 @@ Widget buildError(
     width: width,
     height: height,
     child: Center(
-      child: Icon(Icons.error_outline, size: size, color: Colors.grey),
+      child: Icon(TablerIcons.alertCircle, size: size, color: Colors.grey),
     ),
   );
   if (onReload != null ||

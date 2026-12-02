@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/screens/components/fading_reader_image.dart';
 
@@ -630,7 +631,7 @@ void main() {
         alignment: Alignment.centerRight,
       );
       await tester.pumpWidget(scaled(low));
-      final loadingIcon = find.byIcon(Icons.image_outlined);
+      final loadingIcon = find.byIcon(TablerIcons.photo);
       final loadingSize =
           tester.getBottomRight(loadingIcon) - tester.getTopLeft(loadingIcon);
       expect(loadingSize.dx, 24);

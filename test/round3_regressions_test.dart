@@ -2,9 +2,12 @@ import 'package:jasmine/configs/pager_column_number.dart';
 import 'package:jasmine/configs/pager_controller_mode.dart';
 import 'package:jasmine/configs/pager_cover_rate.dart';
 import 'package:jasmine/configs/pager_view_mode.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/entities.dart';
@@ -81,7 +84,7 @@ void main() {
           expect(
             tester
                 .widget<IconButton>(
-                  find.widgetWithIcon(IconButton, Icons.auto_delete),
+                  find.widgetWithIcon(IconButton, TablerIcons.trashX),
                 )
                 .onPressed,
             isNotNull,
@@ -279,12 +282,12 @@ void main() {
       });
       await tester.pumpWidget(const MaterialApp(home: ViewLogScreen()));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.auto_delete));
+      await tester.tap(find.byIcon(TablerIcons.trashX));
       await tester.pumpAndSettle();
       await tester.tap(find.text('否'));
       await tester.pumpAndSettle();
       expect(clears, 0);
-      await tester.tap(find.byIcon(Icons.auto_delete));
+      await tester.tap(find.byIcon(TablerIcons.trashX));
       await tester.pumpAndSettle();
       await tester.tap(find.text('是'));
       await tester.pumpAndSettle();

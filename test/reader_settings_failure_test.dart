@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/methods.dart';
@@ -179,7 +180,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.more_horiz));
+        await tester.tap(find.byIcon(TablerIcons.dots));
         await tester.pumpAndSettle();
         if (switchControl) {
           await tester.scrollUntilVisible(

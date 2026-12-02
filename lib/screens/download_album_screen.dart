@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/entities.dart';
 import 'package:jasmine/configs/content_convert.dart';
 import 'package:jasmine/basic/methods.dart';
@@ -70,7 +71,7 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
                 ),
               );
             },
-            icon: const Icon(Icons.settings_ethernet_outlined),
+            icon: const Icon(TablerIcons.world),
           ),
         ],
       ),

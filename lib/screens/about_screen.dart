@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/configs/versions.dart';
 import 'package:jasmine/screens/components/badge.dart';
+
 import 'components/right_click_pop.dart';
 
 class AboutScreen extends StatefulWidget {
@@ -75,7 +77,10 @@ class _AboutState extends State<AboutScreen> {
                 constraints: const BoxConstraints.expand(),
                 child: Container(
                   padding: const EdgeInsets.all(10),
-                  child: Opacity(opacity: 0.9, child: Icon(Icons.abc, size: l)),
+                  child: Opacity(
+                    opacity: 0.9,
+                    child: Icon(TablerIcons.abc, size: l),
+                  ),
                 ),
               ),
             ),

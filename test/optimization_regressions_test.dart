@@ -6,9 +6,12 @@ import 'package:jasmine/configs/reader_type.dart';
 import 'package:jasmine/configs/reader_direction.dart';
 import 'package:jasmine/configs/ignore_view_log.dart';
 import 'package:jasmine/screens/comic_reader_screen.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/ui_action.dart';
@@ -139,7 +142,7 @@ void main() {
       throw PlatformException(code: 'storage_failed');
     });
     await tester.pumpWidget(const MaterialApp(home: NetworkSettingScreen()));
-    await tester.tap(find.byIcon(Icons.download));
+    await tester.tap(find.byIcon(TablerIcons.download));
     await tester.pumpAndSettle();
     expect(find.byType(DownloadsScreen), findsNothing);
     expect(find.text('无法验证身份，请重试'), findsOneWidget);
@@ -157,7 +160,7 @@ void main() {
         (call) async => reply('test-password'),
       );
       await tester.pumpWidget(const MaterialApp(home: NetworkSettingScreen()));
-      await tester.tap(find.byIcon(Icons.download));
+      await tester.tap(find.byIcon(TablerIcons.download));
       await tester.pumpAndSettle();
       expect(find.byType(VerifyPassword), findsOneWidget);
       expect(
@@ -456,7 +459,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.longPress(find.byIcon(Icons.error_outline));
+    await tester.longPress(find.byIcon(TablerIcons.alertCircle));
     await tester.pumpAndSettle();
     await tester.tap(find.text('重新加载'));
     await tester.pumpAndSettle();

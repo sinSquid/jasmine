@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/native_call_scheduler.dart';
@@ -172,8 +174,8 @@ void main() {
       });
       await tester.pumpWidget(const MaterialApp(home: DownloadsScreen()));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.autorenew));
-      await tester.tap(find.byIcon(Icons.autorenew));
+      await tester.tap(find.byIcon(TablerIcons.refresh));
+      await tester.tap(find.byIcon(TablerIcons.refresh));
       expect(renews, 1);
       pending.completeError(PlatformException(code: 'renew_failed'));
       await tester.pump();
@@ -181,7 +183,7 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.autorenew),
+              find.widgetWithIcon(IconButton, TablerIcons.refresh),
             )
             .onPressed,
         isNotNull,

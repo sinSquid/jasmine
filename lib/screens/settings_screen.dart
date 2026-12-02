@@ -1,5 +1,6 @@
 import 'package:jasmine/configs/is_pro.dart';
 import 'package:jasmine/basic/ui_action.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -8,6 +9,7 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/configs/app_font_size.dart';
@@ -219,7 +221,7 @@ class _SettingsState extends State<SettingsScreen> {
         child: Column(
           children: [
             ExpansionTile(
-              leading: const Icon(Icons.palette),
+              leading: const Icon(TablerIcons.palette),
               title: const Text('界面'),
               children: [
                 const Divider(),
@@ -242,7 +244,7 @@ class _SettingsState extends State<SettingsScreen> {
               ],
             ),
             ExpansionTile(
-              leading: const Icon(Icons.manage_accounts),
+              leading: const Icon(TablerIcons.userCog),
               title: const Text('用户和网络'),
               children: [
                 const Divider(),
@@ -283,7 +285,7 @@ class _SettingsState extends State<SettingsScreen> {
               ],
             ),
             ExpansionTile(
-              leading: Icon(Icons.menu_book_outlined),
+              leading: Icon(TablerIcons.book),
               title: Text('阅读'),
               children: [
                 const Divider(),
@@ -303,7 +305,7 @@ class _SettingsState extends State<SettingsScreen> {
               ],
             ),
             ExpansionTile(
-              leading: const Icon(Icons.download),
+              leading: const Icon(TablerIcons.download),
               title: const Text('下载和导出'),
               children: [
                 const Divider(),
@@ -325,7 +327,7 @@ class _SettingsState extends State<SettingsScreen> {
               ],
             ),
             ExpansionTile(
-              leading: Icon(Icons.backup),
+              leading: Icon(TablerIcons.cloud),
               title: Text('同步'),
               children: [
                 const Divider(),
@@ -340,7 +342,7 @@ class _SettingsState extends State<SettingsScreen> {
               ],
             ),
             ExpansionTile(
-              leading: Icon(Icons.ad_units),
+              leading: Icon(TablerIcons.deviceMobile),
               title: Text('系统和应用程序'),
               children: [
                 _startupImageSettingTile(context),

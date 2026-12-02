@@ -1,14 +1,18 @@
 import 'package:jasmine/basic/ui_action.dart';
+
 import 'dart:async';
+
 import '../basic/debounced_writer.dart';
 import '../basic/reader_system_ui.dart';
 import '../basic/reader_image_dimensions.dart';
+
 import 'dart:io';
 import 'dart:math';
 
 import 'package:another_xlider/another_xlider.dart';
 import 'package:event/event.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/log.dart';
@@ -536,9 +540,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                   _onFullScreenChange(!_fullScreen);
                 },
                 child: Icon(
-                  _fullScreen
-                      ? Icons.fullscreen_exit
-                      : Icons.fullscreen_outlined,
+                  _fullScreen ? TablerIcons.minimize : TablerIcons.maximize,
                   size: 30,
                   color: Colors.white,
                 ),
@@ -573,7 +575,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                 _onFullScreenChange(!_fullScreen);
               },
               child: Icon(
-                _fullScreen ? Icons.fullscreen_exit : Icons.fullscreen_outlined,
+                _fullScreen ? TablerIcons.minimize : TablerIcons.maximize,
                 size: 30,
                 color: Colors.white,
               ),
@@ -687,7 +689,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                       children: [
                         Container(width: 15),
                         IconButton(
-                          icon: const Icon(Icons.fullscreen),
+                          icon: const Icon(TablerIcons.maximize),
                           color: Colors.white,
                           onPressed: () {
                             _onFullScreenChange(!_fullScreen);
@@ -697,7 +699,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                         Expanded(child: _buildSliderBottom()),
                         Container(width: 10),
                         IconButton(
-                          icon: const Icon(Icons.skip_next_outlined),
+                          icon: const Icon(TablerIcons.playerSkipForward),
                           color: Colors.white,
                           onPressed: _onNextAction,
                         ),
@@ -751,11 +753,11 @@ abstract class _ComicReaderState extends State<_ComicReader> {
           actions: [
             IconButton(
               onPressed: _onChooseEp,
-              icon: const Icon(Icons.menu_open),
+              icon: const Icon(TablerIcons.listDetails),
             ),
             IconButton(
               onPressed: _onMoreSetting,
-              icon: const Icon(Icons.more_horiz),
+              icon: const Icon(TablerIcons.dots),
             ),
           ],
         );
@@ -1112,7 +1114,7 @@ class _SettingPanelState extends State<_SettingPanel> {
       padding: const EdgeInsets.all(15),
       children: [
         _chooseTile(
-          icon: Icons.crop_sharp,
+          icon: TablerIcons.arrowsMove,
           title: "阅读方向",
           value: readerDirectionName(currentReaderDirection, context),
           onTap: () async {
@@ -1121,7 +1123,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _chooseTile(
-          icon: Icons.view_day_outlined,
+          icon: TablerIcons.layoutRows,
           title: "阅读模式",
           value: readerTypeName(currentReaderType, context),
           onTap: () async {
@@ -1130,7 +1132,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _chooseTile(
-          icon: Icons.control_camera_outlined,
+          icon: TablerIcons.deviceGamepad2,
           title: "控制器",
           value: currentReaderControllerTypeName(),
           onTap: () async {
@@ -1139,7 +1141,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _chooseTile(
-          icon: Icons.straighten_sharp,
+          icon: TablerIcons.rulerMeasure,
           title: "进度条位置",
           value: currentReaderSliderPositionName,
           onTap: () async {
@@ -1149,7 +1151,7 @@ class _SettingPanelState extends State<_SettingPanel> {
         ),
         if (currentReaderType == ReaderType.twoPageGallery)
           _chooseTile(
-            icon: Icons.chrome_reader_mode,
+            icon: TablerIcons.layoutColumns,
             title: "双页阅读器方向",
             value: twoPageDirectionName(currentTwoPageDirection, context),
             onTap: () async {
@@ -1159,7 +1161,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           ),
         const Divider(color: Colors.white24),
         _chooseTile(
-          icon: Icons.mouse,
+          icon: TablerIcons.mouse,
           title: "滚轮翻页方式",
           value: readerWheelModeName(),
           onTap: () async {
@@ -1168,7 +1170,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _sliderTile(
-          icon: Icons.unfold_more,
+          icon: TablerIcons.selector,
           title: "滚轮翻一页所需次数",
           valueLabel: "$readerWheelEventsPerPage",
           min: 1,
@@ -1181,7 +1183,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _sliderTile(
-          icon: Icons.swap_vert,
+          icon: TablerIcons.arrowsUpDown,
           title: "滚轮每次滚动距离",
           valueLabel: "$readerWheelStepPercent%",
           min: 10,
@@ -1194,7 +1196,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _switchTile(
-          icon: Icons.animation,
+          icon: TablerIcons.movie,
           title: "取消滚轮翻页动画",
           value: readerWheelNoAnimation(),
           onChanged: (v) async {
@@ -1204,7 +1206,7 @@ class _SettingPanelState extends State<_SettingPanel> {
         ),
         const Divider(color: Colors.white24),
         _chooseTile(
-          icon: Icons.space_bar,
+          icon: TablerIcons.spacingHorizontal,
           title: "两侧留白方式",
           value: readerSideInsetModeName(),
           onTap: () async {
@@ -1213,7 +1215,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _sliderTile(
-          icon: Icons.stay_current_portrait,
+          icon: TablerIcons.deviceMobile,
           title: "竖屏留白",
           valueLabel: readerSideInsetValueLabel(readerSideInsetPortrait),
           min: 0,
@@ -1226,7 +1228,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _sliderTile(
-          icon: Icons.stay_current_landscape,
+          icon: TablerIcons.deviceMobileRotated,
           title: "横屏留白",
           valueLabel: readerSideInsetValueLabel(readerSideInsetLandscape),
           min: 0,
@@ -1239,7 +1241,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _sliderTile(
-          icon: Icons.zoom_out_map,
+          icon: TablerIcons.zoomOut,
           title: "缩小最小倍数",
           valueLabel: "${readerZoomMinScale.toStringAsFixed(1)}x",
           min: 0.2,
@@ -1252,7 +1254,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _sliderTile(
-          icon: Icons.zoom_in,
+          icon: TablerIcons.zoomIn,
           title: "放大最大倍数",
           valueLabel: "${readerZoomMaxScale.toStringAsFixed(1)}x",
           min: 1.0,
@@ -1265,7 +1267,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _sliderTile(
-          icon: Icons.touch_app,
+          icon: TablerIcons.handClick,
           title: "双击放大倍数",
           valueLabel: "${readerZoomDoubleTapScale.toStringAsFixed(1)}x",
           min: 1.2,
@@ -1278,7 +1280,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _switchTile(
-          icon: Icons.border_inner,
+          icon: TablerIcons.lockSquareRounded,
           title: "拖拽区域锁定",
           value: currentDragRegionLock(),
           onChanged: (v) async {
@@ -1287,7 +1289,7 @@ class _SettingPanelState extends State<_SettingPanel> {
           },
         ),
         _sliderTile(
-          icon: Icons.speed,
+          icon: TablerIcons.dashboard,
           title: "手势速度",
           valueLabel: "${currentGestureSpeed().toStringAsFixed(1)}x",
           min: 0.2,
@@ -1301,7 +1303,7 @@ class _SettingPanelState extends State<_SettingPanel> {
         ),
         const Divider(color: Colors.white24),
         _switchTile(
-          icon: Icons.access_time_filled_outlined,
+          icon: TablerIcons.clock,
           title: "取消键盘或音量翻页动画",
           value: currentNoAnimation(),
           onChanged: (v) async {
@@ -1336,7 +1338,7 @@ class _SettingPanelState extends State<_SettingPanel> {
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.chevron_right, color: Colors.white70),
+          const Icon(TablerIcons.chevronRight, color: Colors.white70),
         ],
       ),
       onTap: _saving ? null : () => _saveSetting(onTap),

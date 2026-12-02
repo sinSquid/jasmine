@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/comment_seal.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/log.dart';
@@ -425,7 +426,7 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                                             alignment:
                                                 PlaceholderAlignment.middle,
                                             child: Icon(
-                                              Icons.message,
+                                              TablerIcons.message,
                                               size: 13,
                                               color: theme.colorScheme.secondary
                                                   .withOpacity(.7),
@@ -451,7 +452,7 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                                             alignment:
                                                 PlaceholderAlignment.middle,
                                             child: Icon(
-                                              Icons.favorite,
+                                              TablerIcons.heartFilled,
                                               size: 13,
                                               color: theme.colorScheme.secondary
                                                   .withOpacity(.7),

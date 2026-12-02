@@ -1,6 +1,7 @@
 import 'package:jasmine/basic/ui_action.dart';
 import 'package:event/event.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/daily_sign.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:jasmine/basic/commons.dart';
@@ -286,7 +287,7 @@ class _LoginAgreementSheet extends StatelessWidget {
               children: [
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(TablerIcons.x),
                 ),
                 Expanded(
                   child: Text(
@@ -420,7 +421,7 @@ class _LoginDialogState extends State<_LoginDialog> {
                   onPressed: () {
                     Navigator.of(context).pop();
                   },
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const Icon(TablerIcons.arrowLeft),
                 ),
                 Expanded(child: Container()),
               ],

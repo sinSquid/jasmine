@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/screens/components/comic_pager.dart';
 import 'package:jasmine/screens/components/comic_loading.dart';
@@ -139,7 +140,7 @@ class _BrowserScreenState extends State<BrowserScreen>
                 MaterialPageRoute(builder: (context) => const WeekScreen()),
               );
             },
-            icon: const Icon(Icons.calendar_month),
+            icon: const Icon(TablerIcons.calendarMonth),
           ),
           IconButton(
             onPressed: () async {
@@ -149,7 +150,7 @@ class _BrowserScreenState extends State<BrowserScreen>
                 keywords: "",
               );
             },
-            icon: const Icon(Icons.search),
+            icon: const Icon(TablerIcons.search),
           ),
           const BrowserBottomSheetAction(),
         ],
@@ -269,9 +270,8 @@ class _BrowserPlaceholderState extends State<_BrowserPlaceholder> {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: .08);
+    final color = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: .08);
     Widget bar() => Container(
       height: 24,
       decoration: BoxDecoration(

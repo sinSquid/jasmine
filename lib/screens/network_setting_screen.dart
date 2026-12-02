@@ -1,8 +1,11 @@
 import 'dart:io';
+
 import '../basic/ui_action.dart';
 import '../configs/Authentication.dart';
 import '../configs/android_version.dart';
+
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/comment_seal.dart';
 import 'package:jasmine/configs/network_shunts.dart';
 import 'package:jasmine/configs/proxy.dart';
@@ -41,7 +44,7 @@ class NetworkSettingScreen extends StatelessWidget {
                 ),
               );
             }, failureMessage: '无法验证身份，请重试'),
-            icon: const Icon(Icons.download),
+            icon: const Icon(TablerIcons.download),
           ),
           IconButton(
             onPressed: () {
@@ -53,7 +56,7 @@ class NetworkSettingScreen extends StatelessWidget {
                 ),
               );
             },
-            icon: const Icon(Icons.save),
+            icon: const Icon(TablerIcons.deviceFloppy),
           ),
         ],
       ),

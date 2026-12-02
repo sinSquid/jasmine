@@ -1,10 +1,16 @@
 import 'dart:io';
+
 import '../basic/offline_downloads.dart';
+
 import 'dart:async';
+
 import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/methods.dart';
+
 import '../basic/commons.dart';
+
 import 'package:jasmine/screens/components/item_builder.dart';
 
 import 'components/comic_info_card.dart';
@@ -135,7 +141,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
                         padding: EdgeInsets.all(16),
                         child: Column(
                           children: [
-                            Icon(Icons.sync_problem),
+                            Icon(TablerIcons.refreshAlert),
                             Text('下载记录读取失败，点击重试'),
                           ],
                         ),
@@ -309,14 +315,14 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
 
   Icon _iconOfEp(int id) {
     if (_isTasked(id)) {
-      return const Icon(Icons.download_rounded, color: Colors.black);
+      return const Icon(TablerIcons.download, color: Colors.black);
     }
     if (_selectedEps.contains(id)) {
-      return const Icon(Icons.check_box, color: Colors.black);
+      return const Icon(TablerIcons.squareCheckFilled, color: Colors.black);
     }
     return Theme.of(context).colorScheme.brightness == Brightness.light
-        ? const Icon(Icons.check_box_outline_blank, color: Colors.black)
-        : const Icon(Icons.check_box_outline_blank, color: Colors.white);
+        ? const Icon(TablerIcons.square, color: Colors.black)
+        : const Icon(TablerIcons.square, color: Colors.white);
   }
 
   Color _textColorOfEp(int id) {

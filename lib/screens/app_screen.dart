@@ -1,8 +1,12 @@
 import '../basic/offline_downloads.dart';
 import '../configs/download_ongoing_notification.dart';
+
 import 'dart:async';
+
 import '../basic/web_dav_sync.dart';
+
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/versions.dart';
 import 'package:jasmine/screens/browser_screen.dart';
 import 'package:jasmine/screens/comic_search_screen.dart';
@@ -38,14 +42,14 @@ class _AppScreenState extends State<AppScreen> {
     AppScreenData(
       BrowserScreenWrapper(searchBarController: _searchBarController),
       '浏览',
-      const Icon(Icons.menu_book_outlined),
-      const Icon(Icons.menu_book),
+      const Icon(TablerIcons.book),
+      const Icon(TablerIcons.bookFilled),
     ),
     const AppScreenData(
       UserScreen(),
       '书架',
-      VersionBadged(child: Icon(Icons.image_outlined)),
-      VersionBadged(child: Icon(Icons.image)),
+      VersionBadged(child: Icon(TablerIcons.library)),
+      VersionBadged(child: Icon(TablerIcons.libraryFilled)),
     ),
   ];
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/screens/components/content_builder.dart';
+
 import '../basic/commons.dart';
 import 'components/comic_download_card.dart';
 import 'components/right_click_pop.dart';
@@ -154,8 +156,8 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
                               padding: const EdgeInsets.all(5),
                               child: Icon(
                                 selected.contains(e.id)
-                                    ? Icons.check_circle_sharp
-                                    : Icons.circle_outlined,
+                                    ? TablerIcons.circleCheckFilled
+                                    : TablerIcons.circle,
                                 color: Theme.of(context).colorScheme.secondary,
                               ),
                             ),
@@ -187,14 +189,14 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
           });
         }
       },
-      icon: const Icon(Icons.select_all),
+      icon: const Icon(TablerIcons.selectAll),
     );
   }
 
   Widget _goToExport() {
     return IconButton(
       onPressed: _loading || _openingExport ? null : _openExport,
-      icon: const Icon(Icons.check),
+      icon: const Icon(TablerIcons.check),
       tooltip: '确认导出',
     );
   }

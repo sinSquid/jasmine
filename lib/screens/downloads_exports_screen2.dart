@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/screens/components/content_builder.dart';
 import 'package:jasmine/screens/downloads_exporting_screen2.dart';
+
 import '../basic/commons.dart';
 import 'components/comic_download_card.dart';
 import 'components/right_click_pop.dart';
@@ -154,8 +156,8 @@ class _DownloadsExportScreen2State extends State<DownloadsExportScreen2> {
                               padding: const EdgeInsets.all(5),
                               child: Icon(
                                 selected.contains(e.id)
-                                    ? Icons.check_circle_sharp
-                                    : Icons.circle_outlined,
+                                    ? TablerIcons.circleCheckFilled
+                                    : TablerIcons.circle,
                                 color: Theme.of(context).colorScheme.secondary,
                               ),
                             ),
@@ -191,7 +193,7 @@ class _DownloadsExportScreen2State extends State<DownloadsExportScreen2> {
       child: Column(
         children: [
           Expanded(child: Container()),
-          const Icon(Icons.select_all, size: 18, color: Colors.white),
+          const Icon(TablerIcons.selectAll, size: 18, color: Colors.white),
           const Text('全选', style: TextStyle(fontSize: 14, color: Colors.white)),
           Expanded(child: Container()),
         ],
@@ -202,7 +204,7 @@ class _DownloadsExportScreen2State extends State<DownloadsExportScreen2> {
   Widget _goToExport() {
     return IconButton(
       onPressed: _loading || _openingExport ? null : _openExport,
-      icon: const Icon(Icons.check),
+      icon: const Icon(TablerIcons.check),
       tooltip: '确认导出',
     );
   }

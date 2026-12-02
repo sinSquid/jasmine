@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/screens/components/comic_pager.dart';
 import 'package:jasmine/screens/components/content_builder.dart';
@@ -181,7 +182,7 @@ class _WeekContentState extends State<WeekContent>
           children: [
             Container(
               padding: const EdgeInsets.only(top: 10, bottom: 10),
-              child: const Icon(Icons.next_plan_rounded),
+              child: const Icon(TablerIcons.arrowRightCircle),
             ),
             const Text('下一页'),
           ],

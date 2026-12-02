@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/entities.dart';
 import 'package:jasmine/configs/pager_column_number.dart';
 import 'package:jasmine/configs/pager_cover_rate.dart';
@@ -11,6 +12,7 @@ import '../../configs/content_convert.dart';
 import 'comic_info_card.dart';
 import 'images.dart';
 import 'fading_reader_image.dart';
+
 import 'dart:math' as math;
 
 class ComicList extends StatefulWidget {
@@ -114,11 +116,7 @@ class _ComicListState extends State<ComicList> {
     return Container(
       color: Colors.black12,
       child: Center(
-        child: Icon(
-          Icons.visibility_off_outlined,
-          color: Colors.grey.shade600,
-          size: 26,
-        ),
+        child: Icon(TablerIcons.eyeOff, color: Colors.grey.shade600, size: 26),
       ),
     );
   }

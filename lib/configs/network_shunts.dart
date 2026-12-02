@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/basic/ui_action.dart';
@@ -158,7 +159,7 @@ class _UpdateShuntsTileState extends State<UpdateShuntsTile> {
               height: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : const Icon(Icons.sync),
+          : const Icon(TablerIcons.refresh),
     );
   }
 }
@@ -402,7 +403,7 @@ class _HostOptionRow extends StatelessWidget {
               IconButton(
                 tooltip: custom ? "删除自定义域名" : null,
                 onPressed: onDelete,
-                icon: const Icon(Icons.close, size: 18),
+                icon: const Icon(TablerIcons.x, size: 18),
               ),
           ],
         ),

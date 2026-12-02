@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/content_convert.dart';
 
 import '../../basic/methods.dart';
@@ -47,7 +48,7 @@ class ComicDownloadCard extends StatelessWidget {
                     children: [
                       const WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
-                        child: Icon(Icons.download, size: 12),
+                        child: Icon(TablerIcons.download, size: 12),
                       ),
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,

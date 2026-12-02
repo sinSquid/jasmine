@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/comment_seal.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/configs/comment_seal.dart';
@@ -98,7 +99,7 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
         title: const Text("根据关键词封印评论"),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_sweep),
+            icon: const Icon(TablerIcons.trashX),
             onPressed: words.isEmpty || _busy ? null : () => _mutate(_clearAll),
           ),
         ],
@@ -122,7 +123,7 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(TablerIcons.plus),
                   onPressed: _busy ? null : () => _mutate(_addWord),
                 ),
               ],
@@ -140,7 +141,7 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
                             ? null
                             : () => _mutate(() => _editWord(index)),
                         trailing: IconButton(
-                          icon: const Icon(Icons.delete),
+                          icon: const Icon(TablerIcons.trash),
                           onPressed: _busy
                               ? null
                               : () => _mutate(() => _removeWord(index)),

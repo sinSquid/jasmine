@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/scheduler.dart';
 
 /// A static gradient: long image lists do not keep shimmer tickers running.
@@ -46,7 +47,7 @@ class ReaderImagePlaceholder extends StatelessWidget {
                   .toDouble();
               return Center(
                 child: Icon(
-                  Icons.image_outlined,
+                  TablerIcons.photo,
                   size: size,
                   color: color.withValues(alpha: 0.65),
                 ),
@@ -437,7 +438,7 @@ class _FadingReaderImageState extends State<FadingReaderImage>
           ),
           padding: EdgeInsets.zero,
           icon: Icon(
-            Icons.refresh,
+            TablerIcons.refresh,
             size: constraints.biggest.shortestSide.clamp(0, 20).toDouble(),
           ),
         ),
@@ -453,11 +454,11 @@ class _FadingReaderImageState extends State<FadingReaderImage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.broken_image_outlined),
+              const Icon(TablerIcons.photoOff),
               const Text('图片加载失败'),
               TextButton.icon(
                 onPressed: _retrying ? null : _retry,
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(TablerIcons.refresh),
                 label: const Text('重试'),
               ),
             ],
@@ -524,7 +525,7 @@ class _FadingReaderImageState extends State<FadingReaderImage>
                     child: IconButton(
                       tooltip: '高清加载失败，重试',
                       onPressed: _retrying ? null : _retry,
-                      icon: const Icon(Icons.refresh, size: 20),
+                      icon: const Icon(TablerIcons.refresh, size: 20),
                     ),
                   ),
                   alignment: Alignment.bottomRight,

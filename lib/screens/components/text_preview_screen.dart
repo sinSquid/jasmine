@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/app_font_size.dart';
+
 import '../../basic/commons.dart';
+
 import 'package:jasmine/configs/content_convert.dart';
 
 class TextPreviewScreen extends StatefulWidget {
@@ -24,7 +27,7 @@ class _TextPreviewScreenState extends State<TextPreviewScreen> {
         title: const Text('评论全文'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.copy),
+            icon: const Icon(TablerIcons.copy),
             onPressed: () => copyToClipBoard(context, widget.text),
           ),
         ],

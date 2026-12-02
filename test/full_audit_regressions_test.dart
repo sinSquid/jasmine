@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/commons.dart';
@@ -111,13 +113,13 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: TextPreviewScreen(text: '完整评论')),
       );
-      await tester.tap(find.byIcon(Icons.copy));
+      await tester.tap(find.byIcon(TablerIcons.copy));
       await tester.pump();
       expect(copied, ['完整评论']);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       failCopy = true;
-      await tester.tap(find.byIcon(Icons.copy));
+      await tester.tap(find.byIcon(TablerIcons.copy));
       await tester.pumpAndSettle();
       expect(find.text('复制失败，请重试'), findsOneWidget);
       expect(find.text('已复制到剪切板'), findsNothing);
@@ -223,7 +225,7 @@ void main() {
       ];
       await tester.pumpWidget(MaterialApp(home: CategoriesSortPanel(source)));
       failSave = false;
-      await tester.tap(find.byIcon(Icons.save));
+      await tester.tap(find.byIcon(TablerIcons.deviceFloppy));
       await tester.pumpAndSettle();
       expect(jsonDecode(stored), [2, 1]);
       expect(source.map((e) => e.id), [1, 2]);
@@ -306,9 +308,9 @@ void main() {
       );
       await tester.pumpWidget(MaterialApp(home: ComicDownloadScreen(album)));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+      expect(find.byIcon(TablerIcons.refreshAlert), findsOneWidget);
       failQuery = false;
-      await tester.tap(find.byIcon(Icons.sync_problem));
+      await tester.tap(find.byIcon(TablerIcons.refreshAlert));
       await tester.pumpAndSettle();
       await tester.tap(find.text('全选'));
       await tester.pump();

@@ -1,8 +1,11 @@
 import 'package:jasmine/basic/ui_action.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 import '../basic/commons.dart';
+
 import 'package:jasmine/basic/log.dart';
+
 import '../basic/methods.dart';
 import '../configs/is_pro.dart';
 import 'components/right_click_pop.dart';
@@ -51,7 +54,7 @@ class _ProScreenState extends State<ProOhScreen> {
             height: min / 2,
             child: Center(
               child: Icon(
-                isPro ? Icons.offline_bolt : Icons.offline_bolt_outlined,
+                isPro ? TablerIcons.boltFilled : TablerIcons.bolt,
                 size: min / 3,
                 color: Colors.grey.shade500,
               ),

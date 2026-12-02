@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/entities.dart';
@@ -144,10 +145,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.sync_problem));
+    await tester.tap(find.byIcon(TablerIcons.refreshAlert));
     await tester.pumpAndSettle();
     expect(requests, 2);
-    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    expect(find.byIcon(TablerIcons.refreshAlert), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -243,7 +244,7 @@ void main() {
       await tester.pumpAndSettle();
       final oldPager = tester.widget<ComicPager>(find.byType(ComicPager));
       final firstCount = favoriteRequests;
-      await tester.tap(find.byIcon(Icons.folder_copy_outlined));
+      await tester.tap(find.byIcon(TablerIcons.folders));
       await tester.pumpAndSettle();
       expect(find.text('Folder 1 (#1)'), findsOneWidget);
       activeUser = 2;
@@ -265,7 +266,7 @@ void main() {
         tester.widget<ComicPager>(find.byType(ComicPager)).key,
         newPager.key,
       );
-      await tester.tap(find.byIcon(Icons.folder_copy_outlined));
+      await tester.tap(find.byIcon(TablerIcons.folders));
       await tester.pumpAndSettle();
       expect(find.text('Folder 2 (#2)'), findsOneWidget);
       expect(find.text('Folder 1 (#1)'), findsNothing);

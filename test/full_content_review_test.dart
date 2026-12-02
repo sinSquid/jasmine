@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/comment_seal.dart';
@@ -52,10 +53,10 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: CommentSealWordsScreen()));
     await tester.enterText(find.byType(TextField), 'added');
     final add = tester
-        .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.add))
+        .widget<IconButton>(find.widgetWithIcon(IconButton, TablerIcons.plus))
         .onPressed!;
     final remove = tester
-        .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.delete))
+        .widget<IconButton>(find.widgetWithIcon(IconButton, TablerIcons.trash))
         .onPressed!;
     add();
     remove();
@@ -78,7 +79,7 @@ void main() {
         const MaterialApp(home: CommentSealWordsScreen()),
       );
       await tester.enterText(find.byType(TextField), 'saved');
-      await tester.tap(find.byIcon(Icons.add));
+      await tester.tap(find.byIcon(TablerIcons.plus));
       await tester.pumpWidget(const SizedBox());
       pending.complete(reply(''));
       await tester.pumpAndSettle();
@@ -97,7 +98,7 @@ void main() {
     );
     await tester.pumpWidget(const MaterialApp(home: CommentSealWordsScreen()));
     await tester.enterText(find.byType(TextField), 'retry');
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(TablerIcons.plus));
     await tester.pumpAndSettle();
     expect(currentCommentSealWords(), isEmpty);
     expect(
@@ -105,7 +106,7 @@ void main() {
       'retry',
     );
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.byIcon(TablerIcons.plus));
     await tester.pumpAndSettle();
     expect(currentCommentSealWords(), ['retry']);
     await tester.pump(const Duration(seconds: 5));

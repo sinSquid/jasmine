@@ -1,5 +1,6 @@
 import 'package:event/event.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/methods.dart';
 
 import '../../basic/commons.dart';
@@ -241,7 +242,7 @@ class _ComicFloatingSearchBarScreenState
             Expanded(child: Container()),
             IconButton(
               onPressed: _deletingHistory ? null : clear,
-              icon: const Icon(Icons.close, size: 14, color: Colors.grey),
+              icon: const Icon(TablerIcons.x, size: 14, color: Colors.grey),
             ),
           ],
         ),

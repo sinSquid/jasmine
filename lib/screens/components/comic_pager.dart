@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:jasmine/basic/log.dart';
 import 'package:jasmine/basic/methods.dart';
@@ -240,7 +241,7 @@ class _StreamPagerState extends State<_StreamPager> {
     }
     if (_joining) {
       if (widget.smoothLoading) {
-        return _smoothStatusCard(Icons.more_horiz, '加载中');
+        return _smoothStatusCard(TablerIcons.loader2, '加载中');
       }
       return Card(
         child: Column(
@@ -257,7 +258,7 @@ class _StreamPagerState extends State<_StreamPager> {
     if (!_joinSuccess) {
       if (widget.smoothLoading) {
         return _smoothStatusCard(
-          Icons.sync_problem_rounded,
+          TablerIcons.refreshAlert,
           '重试',
           onTap: () => _join(),
         );
@@ -271,7 +272,7 @@ class _StreamPagerState extends State<_StreamPager> {
             children: [
               Container(
                 padding: const EdgeInsets.only(top: 10, bottom: 10),
-                child: const Icon(Icons.sync_problem_rounded),
+                child: const Icon(TablerIcons.refreshAlert),
               ),
               const Text('出错, 点击重试'),
             ],
@@ -326,7 +327,7 @@ class _StreamPagerState extends State<_StreamPager> {
             : Center(
                 child: TextButton.icon(
                   onPressed: () => _join(),
-                  icon: const Icon(Icons.sync_problem_rounded),
+                  icon: const Icon(TablerIcons.refreshAlert),
                   label: const Text('出错, 点击重试'),
                 ),
               );

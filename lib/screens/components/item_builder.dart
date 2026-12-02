@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/log.dart';
 
 // 非全屏FutureBuilder封装
@@ -36,7 +37,10 @@ class ItemBuilder<T> extends StatelessWidget {
                   width: _maxWidth,
                   height: _loadingHeight,
                   child: Center(
-                    child: Icon(Icons.sync_problem, size: _loadingHeight / 1.5),
+                    child: Icon(
+                      TablerIcons.refreshAlert,
+                      size: _loadingHeight / 1.5,
+                    ),
                   ),
                 ),
               );
@@ -46,7 +50,7 @@ class ItemBuilder<T> extends StatelessWidget {
                 width: _maxWidth,
                 height: _loadingHeight,
                 child: Center(
-                  child: Icon(Icons.sync, size: _loadingHeight / 1.5),
+                  child: Icon(TablerIcons.loader2, size: _loadingHeight / 1.5),
                 ),
               );
             }

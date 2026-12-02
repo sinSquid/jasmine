@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/methods.dart';
@@ -320,7 +321,7 @@ void main() {
       MaterialApp(home: ComicDownloadScreen(_album(), offline: local)),
     );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    expect(find.byIcon(TablerIcons.refreshAlert), findsOneWidget);
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
     expect(find.text('全选'), findsOneWidget);
@@ -365,9 +366,9 @@ void main() {
       requests.where((method) => method == 'download_by_id'),
       hasLength(1),
     );
-    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    expect(find.byIcon(TablerIcons.refreshAlert), findsOneWidget);
     local.failInit = false;
-    await tester.tap(find.byIcon(Icons.sync_problem));
+    await tester.tap(find.byIcon(TablerIcons.refreshAlert));
     await tester.pumpAndSettle();
     expect(find.text('全选'), findsOneWidget);
     expect(
@@ -388,7 +389,7 @@ void main() {
     await tester.pumpWidget(screen());
     await tester.pumpAndSettle();
     final retry = tester
-        .widget<InkWell>(find.widgetWithIcon(InkWell, Icons.sync_problem))
+        .widget<InkWell>(find.widgetWithIcon(InkWell, TablerIcons.refreshAlert))
         .onTap!;
     local.failInit = false;
     final old = Completer<void>(), latest = Completer<void>();
@@ -401,29 +402,26 @@ void main() {
     old.completeError(StateError('old failure'));
     await tester.pump();
     await tester.pumpWidget(screen());
-    expect(find.byIcon(Icons.sync_problem), findsNothing);
+    expect(find.byIcon(TablerIcons.refreshAlert), findsNothing);
     expect(find.text('全选'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  test(
-    'offline retry invalidates dimensions without deleting local files through Rust',
-    () async {
-      const name = 'jasmine-offline:891:891:0';
-      readerImageDimensions.put(891, name, const Size(600, 800));
-      final generation = readerImageDimensions.generation;
-      await methods.deleteJmPageImageCache(891, name);
-      expect(readerImageDimensions.get(891, name), isNull);
-      readerImageDimensions.put(
-        891,
-        name,
-        const Size(800, 600),
-        generation: generation,
-      );
-      expect(readerImageDimensions.get(891, name), isNull);
-      expect(requests, isEmpty);
-    },
-  );
+  test('offline retry invalidates dimensions without deleting local files through Rust', () async {
+    const name = 'jasmine-offline:891:891:0';
+    readerImageDimensions.put(891, name, const Size(600, 800));
+    final generation = readerImageDimensions.generation;
+    await methods.deleteJmPageImageCache(891, name);
+    expect(readerImageDimensions.get(891, name), isNull);
+    readerImageDimensions.put(
+      891,
+      name,
+      const Size(800, 600),
+      generation: generation,
+    );
+    expect(readerImageDimensions.get(891, name), isNull);
+    expect(requests, isEmpty);
+  });
 
   test(
     'notification combines only unfinished legacy and new queue tasks',
@@ -471,66 +469,57 @@ void main() {
     },
   );
 
-  test(
-    'book deletion evicts its gallery and file variants while preserving other books',
-    () async {
-      final cache = PaintingBinding.instance.imageCache;
-      final removed = <ImageProvider>[
-        PageImageProvider(891, 'jasmine-offline:891:891:0', targetWidth: 400),
-        PageImageProvider(891, 'jasmine-offline:891:891:0', targetWidth: 800),
-        const BoundedFileImage('/offline/891/891/0.img', targetWidth: 400),
-        const BoundedFileImage('/offline/891/891/0.img', targetWidth: 800),
-      ];
-      final retained = <ImageProvider>[
-        PageImageProvider(892, 'jasmine-offline:892:892:0', targetWidth: 400),
-        PageImageProvider(891, 'online-page', targetWidth: 400),
-        const BoundedFileImage('/offline/892/892/0.img', targetWidth: 400),
-      ];
-      for (final provider in [...removed, ...retained]) {
-        final key = await provider.obtainKey(ImageConfiguration.empty);
-        cache.putIfAbsent(
-          key,
-          () => OneFrameImageStreamCompleter(Completer<ImageInfo>().future),
-        );
-      }
-      readerImageDimensions.put(
-        891,
-        'jasmine-offline:891:891:0',
-        const Size(600, 800),
+  test('book deletion evicts its gallery and file variants while preserving other books', () async {
+    final cache = PaintingBinding.instance.imageCache;
+    final removed = <ImageProvider>[
+      PageImageProvider(891, 'jasmine-offline:891:891:0', targetWidth: 400),
+      PageImageProvider(891, 'jasmine-offline:891:891:0', targetWidth: 800),
+      const BoundedFileImage('/offline/891/891/0.img', targetWidth: 400),
+      const BoundedFileImage('/offline/891/891/0.img', targetWidth: 800),
+    ];
+    final retained = <ImageProvider>[
+      PageImageProvider(892, 'jasmine-offline:892:892:0', targetWidth: 400),
+      PageImageProvider(891, 'online-page', targetWidth: 400),
+      const BoundedFileImage('/offline/892/892/0.img', targetWidth: 400),
+    ];
+    for (final provider in [...removed, ...retained]) {
+      final key = await provider.obtainKey(ImageConfiguration.empty);
+      cache.putIfAbsent(
+        key,
+        () => OneFrameImageStreamCompleter(Completer<ImageInfo>().future),
       );
-      readerImageDimensions.put(
-        892,
-        'jasmine-offline:892:892:0',
-        const Size(600, 800),
-      );
-      final generation = readerImageDimensions.generation;
-      evictOfflineBookImages(891, [891]);
-      for (final provider in removed) {
-        expect(cache.containsKey(provider), isFalse);
-      }
-      for (final provider in retained) {
-        expect(cache.containsKey(provider), isTrue);
-      }
-      expect(
-        readerImageDimensions.get(891, 'jasmine-offline:891:891:0'),
-        isNull,
-      );
-      expect(
-        readerImageDimensions.get(892, 'jasmine-offline:892:892:0'),
-        isNotNull,
-      );
-      readerImageDimensions.put(
-        891,
-        'jasmine-offline:891:891:0',
-        const Size(800, 600),
-        generation: generation,
-      );
-      expect(
-        readerImageDimensions.get(891, 'jasmine-offline:891:891:0'),
-        isNull,
-      );
-    },
-  );
+    }
+    readerImageDimensions.put(
+      891,
+      'jasmine-offline:891:891:0',
+      const Size(600, 800),
+    );
+    readerImageDimensions.put(
+      892,
+      'jasmine-offline:892:892:0',
+      const Size(600, 800),
+    );
+    final generation = readerImageDimensions.generation;
+    evictOfflineBookImages(891, [891]);
+    for (final provider in removed) {
+      expect(cache.containsKey(provider), isFalse);
+    }
+    for (final provider in retained) {
+      expect(cache.containsKey(provider), isTrue);
+    }
+    expect(readerImageDimensions.get(891, 'jasmine-offline:891:891:0'), isNull);
+    expect(
+      readerImageDimensions.get(892, 'jasmine-offline:892:892:0'),
+      isNotNull,
+    );
+    readerImageDimensions.put(
+      891,
+      'jasmine-offline:891:891:0',
+      const Size(800, 600),
+      generation: generation,
+    );
+    expect(readerImageDimensions.get(891, 'jasmine-offline:891:891:0'), isNull);
+  });
 
   test('offline file variant registration has a hard 128-key bound', () async {
     final cache = PaintingBinding.instance.imageCache;

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/entities.dart';
@@ -151,7 +152,7 @@ void main() {
     await expectDecoded(square);
     await tester.tap(square);
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    expect(find.byIcon(TablerIcons.refreshAlert), findsOneWidget);
     final detailCover = find.descendant(
       of: find.byType(ComicInfoCard),
       matching: square,

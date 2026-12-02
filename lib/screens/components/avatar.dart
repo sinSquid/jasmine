@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/screens/components/images.dart';
 
 const double _avatarMargin = 5;
@@ -28,7 +29,7 @@ class Avatar extends StatelessWidget {
         borderRadius: BorderRadius.all(Radius.circular(size)),
         child: photoName == "?v=0?v="
             ? Icon(
-                Icons.query_builder_sharp,
+                TablerIcons.clock,
                 color: Theme.of(context).brightness == Brightness.light
                     ? Colors.black54
                     : Colors.white,
