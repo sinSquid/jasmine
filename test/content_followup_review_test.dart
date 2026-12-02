@@ -7,9 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/basic/entities.dart';
 import 'package:jasmine/configs/categories_sort.dart';
+import 'package:jasmine/configs/display_jmcode.dart';
 import 'package:jasmine/configs/login.dart';
+import 'package:jasmine/configs/search_title_words.dart';
 import 'package:jasmine/screens/comic_info_screen.dart';
 import 'package:jasmine/screens/components/comic_info_card.dart';
+import 'package:jasmine/screens/components/images.dart';
 
 String reply(String data) =>
     jsonEncode({'error_message': '', 'response_data': data});
@@ -120,6 +123,84 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('detail keeps its list header through failure and retry', (
+    tester,
+  ) async {
+    final first = Completer<String>();
+    final retry = Completer<String>();
+    var requests = 0;
+    final summary = ComicBasic(
+      id: 631,
+      author: 'List author',
+      description: '',
+      name: 'List title',
+      image: '',
+    );
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      switch (jsonDecode(call.arguments as String)['method']) {
+        case 'album':
+          return ++requests == 1 ? first.future : retry.future;
+        case 'find_view_log':
+          return reply('null');
+        case 'jm_3x4_cover':
+          return reply(File('lib/assets/ic_launcher.png').absolute.path);
+        default:
+          return reply('');
+      }
+    });
+    await initDisplayJmcode();
+    await initSearchTitleWords();
+    await tester.pumpWidget(MaterialApp(home: ComicInfoScreen(631, summary)));
+    await tester.pumpAndSettle();
+    final card = find.byType(ComicInfoCard);
+    void expectSummary() {
+      expect(card, findsOneWidget);
+      expect(tester.widget<ComicInfoCard>(card).comic, same(summary));
+      expect(find.byType(JM3x4Cover), findsOneWidget);
+      expect(find.text('List author'), findsOneWidget);
+    }
+
+    expectSummary();
+    first.complete(failure());
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.sync_problem), findsOneWidget);
+    expectSummary();
+
+    final refresh = find.byIcon(Icons.sync_problem);
+    await tester.tap(refresh);
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    expect(requests, 2);
+    expectSummary();
+    expect(refresh, findsNothing);
+    expect(find.byIcon(Icons.sync), findsOneWidget);
+
+    final album = AlbumResponse(
+      id: 631,
+      name: 'Full title',
+      author: ['Full author'],
+      images: [],
+      description: 'Full description',
+      totalViews: 0,
+      likes: 0,
+      series: [],
+      seriesId: 631,
+      commentTotal: 0,
+      tags: [],
+      works: [],
+      relatedList: [],
+      liked: false,
+      isFavorite: false,
+    );
+    retry.complete(reply(jsonEncode(album.toJson())));
+    await tester.pumpAndSettle();
+    expect(card, findsOneWidget);
+    expect(tester.widget<ComicInfoCard>(card).comic.name, album.name);
+    expect(find.text('章节 (0)'), findsOneWidget);
+    expect(find.byIcon(Icons.sync_problem), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('finishing category save after Back keeps the underlying page', (
     tester,

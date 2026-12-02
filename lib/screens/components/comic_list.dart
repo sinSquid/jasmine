@@ -546,11 +546,14 @@ class _ComicListState extends State<ComicList> {
   }
 
   void _pushToComicInfo(ComicBasic data) {
+    final coverRate = currentPagerViewMode == PagerViewMode.info
+        ? PagerCoverRate.rate3x4
+        : currentPagerCoverRate;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (BuildContext context) {
-          return ComicInfoScreen(data.id, data);
+          return ComicInfoScreen(data.id, data, summaryCoverRate: coverRate);
         },
       ),
     );

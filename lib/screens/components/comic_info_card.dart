@@ -6,15 +6,21 @@ import 'package:jasmine/screens/comic_search_screen.dart';
 
 import '../../configs/content_convert.dart';
 import '../../configs/display_jmcode.dart';
+import '../../configs/pager_cover_rate.dart';
 import '../../configs/search_title_words.dart';
 import 'images.dart';
 
 class ComicInfoCard extends StatefulWidget {
   final bool link;
   final ComicBasic comic;
+  final PagerCoverRate coverRate;
 
-  const ComicInfoCard(this.comic, {this.link = false, Key? key})
-    : super(key: key);
+  const ComicInfoCard(
+    this.comic, {
+    this.link = false,
+    this.coverRate = PagerCoverRate.rate3x4,
+    Key? key,
+  }) : super(key: key);
 
   @override
   State<ComicInfoCard> createState() => _ComicInfoCardState();
@@ -59,11 +65,18 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
           Card(
             shape: coverShape,
             clipBehavior: Clip.antiAlias,
-            child: JM3x4Cover(
-              comicId: comic.id,
-              width: 100 * 3 / 4,
-              height: 100,
-            ),
+            child: switch (widget.coverRate) {
+              PagerCoverRate.rate3x4 => JM3x4Cover(
+                comicId: comic.id,
+                width: 75,
+                height: 100,
+              ),
+              PagerCoverRate.rateSquare => JMSquareCover(
+                comicId: comic.id,
+                width: 75,
+                height: 75,
+              ),
+            },
           ),
           Container(width: 10),
           Expanded(

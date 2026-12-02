@@ -4,6 +4,7 @@ import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/basic/navigator.dart';
 import 'package:jasmine/configs/content_convert.dart';
 import 'package:jasmine/configs/login.dart';
+import 'package:jasmine/configs/pager_cover_rate.dart';
 import 'package:jasmine/screens/comic_search_screen.dart';
 import 'package:jasmine/screens/components/comic_info_card.dart';
 import 'package:jasmine/screens/components/comic_list.dart';
@@ -20,9 +21,14 @@ import 'components/right_click_pop.dart';
 class ComicInfoScreen extends StatefulWidget {
   final int comicId;
   final ComicBasic? simple;
+  final PagerCoverRate summaryCoverRate;
 
-  const ComicInfoScreen(this.comicId, this.simple, {Key? key})
-    : super(key: key);
+  const ComicInfoScreen(
+    this.comicId,
+    this.simple, {
+    Key? key,
+    this.summaryCoverRate = PagerCoverRate.rate3x4,
+  }) : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _ComicInfoScreenState();
@@ -77,12 +83,13 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
 
   Widget buildScreen(BuildContext context) {
     final theme = Theme.of(context);
+    final albumFuture = _albumFuture;
     return Scaffold(
       appBar: AppBar(
         title: widget.simple != null
             ? CcText(widget.simple?.name ?? "")
             : FutureBuilder(
-                future: _albumFuture,
+                future: albumFuture,
                 builder:
                     (
                       BuildContext context,
@@ -97,7 +104,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
               ), //
         actions: [
           FutureBuilder(
-            future: _albumFuture,
+            future: albumFuture,
             builder:
                 (BuildContext context, AsyncSnapshot<AlbumResponse> snapshot) {
                   if (snapshot.connectionState != ConnectionState.done ||
@@ -120,7 +127,7 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                 },
           ),
           FutureBuilder(
-            future: _albumFuture,
+            future: albumFuture,
             builder:
                 (BuildContext context, AsyncSnapshot<AlbumResponse> snapshot) {
                   if (snapshot.hasError ||
@@ -152,18 +159,25 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
           children: [
             widget.simple != null
                 ? FutureBuilder(
-                    future: _albumFuture,
-                    builder: (a, b) {
-                      if (b.connectionState != ConnectionState.done) {
-                        return ComicInfoCard(widget.simple!, link: true);
+                    future: albumFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.done &&
+                          snapshot.hasData) {
+                        return const SizedBox.shrink();
                       }
-                      return Container();
+                      return ComicInfoCard(
+                        widget.simple!,
+                        link: true,
+                        coverRate: widget.summaryCoverRate,
+                      );
                     },
                   )
                 : Container(),
             ItemBuilder(
-              future: _albumFuture,
+              key: ObjectKey(albumFuture),
+              future: albumFuture,
               onRefresh: () async {
+                if (!mounted || !identical(_albumFuture, albumFuture)) return;
                 setState(() {
                   _albumFuture = _loadAlbum();
                 });
