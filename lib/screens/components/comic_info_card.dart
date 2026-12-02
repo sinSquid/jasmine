@@ -52,7 +52,10 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
   Widget build(BuildContext context) {
     _releaseRecognizers();
     const titleStyle = TextStyle(fontWeight: FontWeight.bold);
-    final authorStyle = TextStyle(fontSize: 13, color: Colors.pink.shade300);
+    final authorStyle = TextStyle(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     return Container(
       padding: const EdgeInsets.only(top: 5, bottom: 5, left: 10, right: 10),
       decoration: BoxDecoration(
@@ -121,7 +124,9 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
                                         text: "  (JM${comic.id})",
                                         style: TextStyle(
                                           fontSize: 13,
-                                          color: Colors.orange.shade700,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                         ),
                                         recognizer:
                                             _own<LongPressGestureRecognizer>(
@@ -241,7 +246,7 @@ class _ComicInfoCardState extends State<ComicInfoCard> {
           style: TextStyle(
             // 30%蓝色 叠加本该有的颜色
             color: Color.alphaBlend(
-              Colors.blue.withOpacity(0.3),
+              Theme.of(context).colorScheme.primaryContainer,
               Theme.of(context).textTheme.bodyMedium!.color!,
             ),
           ),

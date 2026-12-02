@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 import 'package:photo_view/photo_view.dart';
 
 import 'components/right_click_pop.dart';
@@ -164,13 +165,13 @@ class _FilePhotoViewScreenState extends State<FilePhotoViewScreen> {
             margin: const EdgeInsets.only(top: 80),
             padding: const EdgeInsets.only(left: 4, right: 4),
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(.75),
+              color: ReaderColors.overlay,
               borderRadius: const BorderRadius.only(
                 topRight: Radius.circular(8),
                 bottomRight: Radius.circular(8),
               ),
             ),
-            child: Icon(TablerIcons.arrowLeft, color: Colors.white),
+            child: Icon(TablerIcons.arrowLeft, color: ReaderColors.foreground),
           ),
         ),
       ],

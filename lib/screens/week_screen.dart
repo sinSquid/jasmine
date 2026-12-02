@@ -128,7 +128,7 @@ class _WeekContentState extends State<WeekContent>
                 },
               ),
             ),
-            Container(width: 30, color: Colors.red),
+            Container(width: 30, color: Theme.of(context).colorScheme.primary),
           ],
         ),
         TabBar(

@@ -1,16 +1,12 @@
 import 'dart:io';
-
 import '../basic/offline_downloads.dart';
-
 import 'dart:async';
-
 import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 import 'package:jasmine/basic/methods.dart';
-
 import '../basic/commons.dart';
-
 import 'package:jasmine/screens/components/item_builder.dart';
 
 import 'components/comic_info_card.dart';
@@ -171,11 +167,11 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
   }
 
   Widget _buildButtons(AlbumResponse albumResponse, List<Series> series) {
-    var theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
       ),
       child: Wrap(
         spacing: 10,
@@ -183,8 +179,12 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
         alignment: WrapAlignment.spaceAround,
         children: [
           MaterialButton(
-            color: theme.colorScheme.secondary,
-            textColor: Colors.white,
+            color: colors.surface,
+            textColor: colors.onSurface,
+            shape: RoundedRectangleBorder(
+              side: BorderSide(color: colors.outline),
+              borderRadius: BorderRadius.circular(16),
+            ),
             onPressed: () {
               setState(() {
                 _selectedEps.clear();
@@ -198,8 +198,13 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
             child: const Text('全选'),
           ),
           MaterialButton(
-            color: theme.colorScheme.secondary,
-            textColor: Colors.white,
+            color: colors.primary,
+            textColor: colors.onPrimary,
+            disabledColor: colors.surfaceContainerHigh,
+            disabledTextColor: colors.onSurfaceVariant,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             onPressed: _submitting
                 ? null
                 : () async {
@@ -253,23 +258,42 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
   }
 
   Widget _buildSeries(Series e) {
+    final colors = Theme.of(context).colorScheme;
+    final download = JasmineColors.of(context).download;
+    final tasked = _isTasked(e.id);
+    final selected = _selectedEps.contains(e.id);
+    final background = tasked
+        ? download.background
+        : selected
+        ? colors.primaryContainer
+        : colors.surface;
+    final foreground = tasked
+        ? download.foreground
+        : selected
+        ? colors.onPrimaryContainer
+        : colors.onSurface;
     return Container(
       padding: const EdgeInsets.all(5),
       child: MaterialButton(
-        elevation: Theme.of(context).colorScheme.brightness == Brightness.light
-            ? 1
-            : 0,
+        elevation: 0,
         focusElevation: 0,
         onPressed: () {
           _clickOfEp(e.id);
         },
-        color: _colorOfEp(e.id),
+        color: background,
         child: Text.rich(
           TextSpan(
             children: [
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
-                child: _iconOfEp(e.id),
+                child: Icon(
+                  tasked
+                      ? TablerIcons.download
+                      : selected
+                      ? TablerIcons.squareCheckFilled
+                      : TablerIcons.square,
+                  color: foreground,
+                ),
               ),
               WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
@@ -277,7 +301,7 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
               ),
               TextSpan(
                 text: e.name == "" ? e.sort : "${e.sort} - ${e.name}",
-                style: TextStyle(color: _textColorOfEp(e.id)),
+                style: TextStyle(color: foreground),
               ),
             ],
           ),
@@ -299,43 +323,5 @@ class _ComicDownloadScreenState extends State<ComicDownloadScreen> {
         _selectedEps.add(id);
       });
     }
-  }
-
-  Color _colorOfEp(int id) {
-    if (_isTasked(id)) {
-      return Colors.grey.shade300;
-    }
-    if (_selectedEps.contains(id)) {
-      return Colors.blueGrey.shade300;
-    }
-    return Theme.of(context).colorScheme.brightness == Brightness.light
-        ? Colors.white
-        : Theme.of(context).textTheme.bodyMedium!.color!.withOpacity(.17);
-  }
-
-  Icon _iconOfEp(int id) {
-    if (_isTasked(id)) {
-      return const Icon(TablerIcons.download, color: Colors.black);
-    }
-    if (_selectedEps.contains(id)) {
-      return const Icon(TablerIcons.squareCheckFilled, color: Colors.black);
-    }
-    return Theme.of(context).colorScheme.brightness == Brightness.light
-        ? const Icon(TablerIcons.square, color: Colors.black)
-        : const Icon(TablerIcons.square, color: Colors.white);
-  }
-
-  Color _textColorOfEp(int id) {
-    if (_isTasked(id)) {
-      return Colors.black;
-    }
-    if (_selectedEps.contains(id)) {
-      return Theme.of(context).colorScheme.brightness == Brightness.light
-          ? Colors.black
-          : Colors.black;
-    }
-    return Theme.of(context).colorScheme.brightness == Brightness.light
-        ? Colors.black
-        : Colors.white;
   }
 }

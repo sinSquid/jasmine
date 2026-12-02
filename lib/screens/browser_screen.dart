@@ -270,8 +270,9 @@ class _BrowserPlaceholderState extends State<_BrowserPlaceholder> {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface
-        .withValues(alpha: .08);
+    final color = Theme.of(
+      context,
+    ).colorScheme.onSurface.withValues(alpha: .08);
     Widget bar() => Container(
       height: 24,
       decoration: BoxDecoration(
@@ -376,7 +377,7 @@ class _MTabBarState extends State<_MTabBar> with TickerProviderStateMixin {
         indicatorSize: TabBarIndicatorSize.tab,
         padding: const EdgeInsets.only(left: 10, right: 10),
         indicator: BoxDecoration(
-          color: Colors.grey.shade500.withOpacity(.3),
+          color: Theme.of(context).colorScheme.outlineVariant,
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(5),
             topRight: Radius.circular(5),

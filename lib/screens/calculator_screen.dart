@@ -9,7 +9,7 @@ class CalculatorScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: Container(
       padding: const EdgeInsets.only(top: 10.0, left: 10.0),
-      color: Colors.black,
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: const ContentBody(),
     ),
   );
@@ -27,15 +27,17 @@ class ContentBodyState extends State<ContentBody> {
   String total = '0';
   String flag = '';
   int tag = 0;
-  List list = [
-    {'bgc': '0xFFFF9800', 'color': '0xFFFFFFFF'},
-    {'bgc': '0xFFFF9800', 'color': '0xFFFFFFFF'},
-    {'bgc': '0xFFFF9800', 'color': '0xFFFFFFFF'},
-    {'bgc': '0xFFFF9800', 'color': '0xFFFFFFFF'},
-  ];
+  int? _highlightedOperator;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Color operatorBackground(int index) => _highlightedOperator == index
+        ? colors.primaryContainer
+        : colors.primary;
+    Color operatorForeground(int index) => _highlightedOperator == index
+        ? colors.onPrimaryContainer
+        : colors.onPrimary;
     return Column(
       children: [
         SafeArea(child: Container()),
@@ -51,7 +53,7 @@ class ContentBodyState extends State<ContentBody> {
             child: Text(
               sums,
               maxLines: 8,
-              style: const TextStyle(fontSize: 33, color: Colors.white),
+              style: TextStyle(fontSize: 33, color: colors.onSurface),
             ),
           ),
         ),
@@ -65,17 +67,22 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(32),
-                        color: Colors.grey,
-                        splashColor: Colors.white,
+                        color: colors.surfaceContainerHighest,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           btnclick('重置');
                         },
-                        child: const Text(
+                        child: Text(
                           'AC',
-                          style: TextStyle(color: Colors.black, fontSize: 20),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 20,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Colors.grey),
+                        shape: CircleBorder(
+                          side: BorderSide(
+                            color: colors.surfaceContainerHighest,
+                          ),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -86,17 +93,22 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(32),
-                        color: Colors.grey,
-                        splashColor: Colors.white,
+                        color: colors.surfaceContainerHighest,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           btnclick('加/减');
                         },
-                        child: const Text(
+                        child: Text(
                           '+/-',
-                          style: TextStyle(color: Colors.black, fontSize: 20),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 20,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Colors.grey),
+                        shape: CircleBorder(
+                          side: BorderSide(
+                            color: colors.surfaceContainerHighest,
+                          ),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -107,17 +119,22 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(32),
-                        color: Colors.grey,
-                        splashColor: Colors.white,
+                        color: colors.surfaceContainerHighest,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           btnclick('百分号');
                         },
-                        child: const Text(
+                        child: Text(
                           '%',
-                          style: TextStyle(color: Colors.black, fontSize: 25),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 25,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Colors.grey),
+                        shape: CircleBorder(
+                          side: BorderSide(
+                            color: colors.surfaceContainerHighest,
+                          ),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -128,22 +145,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(24),
-                        color: Color(int.parse(list[0]['bgc'])),
-                        splashColor: Color(int.parse(list[0]['bgc'])),
+                        color: operatorBackground(0),
+                        splashColor: operatorBackground(0),
                         onPressed: () {
                           btnclick('除');
                         },
                         child: Text(
                           '÷',
                           style: TextStyle(
-                            color: Color(int.parse(list[0]['color'])),
+                            color: operatorForeground(0),
                             fontSize: 30,
                           ),
                         ),
                         shape: CircleBorder(
-                          side: BorderSide(
-                            color: Color(int.parse(list[0]['bgc'])),
-                          ),
+                          side: BorderSide(color: operatorBackground(0)),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -161,17 +176,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(29),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('7');
                         },
-                        child: const Text(
+                        child: Text(
                           '7',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -182,17 +200,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(29),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('8');
                         },
-                        child: const Text(
+                        child: Text(
                           '8',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -203,17 +224,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(29),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('9');
                         },
-                        child: const Text(
+                        child: Text(
                           '9',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -224,22 +248,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(24),
-                        color: Color(int.parse(list[1]['bgc'])),
-                        splashColor: Color(int.parse(list[1]['bgc'])),
+                        color: operatorBackground(1),
+                        splashColor: operatorBackground(1),
                         onPressed: () {
                           btnclick('乘');
                         },
                         child: Text(
                           '×',
                           style: TextStyle(
-                            color: Color(int.parse(list[1]['color'])),
+                            color: operatorForeground(1),
                             fontSize: 30,
                           ),
                         ),
                         shape: CircleBorder(
-                          side: BorderSide(
-                            color: Color(int.parse(list[1]['bgc'])),
-                          ),
+                          side: BorderSide(color: operatorBackground(1)),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -257,17 +279,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(29),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('4');
                         },
-                        child: const Text(
+                        child: Text(
                           '4',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -278,17 +303,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(29),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('5');
                         },
-                        child: const Text(
+                        child: Text(
                           '5',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -299,17 +327,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(30),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('6');
                         },
-                        child: const Text(
+                        child: Text(
                           '6',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -320,22 +351,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(24),
-                        color: Color(int.parse(list[2]['bgc'])),
-                        splashColor: Color(int.parse(list[2]['bgc'])),
+                        color: operatorBackground(2),
+                        splashColor: operatorBackground(2),
                         onPressed: () {
                           btnclick('减');
                         },
                         child: Text(
                           '—',
                           style: TextStyle(
-                            color: Color(int.parse(list[2]['color'])),
+                            color: operatorForeground(2),
                             fontSize: 30,
                           ),
                         ),
                         shape: CircleBorder(
-                          side: BorderSide(
-                            color: Color(int.parse(list[2]['bgc'])),
-                          ),
+                          side: BorderSide(color: operatorBackground(2)),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -353,17 +382,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(29),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('1');
                         },
-                        child: const Text(
+                        child: Text(
                           '1',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -374,17 +406,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(29),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('2');
                         },
-                        child: const Text(
+                        child: Text(
                           '2',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -395,17 +430,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(29),
-                        color: const Color(0xFF3B3B3B),
-                        splashColor: Colors.grey,
+                        color: colors.surfaceContainer,
+                        splashColor: colors.primaryContainer,
                         onPressed: () {
                           numClick('3');
                         },
-                        child: const Text(
+                        child: Text(
                           '3',
-                          style: TextStyle(color: Colors.white, fontSize: 30),
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 30,
+                          ),
                         ),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Color(0xFF3B3B3B)),
+                        shape: CircleBorder(
+                          side: BorderSide(color: colors.surfaceContainer),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -416,22 +454,20 @@ class ContentBodyState extends State<ContentBody> {
                     child: Container(
                       child: MaterialButton(
                         padding: EdgeInsets.all(24),
-                        color: Color(int.parse(list[3]['bgc'])),
-                        splashColor: Color(int.parse(list[3]['bgc'])),
+                        color: operatorBackground(3),
+                        splashColor: operatorBackground(3),
                         onPressed: () {
                           btnclick('加');
                         },
                         child: Text(
                           '+',
                           style: TextStyle(
-                            color: Color(int.parse(list[3]['color'])),
+                            color: operatorForeground(3),
                             fontSize: 30,
                           ),
                         ),
                         shape: CircleBorder(
-                          side: BorderSide(
-                            color: Color(int.parse(list[3]['bgc'])),
-                          ),
+                          side: BorderSide(color: operatorBackground(3)),
                         ),
                       ),
                       alignment: Alignment.center,
@@ -453,14 +489,14 @@ class ContentBodyState extends State<ContentBody> {
                         bottom: 20.0,
                         right: 76.0,
                       ),
-                      color: const Color(0xFF3B3B3B),
-                      splashColor: Colors.grey,
+                      color: colors.surfaceContainer,
+                      splashColor: colors.primaryContainer,
                       onPressed: () {
                         numClick('0');
                       },
-                      child: const Text(
+                      child: Text(
                         '0',
-                        style: TextStyle(color: Colors.white, fontSize: 30),
+                        style: TextStyle(color: colors.onSurface, fontSize: 30),
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(40),
@@ -472,17 +508,17 @@ class ContentBodyState extends State<ContentBody> {
                   Container(
                     child: MaterialButton(
                       padding: EdgeInsets.all(29),
-                      color: const Color(0xFF3B3B3B),
-                      splashColor: Colors.grey,
+                      color: colors.surfaceContainer,
+                      splashColor: colors.primaryContainer,
                       onPressed: () {
                         numClick('.');
                       },
-                      child: const Text(
+                      child: Text(
                         '.',
-                        style: TextStyle(color: Colors.white, fontSize: 30),
+                        style: TextStyle(color: colors.onSurface, fontSize: 30),
                       ),
-                      shape: const CircleBorder(
-                        side: BorderSide(color: Color(0xFF3B3B3B)),
+                      shape: CircleBorder(
+                        side: BorderSide(color: colors.surfaceContainer),
                       ),
                     ),
                     alignment: Alignment.center,
@@ -490,17 +526,17 @@ class ContentBodyState extends State<ContentBody> {
                   Container(
                     child: MaterialButton(
                       padding: EdgeInsets.all(24),
-                      color: Colors.orange,
-                      splashColor: Colors.orange,
+                      color: colors.primary,
+                      splashColor: colors.primaryContainer,
                       onPressed: () {
                         btnclick('等于');
                       },
-                      child: const Text(
+                      child: Text(
                         '=',
-                        style: TextStyle(color: Colors.white, fontSize: 30),
+                        style: TextStyle(color: colors.onPrimary, fontSize: 30),
                       ),
-                      shape: const CircleBorder(
-                        side: BorderSide(color: Colors.orange),
+                      shape: CircleBorder(
+                        side: BorderSide(color: colors.primary),
                       ),
                     ),
                     alignment: Alignment.center,
@@ -581,10 +617,7 @@ class ContentBodyState extends State<ContentBody> {
       return;
     }
     setState(() {
-      for (final element in list) {
-        element['color'] = '0xFFFFFFFF';
-        element['bgc'] = '0xFFFF9800';
-      }
+      _highlightedOperator = null;
       if (action == '重置') {
         sums = total = '0';
         flag = '';
@@ -610,8 +643,7 @@ class ContentBodyState extends State<ContentBody> {
       total = sums;
       flag = action;
       tag = 1;
-      list[index]['bgc'] = '0xFFFFFFFF';
-      list[index]['color'] = '0xFFFF9800';
+      _highlightedOperator = index;
     });
   }
 }

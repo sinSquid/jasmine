@@ -144,16 +144,19 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
                     bottom: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.pink.shade100,
+                    color: Theme.of(context).colorScheme.surfaceContainer,
                     border: Border.all(
                       style: BorderStyle.solid,
-                      color: Colors.pink.shade400,
+                      color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                     borderRadius: const BorderRadius.all(Radius.circular(30)),
                   ),
                   child: CcText(
                     e,
-                    style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                     strutStyle: const StrutStyle(height: 1.4),
                   ),
                 ),
@@ -226,11 +229,11 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
           onPressed: () {
             _push(create, e.id, 0);
           },
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           child: CcBuilder(
             (context) => Text(
               e.sort + (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),
-              style: const TextStyle(color: Colors.black),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
             ),
           ),
         );

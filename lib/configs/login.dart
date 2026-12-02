@@ -215,7 +215,7 @@ Future loginDialog(BuildContext context) async {
       return Container(
         width: 30,
         height: 30,
-        color: Colors.black.withOpacity(.1),
+        color: Theme.of(context).colorScheme.scrim.withValues(alpha: .1),
         child: Center(child: _LoginDialog()),
       );
     },
@@ -225,7 +225,7 @@ Future loginDialog(BuildContext context) async {
 Future showLoginAgreementBottomSheet(BuildContext context) async {
   await showMaterialModalBottomSheet(
     context: context,
-    backgroundColor: const Color(0xAA000000),
+    backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (context) {
       return SizedBox(
         height: MediaQuery.of(context).size.height * (.6),
@@ -276,7 +276,9 @@ class _LoginAgreementSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final bodyStyle = textTheme.bodyMedium;
-    final captionStyle = textTheme.bodySmall?.copyWith(color: Colors.grey);
+    final captionStyle = textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
@@ -324,10 +326,7 @@ class _LoginAgreementSheet extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text("4. 我们可能在必要时更新协议内容；更新后继续使用视为您接受更新。", style: bodyStyle),
                   const SizedBox(height: 12),
-                  Text(
-                    "* 若您不同意上述条款，请停止登录并退出使用。",
-                    // style: captionStyle,
-                  ),
+                  Text("* 若您不同意上述条款，请停止登录并退出使用。", style: captionStyle),
                 ],
               ),
             ),
@@ -336,11 +335,12 @@ class _LoginAgreementSheet extends StatelessWidget {
               child: SizedBox(
                 width: double.infinity,
                 child: MaterialButton(
-                  color: Colors.orange.shade700,
+                  color: Theme.of(context).colorScheme.primary,
+                  textColor: Theme.of(context).colorScheme.onPrimary,
                   onPressed: () => Navigator.of(context).pop(),
                   child: const Padding(
                     padding: EdgeInsets.all(10),
-                    child: Text("我知道了", style: TextStyle(color: Colors.white)),
+                    child: Text("我知道了"),
                   ),
                 ),
               ),
@@ -421,7 +421,7 @@ class _LoginDialogState extends State<_LoginDialog> {
                   onPressed: () {
                     Navigator.of(context).pop();
                   },
-                  icon: const Icon(TablerIcons.arrowLeft),
+                  icon: const BackButtonIcon(),
                 ),
                 Expanded(child: Container()),
               ],
@@ -469,7 +469,8 @@ class _LoginDialogState extends State<_LoginDialog> {
                 Container(
                   margin: const EdgeInsets.all(10),
                   child: MaterialButton(
-                    color: Colors.orange.shade700,
+                    color: Theme.of(context).colorScheme.primary,
+                    textColor: Theme.of(context).colorScheme.onPrimary,
                     onPressed: () => runUiAction(context, () async {
                       if (_loading || _saving || _loadFailed) return;
                       setState(() => _saving = true);
@@ -487,10 +488,7 @@ class _LoginDialogState extends State<_LoginDialog> {
                     }),
                     child: Container(
                       padding: const EdgeInsets.all(10),
-                      child: const Text(
-                        "保存",
-                        style: TextStyle(color: Colors.white),
-                      ),
+                      child: const Text("保存"),
                     ),
                   ),
                 ),

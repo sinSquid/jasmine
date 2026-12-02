@@ -105,15 +105,20 @@ class _AccessKeyReplaceScreenState extends State<AccessKeyReplaceScreen> {
           else if (_bindUid != _username)
             Column(
               children: [
-                const Text(
+                Text(
                   "该密钥已绑定到其他账号，如需重新绑定，请先解绑或等待重新绑定时间到期",
-                  style: TextStyle(color: Colors.orange),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 if (_reBind > 0)
                   Text(
                     "可重新绑定时间: ${DateTime.fromMillisecondsSinceEpoch(_reBind * 1000)}",
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 const SizedBox(height: 10),
                 ElevatedButton(

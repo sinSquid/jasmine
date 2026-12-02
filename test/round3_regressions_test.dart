@@ -2,10 +2,8 @@ import 'package:jasmine/configs/pager_column_number.dart';
 import 'package:jasmine/configs/pager_controller_mode.dart';
 import 'package:jasmine/configs/pager_cover_rate.dart';
 import 'package:jasmine/configs/pager_view_mode.dart';
-
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';

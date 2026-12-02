@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/screens/components/content_builder.dart';
-
 import '../basic/commons.dart';
 import 'components/comic_download_card.dart';
 import 'components/right_click_pop.dart';

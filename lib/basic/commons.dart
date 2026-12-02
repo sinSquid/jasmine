@@ -261,8 +261,9 @@ Future<void> copyToClipBoard(BuildContext context, String string) async {
 Future<bool> confirmDialog(
   BuildContext context,
   String title,
-  String content,
-) async {
+  String content, {
+  bool destructive = false,
+}) async {
   if (!context.mounted) return false;
   return await showDialog(
         context: context,
@@ -280,6 +281,9 @@ Future<bool> confirmDialog(
             ),
             new MaterialButton(
               child: new Text('确定'),
+              textColor: destructive
+                  ? Theme.of(context).colorScheme.error
+                  : null,
               onPressed: () {
                 Navigator.of(context).pop(true);
               },

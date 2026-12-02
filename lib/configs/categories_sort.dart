@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:event/event.dart';
 import 'package:flutter/material.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/screens/components/content_error.dart';
 
@@ -200,7 +201,10 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
                         borderRadius: BorderRadius.all(
                           Radius.circular(imageRs),
                         ),
-                        child: Container(color: Colors.black, child: widget),
+                        child: Container(
+                          color: Theme.of(context).colorScheme.surfaceContainer,
+                          child: widget,
+                        ),
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.all(
@@ -212,24 +216,24 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
                       Container(
                         width: imageSize,
                         height: imageSize,
-                        color: Colors.black.withOpacity(.6),
+                        color: ReaderColors.overlay,
                         margin: const EdgeInsets.all(4.0),
                       ),
                     if (_categoriesSort.contains(id))
                       Container(
                         width: imageSize,
                         height: imageSize,
-                        color: Colors.black.withOpacity(.2),
+                        color: ReaderColors.overlay.withValues(alpha: .3),
                         margin: const EdgeInsets.all(4.0),
                       ),
                     if (_categoriesSort.contains(id))
                       Container(
-                        color: Colors.black.withOpacity(.2),
+                        color: ReaderColors.overlay.withValues(alpha: .3),
                         padding: const EdgeInsets.all(10),
                         child: Text(
                           "${_categoriesSort.indexOf(id) + 1}",
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: ReaderColors.foreground,
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
                           ),
@@ -256,7 +260,7 @@ class _CategoriesSortPanelState extends State<CategoriesSortPanel> {
             child: Text(
               value.name.isEmpty ? '?' : value.name.characters.first,
               style: const TextStyle(
-                color: Colors.white,
+                color: ReaderColors.foreground,
                 fontWeight: FontWeight.bold,
                 fontSize: 22,
               ),

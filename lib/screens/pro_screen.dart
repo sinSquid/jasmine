@@ -1,14 +1,11 @@
 import 'package:jasmine/basic/ui_action.dart';
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 import '../basic/commons.dart';
-
 import 'package:jasmine/basic/log.dart';
-
 import '../basic/methods.dart';
 import '../configs/is_pro.dart';
 import 'access_key_replace_screen.dart';
@@ -70,7 +67,7 @@ class _ProScreenState extends State<ProScreen> {
               child: Icon(
                 isPro ? TablerIcons.boltFilled : TablerIcons.bolt,
                 size: min / 3,
-                color: Colors.grey.shade500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -183,30 +180,32 @@ class _ProScreenState extends State<ProScreen> {
       List<TextSpan> append = [];
       if (proInfoPat.bindUid == "") {
         append.add(
-          const TextSpan(
+          TextSpan(
             text: "\n(点击绑定到当前账号)",
-            style: TextStyle(color: Colors.blue),
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
           ),
         );
       } else if (proInfoPat.bindUid != _username) {
         append.add(
-          const TextSpan(
+          TextSpan(
             text: "\n(已绑定到其他账号，点击重新绑定)",
-            style: TextStyle(color: Colors.red),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         );
       } else if (proInfoPat.isPro == false) {
         append.add(
-          const TextSpan(
+          TextSpan(
             text: "\n(未检测到发电状态)",
-            style: TextStyle(color: Colors.orange),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         );
       } else {
         append.add(
-          const TextSpan(
+          TextSpan(
             text: "\n(正常)",
-            style: TextStyle(color: Colors.green),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
         );
       }

@@ -146,9 +146,7 @@ class _UserScreenState extends State<UserScreen>
     }
     return Container(
       height: 200,
-      color: Theme.of(context).brightness == Brightness.light
-          ? Colors.grey.shade200
-          : Colors.grey.shade800,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Center(child: child),
     );
   }
@@ -161,9 +159,9 @@ class _UserScreenState extends State<UserScreen>
       child: Container(
         padding: const EdgeInsets.only(left: 15, right: 15, top: 8, bottom: 8),
         decoration: BoxDecoration(
-          color: Colors.orange.shade700,
+          color: Theme.of(context).colorScheme.primary,
           border: Border.all(
-            color: Colors.black,
+            color: Theme.of(context).colorScheme.outlineVariant,
             style: BorderStyle.solid,
             width: .5,
           ),
@@ -171,9 +169,9 @@ class _UserScreenState extends State<UserScreen>
         ),
         child: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
             fontWeight: FontWeight.normal,
           ),
         ),
@@ -188,9 +186,9 @@ class _UserScreenState extends State<UserScreen>
             ? constraints.maxWidth
             : constraints.maxHeight;
         return Icon(
-          TablerIcons.refresh,
-          size: size * .5,
-          color: Colors.white.withOpacity(.5),
+          TablerIcons.loader2,
+          size: size.clamp(24.0, 40.0),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         );
       },
     );
@@ -220,19 +218,19 @@ class _UserScreenState extends State<UserScreen>
       child: Container(
         padding: const EdgeInsets.only(left: 15, right: 15, top: 8, bottom: 8),
         decoration: BoxDecoration(
-          color: Colors.red.shade700,
+          color: Theme.of(context).colorScheme.errorContainer,
           border: Border.all(
-            color: Colors.black,
+            color: Theme.of(context).colorScheme.outlineVariant,
             style: BorderStyle.solid,
             width: .5,
           ),
           borderRadius: const BorderRadius.all(Radius.circular(4)),
         ),
-        child: const Text(
+        child: Text(
           "查看错误",
           style: TextStyle(
             fontSize: 16,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onErrorContainer,
             fontWeight: FontWeight.normal,
           ),
         ),
@@ -241,10 +239,8 @@ class _UserScreenState extends State<UserScreen>
   }
 
   Widget _buildSelfInfoCard() {
-    final brightness = Theme.of(context).brightness;
-    final statusColor = brightness == Brightness.light
-        ? Colors.black54
-        : Colors.white70;
+    final colors = Theme.of(context).colorScheme;
+    final statusColor = colors.onSurfaceVariant;
     final statusStyle =
         (Theme.of(context).textTheme.bodySmall ?? const TextStyle()).copyWith(
           fontSize: 12,
@@ -261,11 +257,7 @@ class _UserScreenState extends State<UserScreen>
             children: [
               CcText(
                 selfInfo.username,
-                style: TextStyle(
-                  color: brightness == Brightness.light
-                      ? Colors.black87
-                      : Colors.white,
-                ),
+                style: TextStyle(color: colors.onSurface),
               ),
               const SizedBox(width: 6),
               GestureDetector(

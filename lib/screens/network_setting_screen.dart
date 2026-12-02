@@ -1,9 +1,7 @@
 import 'dart:io';
-
 import '../basic/ui_action.dart';
 import '../configs/Authentication.dart';
 import '../configs/android_version.dart';
-
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/comment_seal.dart';

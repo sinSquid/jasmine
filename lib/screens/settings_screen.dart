@@ -1,6 +1,5 @@
 import 'package:jasmine/configs/is_pro.dart';
 import 'package:jasmine/basic/ui_action.dart';
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -179,7 +178,12 @@ class _SettingsState extends State<SettingsScreen> {
   }
 
   Future<void> _deleteStartupImage(BuildContext context) async {
-    if (!await confirmDialog(context, "删除启动图", "确定删除当前启动图吗?")) {
+    if (!await confirmDialog(
+      context,
+      "删除启动图",
+      "确定删除当前启动图吗?",
+      destructive: true,
+    )) {
       return;
     }
     try {

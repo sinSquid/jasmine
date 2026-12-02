@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 import '../basic/commons.dart';
-
 import 'package:jasmine/basic/log.dart';
-
 import '../basic/methods.dart';
 import '../configs/is_pro.dart';
 import 'components/right_click_pop.dart';
@@ -56,7 +54,7 @@ class _ProScreenState extends State<ProOhScreen> {
               child: Icon(
                 isPro ? TablerIcons.boltFilled : TablerIcons.bolt,
                 size: min / 3,
-                color: Colors.grey.shade500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),

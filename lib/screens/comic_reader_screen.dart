@@ -1,11 +1,8 @@
 import 'package:jasmine/basic/ui_action.dart';
-
 import 'dart:async';
-
 import '../basic/debounced_writer.dart';
 import '../basic/reader_system_ui.dart';
 import '../basic/reader_image_dimensions.dart';
-
 import 'dart:io';
 import 'dart:math';
 
@@ -27,6 +24,8 @@ import 'package:jasmine/configs/reader_type.dart';
 import 'package:jasmine/configs/reader_side_inset.dart';
 import 'package:jasmine/configs/reader_wheel.dart';
 import 'package:jasmine/configs/reader_zoom_scale.dart';
+import 'package:jasmine/configs/theme.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 import 'package:jasmine/configs/two_page_direction.dart';
 import 'package:jasmine/screens/components/content_error.dart';
 import 'package:jasmine/screens/components/content_loading.dart';
@@ -149,7 +148,7 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
           );
         }
         final screen = Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: ReaderColors.canvas,
           body: _ComicReader(
             progressReady: _progressReady,
             comicId: widget.comic.id,
@@ -192,7 +191,10 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
             fullScreenOnInit: widget.fullScreenOnInit,
           ),
         );
-        return _readerKeyboardHolder(screen);
+        return Theme(
+          data: readerControlsTheme,
+          child: _readerKeyboardHolder(screen),
+        );
       },
     );
   }
@@ -498,12 +500,12 @@ abstract class _ComicReaderState extends State<_ComicReader> {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0x88000000),
+          color: ReaderColors.overlay,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
           "${_slider + 1} / ${widget.chapter.images.length}",
-          style: const TextStyle(color: Colors.white, fontSize: 30),
+          style: const TextStyle(color: ReaderColors.foreground, fontSize: 30),
         ),
       ),
     );
@@ -533,7 +535,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                   topLeft: Radius.circular(10),
                   bottomLeft: Radius.circular(10),
                 ),
-                color: Color(0x88000000),
+                color: ReaderColors.overlay,
               ),
               child: GestureDetector(
                 onTap: () {
@@ -542,7 +544,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                 child: Icon(
                   _fullScreen ? TablerIcons.minimize : TablerIcons.maximize,
                   size: 30,
-                  color: Colors.white,
+                  color: ReaderColors.foreground,
                 ),
               ),
             ),
@@ -568,7 +570,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                 topRight: Radius.circular(10),
                 bottomRight: Radius.circular(10),
               ),
-              color: Color(0x88000000),
+              color: ReaderColors.overlay,
             ),
             child: GestureDetector(
               onTap: () {
@@ -577,7 +579,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
               child: Icon(
                 _fullScreen ? TablerIcons.minimize : TablerIcons.maximize,
                 size: 30,
-                color: Colors.white,
+                color: ReaderColors.foreground,
               ),
             ),
           ),
@@ -683,14 +685,14 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                 ? Container()
                 : Container(
                     height: 45,
-                    color: const Color(0x88000000),
+                    color: ReaderColors.overlay,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Container(width: 15),
                         IconButton(
                           icon: const Icon(TablerIcons.maximize),
-                          color: Colors.white,
+                          color: ReaderColors.foreground,
                           onPressed: () {
                             _onFullScreenChange(!_fullScreen);
                           },
@@ -700,7 +702,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
                         Container(width: 10),
                         IconButton(
                           icon: const Icon(TablerIcons.playerSkipForward),
-                          color: Colors.white,
+                          color: ReaderColors.foreground,
                           onPressed: _onNextAction,
                         ),
                         Container(width: 15),
@@ -710,7 +712,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
             _fullScreen
                 ? Container()
                 : Container(
-                    color: const Color(0x88000000),
+                    color: ReaderColors.overlay,
                     child: SafeArea(top: false, child: Container()),
                   ),
           ],
@@ -782,7 +784,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
               width: 35,
               height: 300,
               decoration: const BoxDecoration(
-                color: Color(0x66000000),
+                color: ReaderColors.overlay,
                 borderRadius: BorderRadius.only(
                   topRight: Radius.circular(10),
                   bottomRight: Radius.circular(10),
@@ -809,7 +811,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
               width: 35,
               height: 300,
               decoration: const BoxDecoration(
-                color: Color(0x66000000),
+                color: ReaderColors.overlay,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(10),
                   bottomLeft: Radius.circular(10),
@@ -861,11 +863,11 @@ abstract class _ComicReaderState extends State<_ComicReader> {
       trackBar: FlutterSliderTrackBar(
         inactiveTrackBar: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          color: Colors.grey.shade300,
+          color: ReaderColors.secondary,
         ),
         activeTrackBar: BoxDecoration(
           borderRadius: BorderRadius.circular(4),
-          color: Theme.of(context).colorScheme.secondary,
+          color: ReaderColors.accent,
         ),
       ),
       step: const FlutterSliderStep(step: 1, isPercentRange: false),
@@ -876,7 +878,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
   Future _onChooseEp() async {
     showMaterialModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xAA000000),
+      backgroundColor: ReaderColors.panel,
       builder: (context) {
         return SizedBox(
           height: MediaQuery.of(context).size.height * (.45),
@@ -892,7 +894,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
     final openedType = currentReaderType;
     await showMaterialModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xAA000000),
+      backgroundColor: ReaderColors.panel,
       builder: (context) {
         return SizedBox(
           height: MediaQuery.of(context).size.height * .45,
@@ -1029,7 +1031,7 @@ class _EpChooserState extends State<_EpChooser> {
   Widget build(BuildContext context) {
     if (widget.chapter.series.isEmpty) {
       return const Center(
-        child: Text("无章节可选择", style: TextStyle(color: Colors.white)),
+        child: Text("无章节可选择", style: TextStyle(color: ReaderColors.foreground)),
       );
     }
 
@@ -1044,11 +1046,9 @@ class _EpChooserState extends State<_EpChooser> {
         return Container(
           margin: const EdgeInsets.only(left: 15, right: 15, top: 5, bottom: 5),
           decoration: BoxDecoration(
-            color: widget.chapter.id == e.id
-                ? Colors.grey.withAlpha(100)
-                : null,
+            color: widget.chapter.id == e.id ? ReaderColors.selection : null,
             border: Border.all(
-              color: const Color(0xff484c60),
+              color: ReaderColors.divider,
               style: BorderStyle.solid,
               width: .5,
             ),
@@ -1058,7 +1058,7 @@ class _EpChooserState extends State<_EpChooser> {
               Navigator.of(context).pop();
               widget.onChangeEp(e.id, false);
             },
-            textColor: Colors.white,
+            textColor: ReaderColors.foreground,
             child: Text(e.sort + (e.name == "" ? "" : (" - ${e.name}"))),
           ),
         );
@@ -1159,7 +1159,7 @@ class _SettingPanelState extends State<_SettingPanel> {
               if (mounted) setState(() {});
             },
           ),
-        const Divider(color: Colors.white24),
+        const Divider(color: ReaderColors.divider),
         _chooseTile(
           icon: TablerIcons.mouse,
           title: "滚轮翻页方式",
@@ -1204,7 +1204,7 @@ class _SettingPanelState extends State<_SettingPanel> {
             if (mounted) setState(() {});
           },
         ),
-        const Divider(color: Colors.white24),
+        const Divider(color: ReaderColors.divider),
         _chooseTile(
           icon: TablerIcons.spacingHorizontal,
           title: "两侧留白方式",
@@ -1301,7 +1301,7 @@ class _SettingPanelState extends State<_SettingPanel> {
             if (mounted) setState(() {});
           },
         ),
-        const Divider(color: Colors.white24),
+        const Divider(color: ReaderColors.divider),
         _switchTile(
           icon: TablerIcons.clock,
           title: "取消键盘或音量翻页动画",
@@ -1322,8 +1322,11 @@ class _SettingPanelState extends State<_SettingPanel> {
     required FutureOr<void> Function() onTap,
   }) {
     return ListTile(
-      leading: Icon(icon, color: Colors.white),
-      title: Text(title, style: const TextStyle(color: Colors.white)),
+      leading: Icon(icon, color: ReaderColors.foreground),
+      title: Text(
+        title,
+        style: const TextStyle(color: ReaderColors.foreground),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1334,11 +1337,11 @@ class _SettingPanelState extends State<_SettingPanel> {
               textAlign: TextAlign.right,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white70),
+              style: const TextStyle(color: ReaderColors.secondary),
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(TablerIcons.chevronRight, color: Colors.white70),
+          const Icon(TablerIcons.chevronRight, color: ReaderColors.secondary),
         ],
       ),
       onTap: _saving ? null : () => _saveSetting(onTap),
@@ -1352,12 +1355,15 @@ class _SettingPanelState extends State<_SettingPanel> {
     required FutureOr<void> Function(bool) onChanged,
   }) {
     return ListTile(
-      leading: Icon(icon, color: Colors.white),
-      title: Text(title, style: const TextStyle(color: Colors.white)),
+      leading: Icon(icon, color: ReaderColors.foreground),
+      title: Text(
+        title,
+        style: const TextStyle(color: ReaderColors.foreground),
+      ),
       trailing: Switch(
         value: value,
         onChanged: _saving ? null : (v) => _saveSetting(() => onChanged(v)),
-        activeThumbColor: Theme.of(context).colorScheme.secondary,
+        activeThumbColor: ReaderColors.accent,
       ),
     );
   }
@@ -1373,8 +1379,11 @@ class _SettingPanelState extends State<_SettingPanel> {
     required FutureOr<void> Function(double) onChanged,
   }) {
     return ListTile(
-      leading: Icon(icon, color: Colors.white),
-      title: Text(title, style: const TextStyle(color: Colors.white)),
+      leading: Icon(icon, color: ReaderColors.foreground),
+      title: Text(
+        title,
+        style: const TextStyle(color: ReaderColors.foreground),
+      ),
       subtitle: Row(
         children: [
           Expanded(
@@ -1396,7 +1405,10 @@ class _SettingPanelState extends State<_SettingPanel> {
               _drafts.containsKey(title)
                   ? _drafts[title]!.toStringAsFixed(1)
                   : valueLabel,
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              style: const TextStyle(
+                color: ReaderColors.secondary,
+                fontSize: 13,
+              ),
               textAlign: TextAlign.end,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -1560,7 +1572,7 @@ class _ComicReaderWebToonState extends _ComicReaderState
   @override
   Widget _buildViewer() {
     return Container(
-      decoration: const BoxDecoration(color: Colors.black),
+      decoration: const BoxDecoration(color: ReaderColors.canvas),
       child: _buildList(),
     );
   }
@@ -1663,7 +1675,7 @@ class _ComicReaderWebToonState extends _ComicReaderState
             Navigator.of(context).pop();
           }
         },
-        textColor: Colors.white,
+        textColor: ReaderColors.foreground,
         child: Container(
           padding: const EdgeInsets.only(top: 40, bottom: 40),
           child: Text(super._hasNextEp() ? '下一章' : '结束阅读'),
@@ -1933,7 +1945,7 @@ class _ComicReaderGalleryState extends _ComicReaderState
               ? Axis.vertical
               : Axis.horizontal,
           reverse: widget.readerDirection == ReaderDirection.rightToLeft,
-          backgroundDecoration: const BoxDecoration(color: Colors.black),
+          backgroundDecoration: const BoxDecoration(color: ReaderColors.canvas),
           loadingBuilder: (context, event) => LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
               return buildLoading(
@@ -2071,7 +2083,7 @@ class _ComicReaderGalleryState extends _ComicReaderState
               topLeft: Radius.circular(10),
               bottomLeft: Radius.circular(10),
             ),
-            color: Color(0x88000000),
+            color: ReaderColors.overlay,
           ),
           child: GestureDetector(
             onTap: () {
@@ -2083,7 +2095,7 @@ class _ComicReaderGalleryState extends _ComicReaderState
             },
             child: Text(
               super._hasNextEp() ? '下一章' : '结束阅读',
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: ReaderColors.foreground),
             ),
           ),
         ),
@@ -2223,7 +2235,7 @@ class _ListViewReaderState extends _ComicReaderState
   @override
   Widget _buildViewer() {
     return Container(
-      decoration: const BoxDecoration(color: Colors.black),
+      decoration: const BoxDecoration(color: ReaderColors.canvas),
       child: _buildList(),
     );
   }
@@ -2351,7 +2363,7 @@ class _ListViewReaderState extends _ComicReaderState
             Navigator.of(context).pop();
           }
         },
-        textColor: Colors.white,
+        textColor: ReaderColors.foreground,
         child: Container(
           padding: const EdgeInsets.only(top: 40, bottom: 40),
           child: Text(super._hasNextEp() ? '下一章' : '结束阅读'),
@@ -2400,7 +2412,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
           reverse: widget.readerDirection == ReaderDirection.rightToLeft,
           onPageChanged: _onGalleryPageChange,
           scaleStateChangedCallback: _onScaleState,
-          backgroundDecoration: const BoxDecoration(color: Colors.black),
+          backgroundDecoration: const BoxDecoration(color: ReaderColors.canvas),
         );
         return _watchGallery(context, viewport.biggest, 2, gallery);
       },
@@ -2587,7 +2599,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
               topLeft: Radius.circular(10),
               bottomLeft: Radius.circular(10),
             ),
-            color: Color(0x88000000),
+            color: ReaderColors.overlay,
           ),
           child: GestureDetector(
             onTap: () {
@@ -2599,7 +2611,7 @@ class _TwoPageGalleryReaderState extends _ComicReaderState
             },
             child: Text(
               _hasNextEp() ? '下一章' : '结束阅读',
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: ReaderColors.foreground),
             ),
           ),
         ),

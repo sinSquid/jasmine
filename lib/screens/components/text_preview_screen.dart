@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/app_font_size.dart';
-
 import '../../basic/commons.dart';
-
 import 'package:jasmine/configs/content_convert.dart';
 
 class TextPreviewScreen extends StatefulWidget {

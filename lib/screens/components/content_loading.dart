@@ -22,7 +22,9 @@ class ContentLoading extends StatelessWidget {
                 height: min / 2,
                 child: CircularProgressIndicator(
                   color: theme.colorScheme.secondary,
-                  backgroundColor: Colors.grey[100],
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHigh,
                 ),
               ),
               Container(height: min / 10),

@@ -29,7 +29,11 @@ Widget exportRenameSetting() {
               }),
         title: Text(
           "导出的时候重新命名",
-          style: TextStyle(color: !isPro ? Colors.grey : null),
+          style: TextStyle(
+            color: !isPro
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : null,
+          ),
         ),
       );
     },

@@ -21,6 +21,7 @@ class ItemBuilder<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         var _maxWidth = constraints.maxWidth;
@@ -37,9 +38,20 @@ class ItemBuilder<T> extends StatelessWidget {
                   width: _maxWidth,
                   height: _loadingHeight,
                   child: Center(
-                    child: Icon(
-                      TablerIcons.refreshAlert,
-                      size: _loadingHeight / 1.5,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            TablerIcons.refreshAlert,
+                            color: colors.error,
+                            size: 28,
+                          ),
+                          const SizedBox(height: 6),
+                          Text('重试', style: TextStyle(color: colors.error)),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -50,7 +62,11 @@ class ItemBuilder<T> extends StatelessWidget {
                 width: _maxWidth,
                 height: _loadingHeight,
                 child: Center(
-                  child: Icon(TablerIcons.loader2, size: _loadingHeight / 1.5),
+                  child: Icon(
+                    TablerIcons.loader2,
+                    color: colors.onSurfaceVariant,
+                    size: 28,
+                  ),
                 ),
               );
             }

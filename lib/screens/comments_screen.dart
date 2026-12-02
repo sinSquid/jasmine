@@ -112,7 +112,10 @@ class _SelfCommentListState extends State<SelfCommentList> {
     return Center(
       child: Text(
         "请先登录",
-        style: TextStyle(fontSize: 20, color: Colors.grey.shade600),
+        style: TextStyle(
+          fontSize: 20,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

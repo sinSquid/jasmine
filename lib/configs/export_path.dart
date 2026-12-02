@@ -52,8 +52,9 @@ Widget displayExportPathInfo() {
         return Container(
           margin: const EdgeInsets.all(15),
           padding: const EdgeInsets.all(15),
-          color: (Theme.of(context).textTheme.bodyMedium?.color ?? Colors.black)
-              .withOpacity(.01),
+          color: Theme.of(
+            context,
+          ).colorScheme.onSurfaceVariant.withOpacity(.01),
           child: const Text("您正在使用iOS设备:\n导出到文件的内容请打开系统自带文件管理进行浏览"),
         );
       }
@@ -74,10 +75,9 @@ Widget displayExportPathInfo() {
                   Container(
                     margin: const EdgeInsets.all(15),
                     padding: const EdgeInsets.all(15),
-                    color:
-                        (Theme.of(context).textTheme.bodyMedium?.color ??
-                                Colors.black)
-                            .withOpacity(.01),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant.withOpacity(.01),
                     child: const Text(
                       "您正在使用安卓设备:\n如果不能成功导出并且提示权限不足, 可以尝试在Download或Document下建立子目录进行导出",
                     ),

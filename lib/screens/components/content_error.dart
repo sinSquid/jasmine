@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/log.dart';
-
 import 'error_types.dart';
 
 class ContentError extends StatelessWidget {
@@ -67,7 +66,7 @@ class ContentError extends StatelessWidget {
                       child: Icon(
                         iconData,
                         size: iconSize,
-                        color: Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.error,
                       ),
                     ),
                     Container(height: min / 10),

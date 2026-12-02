@@ -6,6 +6,7 @@ import 'package:jasmine/basic/navigator.dart';
 import 'package:jasmine/configs/content_convert.dart';
 import 'package:jasmine/configs/login.dart';
 import 'package:jasmine/configs/pager_cover_rate.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 import 'package:jasmine/screens/comic_search_screen.dart';
 import 'package:jasmine/screens/components/comic_info_card.dart';
 import 'package:jasmine/screens/components/comic_list.dart';
@@ -84,6 +85,8 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
 
   Widget buildScreen(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final accents = JasmineColors.of(context);
     final albumFuture = _albumFuture;
     return Scaffold(
       appBar: AppBar(
@@ -123,6 +126,8 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                         ),
                       );
                     },
+                    tooltip: '下载',
+                    color: accents.download.foreground,
                     icon: const Icon(TablerIcons.download),
                   );
                 },
@@ -142,6 +147,10 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                     );
                   }
                   return IconButton(
+                    tooltip: snapshot.requireData.isFavorite ? '取消收藏' : '收藏',
+                    color: snapshot.requireData.isFavorite
+                        ? accents.favorite.foreground
+                        : colors.onSurfaceVariant,
                     onPressed: () {
                       _changeFavourite(snapshot.requireData);
                     },
@@ -231,15 +240,9 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                             children: [
                               Container(
                                 height: 40,
-                                color: theme.colorScheme.secondary.withOpacity(
-                                  .025,
-                                ),
+                                color: colors.surface,
                                 child: TabBar(
                                   tabs: _tabs,
-                                  indicatorColor: theme.colorScheme.secondary,
-                                  labelColor: theme.colorScheme.secondary,
-                                  unselectedLabelColor:
-                                      theme.textTheme.bodyMedium?.color,
                                   onTap: (val) async {
                                     setState(() {
                                       _tabIndex = val;
@@ -299,16 +302,19 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
                     bottom: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.pink.shade100,
+                    color: Theme.of(context).colorScheme.surfaceContainer,
                     border: Border.all(
                       style: BorderStyle.solid,
-                      color: Colors.pink.shade400,
+                      color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                     borderRadius: const BorderRadius.all(Radius.circular(30)),
                   ),
                   child: CcText(
                     e,
-                    style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                     strutStyle: const StrutStyle(height: 1.4),
                   ),
                 ),
@@ -418,10 +424,7 @@ class _ComicSerialsState extends State<_ComicSerials> {
             onPressed: () {
               _push(widget.comicSimple, widget.album.series, e.id, 0);
             },
-            color: Theme.of(context).colorScheme.brightness == Brightness.light
-                ? Colors.white
-                : Theme.of(context).textTheme.bodyMedium?.color
-                      ?.withOpacity(.17),
+            color: Theme.of(context).colorScheme.surfaceContainer,
             child: CcBuilder(
               (context) => Text(
                 e.sort + (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),
@@ -447,10 +450,7 @@ class _ComicSerialsState extends State<_ComicSerials> {
             onPressed: () {
               _push(widget.comicSimple, widget.album.series, e.id, 0);
             },
-            color: Theme.of(context).colorScheme.brightness == Brightness.light
-                ? Colors.white
-                : Theme.of(context).textTheme.bodyMedium?.color
-                      ?.withOpacity(.17),
+            color: Theme.of(context).colorScheme.surfaceContainer,
             child: CcBuilder(
               (context) => Text(
                 e.sort + (e.name == "" ? "" : (" - ${ccConvert(e.name)}")),

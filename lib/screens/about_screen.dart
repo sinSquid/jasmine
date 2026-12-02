@@ -3,7 +3,6 @@ import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/configs/versions.dart';
 import 'package:jasmine/screens/components/badge.dart';
-
 import 'components/right_click_pop.dart';
 
 class AboutScreen extends StatefulWidget {
@@ -125,7 +124,10 @@ class _AboutState extends State<AboutScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
       child: GestureDetector(
-        child: const Text("去下载地址", style: TextStyle(color: Colors.blue)),
+        child: Text(
+          "去下载地址",
+          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+        ),
         onTap: () async {
           await openUrl(latestDownloadUrl());
         },

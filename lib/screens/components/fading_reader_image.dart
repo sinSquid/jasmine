@@ -17,9 +17,8 @@ class ReaderImagePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Reader canvases can be black even when the surrounding app is light.
-    // Neutral gray remains visible against both without a bright loading flash.
-    const color = Color(0xFF8A8A8A);
+    final colors = Theme.of(context).colorScheme;
+    final color = colors.onSurfaceVariant;
     return SizedBox(
       width: width,
       height: height,
@@ -31,9 +30,9 @@ class ReaderImagePlaceholder extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                color.withValues(alpha: 0.10),
-                color.withValues(alpha: 0.18),
-                color.withValues(alpha: 0.10),
+                colors.surfaceContainerLow,
+                colors.surfaceContainerHigh,
+                colors.surfaceContainerLow,
               ],
             ),
           ),
@@ -46,11 +45,7 @@ class ReaderImagePlaceholder extends StatelessWidget {
                   .clamp(0.0, constraints.biggest.shortestSide)
                   .toDouble();
               return Center(
-                child: Icon(
-                  TablerIcons.photo,
-                  size: size,
-                  color: color.withValues(alpha: 0.65),
-                ),
+                child: Icon(TablerIcons.photo, size: size, color: color),
               );
             },
           ),
@@ -427,7 +422,7 @@ class _FadingReaderImageState extends State<FadingReaderImage>
   Widget _errorPanel(ColorScheme colors) => _scaledStatus((constraints) {
     if (constraints.maxWidth < 180 || constraints.maxHeight < 140) {
       return Material(
-        color: colors.surface.withValues(alpha: 0.85),
+        color: colors.errorContainer,
         shape: const CircleBorder(),
         child: IconButton(
           tooltip: '图片加载失败，重试',
@@ -437,8 +432,9 @@ class _FadingReaderImageState extends State<FadingReaderImage>
             height: constraints.maxHeight.clamp(0, 40).toDouble(),
           ),
           padding: EdgeInsets.zero,
+          color: colors.onErrorContainer,
           icon: Icon(
-            TablerIcons.refresh,
+            TablerIcons.refreshAlert,
             size: constraints.biggest.shortestSide.clamp(0, 20).toDouble(),
           ),
         ),
@@ -447,16 +443,19 @@ class _FadingReaderImageState extends State<FadingReaderImage>
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Material(
-        color: colors.surface.withValues(alpha: 0.85),
+        color: colors.errorContainer,
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(TablerIcons.photoOff),
-              const Text('图片加载失败'),
+              Icon(TablerIcons.photoOff, color: colors.onErrorContainer),
+              Text('图片加载失败', style: TextStyle(color: colors.onErrorContainer)),
               TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.onErrorContainer,
+                ),
                 onPressed: _retrying ? null : _retry,
                 icon: const Icon(TablerIcons.refresh),
                 label: const Text('重试'),
@@ -520,12 +519,13 @@ class _FadingReaderImageState extends State<FadingReaderImage>
                 padding: EdgeInsets.all(8 * _statusScale),
                 child: _scaledStatus(
                   (constraints) => Material(
-                    color: colors.surface.withValues(alpha: 0.85),
+                    color: colors.errorContainer,
                     shape: const CircleBorder(),
                     child: IconButton(
                       tooltip: '高清加载失败，重试',
                       onPressed: _retrying ? null : _retry,
-                      icon: const Icon(TablerIcons.refresh, size: 20),
+                      color: colors.onErrorContainer,
+                      icon: const Icon(TablerIcons.refreshAlert, size: 20),
                     ),
                   ),
                   alignment: Alignment.bottomRight,

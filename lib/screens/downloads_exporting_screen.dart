@@ -127,9 +127,9 @@ class _DownloadsExportingScreenState extends State<DownloadsExportingScreen> {
           return Container(
             width: constraints.maxWidth,
             padding: const EdgeInsets.all(15),
-            color:
-                (Theme.of(context).textTheme.bodyMedium?.color ?? Colors.black)
-                    .withOpacity(.05),
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurfaceVariant.withOpacity(.05),
             child: Text(text, textAlign: TextAlign.center),
           );
         },

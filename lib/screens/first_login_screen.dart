@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
-
 import '../basic/commons.dart';
 import '../configs/versions.dart';
 import 'components/content_loading.dart';

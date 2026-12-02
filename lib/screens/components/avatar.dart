@@ -20,7 +20,7 @@ class Avatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: theme.colorScheme.secondary,
+          color: theme.colorScheme.outlineVariant,
           style: BorderStyle.solid,
           width: _avatarBorderSize,
         ),
@@ -30,9 +30,7 @@ class Avatar extends StatelessWidget {
         child: photoName == "?v=0?v="
             ? Icon(
                 TablerIcons.clock,
-                color: Theme.of(context).brightness == Brightness.light
-                    ? Colors.black54
-                    : Colors.white,
+                color: theme.colorScheme.onSurfaceVariant,
                 size: size,
               )
             : JMPhotoImage(photoName: photoName, width: size, height: size),

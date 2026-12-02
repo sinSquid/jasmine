@@ -165,16 +165,19 @@ class _ComicFloatingSearchBarScreenState
                 bottom: 3,
               ),
               decoration: BoxDecoration(
-                color: Colors.pink.shade100,
+                color: Theme.of(context).colorScheme.surfaceContainer,
                 border: Border.all(
                   style: BorderStyle.solid,
-                  color: Colors.pink.shade400,
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
                 borderRadius: const BorderRadius.all(Radius.circular(30)),
               ),
               child: Text(
                 e.searchQuery,
-                style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
                 strutStyle: const StrutStyle(height: 1.4),
               ),
             ),
@@ -211,16 +214,19 @@ class _ComicFloatingSearchBarScreenState
                   bottom: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.pink.shade100,
+                  color: Theme.of(context).colorScheme.surfaceContainer,
                   border: Border.all(
                     style: BorderStyle.solid,
-                    color: Colors.pink.shade400,
+                    color: Theme.of(context).colorScheme.outlineVariant,
                   ),
                   borderRadius: const BorderRadius.all(Radius.circular(30)),
                 ),
                 child: Text(
                   e,
-                  style: TextStyle(color: Colors.pink.shade500, height: 1.4),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
                   strutStyle: const StrutStyle(height: 1.4),
                 ),
               ),
@@ -242,7 +248,11 @@ class _ComicFloatingSearchBarScreenState
             Expanded(child: Container()),
             IconButton(
               onPressed: _deletingHistory ? null : clear,
-              icon: const Icon(TablerIcons.x, size: 14, color: Colors.grey),
+              icon: Icon(
+                TablerIcons.x,
+                size: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

@@ -4,6 +4,7 @@ import 'package:jasmine/basic/entities.dart';
 import 'package:jasmine/configs/pager_column_number.dart';
 import 'package:jasmine/configs/pager_cover_rate.dart';
 import 'package:jasmine/configs/pager_view_mode.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 import 'package:jasmine/screens/comic_info_screen.dart';
 import 'package:jasmine/screens/components/types.dart';
 
@@ -12,7 +13,6 @@ import '../../configs/content_convert.dart';
 import 'comic_info_card.dart';
 import 'images.dart';
 import 'fading_reader_image.dart';
-
 import 'dart:math' as math;
 
 class ComicList extends StatefulWidget {
@@ -67,7 +67,7 @@ class _ComicListState extends State<ComicList> {
                 alignment: Alignment.bottomCenter,
                 child: Container(
                   height: math.min(40, constraints.maxHeight),
-                  color: Colors.black.withAlpha(180),
+                  color: ReaderColors.overlay,
                   padding: const EdgeInsets.all(3),
                   child: const _ComicPlaceholderText(light: true),
                 ),
@@ -114,9 +114,13 @@ class _ComicListState extends State<ComicList> {
 
   Widget _buildSealedCoverPlaceholder({required BoxConstraints constraints}) {
     return Container(
-      color: Colors.black12,
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: Center(
-        child: Icon(TablerIcons.eyeOff, color: Colors.grey.shade600, size: 26),
+        child: Icon(
+          TablerIcons.eyeOff,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          size: 26,
+        ),
       ),
     );
   }
@@ -366,14 +370,14 @@ class _ComicListState extends State<ComicList> {
                     alignment: Alignment.bottomCenter,
                     child: Container(
                       padding: const EdgeInsets.all(3),
-                      color: Colors.black.withAlpha(180),
+                      color: ReaderColors.overlay,
                       width: constraints.maxWidth,
                       child: CcText(
                         "${widget.data[i].name}\n",
                         maxLines: 2,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: ReaderColors.foreground,
                           height: 1.3,
                         ),
                         strutStyle: const StrutStyle(height: 1.3),
@@ -604,7 +608,7 @@ class _ComicPlaceholderText extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(
     painter: _ComicPlaceholderTextPainter(
       light
-          ? Colors.white.withValues(alpha: 0.32)
+          ? ReaderColors.foreground.withValues(alpha: 0.32)
           : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
       lines,
     ),

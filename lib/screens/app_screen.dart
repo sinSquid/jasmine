@@ -1,10 +1,7 @@
 import '../basic/offline_downloads.dart';
 import '../configs/download_ongoing_notification.dart';
-
 import 'dart:async';
-
 import '../basic/web_dav_sync.dart';
-
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/versions.dart';

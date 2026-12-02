@@ -97,7 +97,7 @@ class _DownloadImportScreenState extends State<DownloadImportScreen> {
               context: context,
               rootDirectory: Directory("/storage/emulated/0"),
               fsType: FilesystemType.file,
-              folderIconColor: Colors.teal,
+              folderIconColor: Theme.of(context).colorScheme.primary,
               allowedExtensions: ['.zip', '.jmi'],
               fileTileSelectMode: FileTileSelectMode.wholeTile,
             );

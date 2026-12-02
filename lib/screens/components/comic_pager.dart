@@ -362,7 +362,7 @@ class _StreamPagerState extends State<_StreamPager> {
             bottom: BorderSide(
               width: .5,
               style: BorderStyle.solid,
-              color: Colors.grey[200]!,
+              color: Theme.of(context).colorScheme.surfaceContainer,
             ),
           ),
         ),
@@ -543,7 +543,7 @@ class _PagerPagerState extends State<_PagerPager> {
             bottom: BorderSide(
               width: .5,
               style: BorderStyle.solid,
-              color: Colors.grey[200]!,
+              color: Theme.of(context).colorScheme.surfaceContainer,
             ),
           ),
         ),

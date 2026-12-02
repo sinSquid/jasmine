@@ -30,7 +30,7 @@ class BrowserBottomSheetAction extends StatelessWidget {
 Future _displayBrowserBottomSheet(BuildContext context) async {
   await showMaterialModalBottomSheet(
     context: context,
-    backgroundColor: const Color(0xAA000000),
+    backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (context) {
       return SizedBox(
         height: MediaQuery.of(context).size.height * (.45),
@@ -175,11 +175,18 @@ class _BrowserBottomSheetState extends State<_BrowserBottomSheet> {
               icon: Column(
                 children: [
                   Container(height: 3),
-                  Icon(icon, size: 25, color: Colors.white),
+                  Icon(
+                    icon,
+                    size: 25,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                   Container(height: 3),
                   Text(
                     title,
-                    style: TextStyle(color: Colors.white, fontSize: 10),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 10,
+                    ),
                     maxLines: 1,
                     textAlign: TextAlign.center,
                   ),

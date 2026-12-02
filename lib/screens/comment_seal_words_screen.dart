@@ -74,7 +74,12 @@ class _CommentSealWordsScreenState extends State<CommentSealWordsScreen> {
   }
 
   Future<void> _clearAll() async {
-    if (!await confirmDialog(context, "清空关键词", "确定清空全部评论封印关键词吗?")) {
+    if (!await confirmDialog(
+      context,
+      "清空关键词",
+      "确定清空全部评论封印关键词吗?",
+      destructive: true,
+    )) {
       return;
     }
     if (!mounted) return;

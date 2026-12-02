@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/comment_seal.dart';
 import 'package:jasmine/basic/commons.dart';
@@ -181,12 +182,12 @@ Widget _buildSealedComment(BuildContext context) {
           top: BorderSide(
             width: .25,
             style: BorderStyle.solid,
-            color: Colors.grey.shade500.withOpacity(.5),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
           bottom: BorderSide(
             width: .25,
             style: BorderStyle.solid,
-            color: Colors.grey.shade500.withOpacity(.5),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
       ),
@@ -195,8 +196,7 @@ Widget _buildSealedComment(BuildContext context) {
           "被封印的评论",
           style: TextStyle(
             fontSize: 12,
-            color: (theme.textTheme.bodyMedium?.color ?? Colors.black)
-                .withOpacity(.3),
+            color: theme.colorScheme.onSurface.withOpacity(.3),
           ),
         ),
       ),
@@ -276,12 +276,12 @@ Widget _buildPostComment(
           top: BorderSide(
             width: .25,
             style: BorderStyle.solid,
-            color: Colors.grey.shade500.withOpacity(.5),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
           bottom: BorderSide(
             width: .25,
             style: BorderStyle.solid,
-            color: Colors.grey.shade500.withOpacity(.5),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
       ),
@@ -369,12 +369,12 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
           top: BorderSide(
             width: .25,
             style: BorderStyle.solid,
-            color: Colors.grey.shade500.withOpacity(.5),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
           bottom: BorderSide(
             width: .25,
             style: BorderStyle.solid,
-            color: Colors.grey.shade500.withOpacity(.5),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
       ),
@@ -428,8 +428,9 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                                             child: Icon(
                                               TablerIcons.message,
                                               size: 13,
-                                              color: theme.colorScheme.secondary
-                                                  .withOpacity(.7),
+                                              color: JasmineColors.of(
+                                                context,
+                                              ).comment.foreground,
                                             ),
                                           ),
                                           WidgetSpan(
@@ -454,8 +455,9 @@ class _ComicCommentItemState extends State<_ComicCommentItem> {
                                             child: Icon(
                                               TablerIcons.heartFilled,
                                               size: 13,
-                                              color: theme.colorScheme.secondary
-                                                  .withOpacity(.7),
+                                              color: JasmineColors.of(
+                                                context,
+                                              ).comment.foreground,
                                             ),
                                           ),
                                           WidgetSpan(

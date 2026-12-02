@@ -6,10 +6,8 @@ import 'package:jasmine/configs/reader_type.dart';
 import 'package:jasmine/configs/reader_direction.dart';
 import 'package:jasmine/configs/ignore_view_log.dart';
 import 'package:jasmine/screens/comic_reader_screen.dart';
-
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/services.dart';

@@ -346,11 +346,11 @@ class TopConfirm {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: .35),
+      barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: .35),
       builder: (dialogContext) => PopScope(
         canPop: !force,
         child: Dialog(
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(dialogContext).colorScheme.surface,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 15,
             vertical: 24,
@@ -365,17 +365,24 @@ class TopConfirm {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(color: Colors.black, fontSize: 28),
+                  style: TextStyle(
+                    color: Theme.of(dialogContext).colorScheme.onSurface,
+                    fontSize: 28,
+                  ),
                 ),
                 const SizedBox(height: 15),
                 Text(
                   message,
-                  style: const TextStyle(color: Colors.black, fontSize: 16),
+                  style: TextStyle(
+                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                    fontSize: 16,
+                  ),
                 ),
                 const SizedBox(height: 25),
                 MaterialButton(
                   elevation: 0,
-                  color: Colors.black.withValues(alpha: .1),
+                  color: Theme.of(dialogContext).colorScheme.primary,
+                  textColor: Theme.of(dialogContext).colorScheme.onPrimary,
                   onPressed: () => runUiAction(dialogContext, () async {
                     await onPrimary?.call();
                     if (!force &&

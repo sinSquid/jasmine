@@ -1,14 +1,12 @@
 import '../basic/offline_downloads.dart';
 import 'comic_reader_screen.dart';
-
 import 'package:jasmine/basic/ui_action.dart';
 import 'package:jasmine/basic/log.dart';
-
 import 'dart:async';
-
 import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/configs/download_thread_count.dart';
@@ -225,10 +223,20 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   Widget _offlineTile(OfflineBook book) {
     final album = book.selection.album;
+    final colors = Theme.of(context).colorScheme;
+    final failed = book.state.startsWith('下载失败');
+    final statusColor = switch (book.state) {
+      '下载中' || '已下载' => JasmineColors.of(context).download.foreground,
+      _ when failed => colors.error,
+      _ => colors.onSurfaceVariant,
+    };
     return ListTile(
       key: ValueKey('offline-${album.id}'),
       title: Text(album.name),
-      subtitle: Text('${book.state} · ${book.downloaded} / ${book.total} 张'),
+      subtitle: Text(
+        '${book.state} · ${book.downloaded} / ${book.total} 张',
+        style: TextStyle(color: statusColor),
+      ),
       onTap: book.finished.isEmpty
           ? null
           : () => runUiAction(context, () async {
@@ -283,16 +291,22 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 ),
               );
             }),
-      trailing: book.state.startsWith('下载失败')
+      trailing: failed
           ? IconButton(
-              icon: const Icon(TablerIcons.refresh),
+              icon: const Icon(TablerIcons.refreshAlert),
+              color: colors.error,
               tooltip: '重试下载',
               onPressed: () =>
                   runUiAction(context, () => _offline.add(book.selection)),
             )
           : null,
       onLongPress: () => runUiAction(context, () async {
-        if (await confirmDialog(context, '删除下载', '删除《${album.name}》的离线文件？')) {
+        if (await confirmDialog(
+          context,
+          '删除下载',
+          '删除《${album.name}》的离线文件？',
+          destructive: true,
+        )) {
           await _offline.remove(book);
           evictOfflineBookImages(
             album.id,

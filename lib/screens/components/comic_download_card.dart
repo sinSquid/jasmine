@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/content_convert.dart';
+import 'package:jasmine/configs/theme_colors.dart';
 
 import '../../basic/methods.dart';
 import 'images.dart';
@@ -15,7 +16,9 @@ class ComicDownloadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const titleStyle = TextStyle(fontWeight: FontWeight.bold);
-    final authorStyle = TextStyle(fontSize: 13, color: Colors.pink.shade300);
+    final colors = Theme.of(context).colorScheme;
+    final download = JasmineColors.of(context).download.foreground;
+    final authorStyle = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
     return Container(
       padding: const EdgeInsets.only(top: 5, bottom: 5, left: 10, right: 10),
       decoration: BoxDecoration(
@@ -46,9 +49,13 @@ class ComicDownloadCard extends StatelessWidget {
                 Text.rich(
                   TextSpan(
                     children: [
-                      const WidgetSpan(
+                      WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
-                        child: Icon(TablerIcons.download, size: 12),
+                        child: Icon(
+                          TablerIcons.download,
+                          size: 12,
+                          color: download,
+                        ),
                       ),
                       WidgetSpan(
                         alignment: PlaceholderAlignment.middle,
@@ -56,25 +63,30 @@ class ComicDownloadCard extends StatelessWidget {
                       ),
                       TextSpan(
                         text: "${comic.dledImageCount} / ${comic.imageCount}",
-                        style: const TextStyle(fontSize: 10),
+                        style: TextStyle(fontSize: 10, color: download),
                       ),
                     ],
                   ),
                 ),
                 ...(comic.dlStatus == 0)
-                    ? [const Text("队列中", style: TextStyle(color: Colors.blue))]
+                    ? [
+                        Text(
+                          "队列中",
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                      ]
                     : [],
                 ...(comic.dlStatus == 1)
-                    ? [const Text("已下载", style: TextStyle(color: Colors.green))]
+                    ? [Text("已下载", style: TextStyle(color: download))]
                     : [],
                 ...(comic.dlStatus == 2)
-                    ? [const Text("已失败", style: TextStyle(color: Colors.red))]
+                    ? [Text("已失败", style: TextStyle(color: colors.error))]
                     : [],
                 ...(comic.dlStatus == 3)
                     ? [
-                        const Text(
+                        Text(
                           "删除中",
-                          style: TextStyle(color: Colors.orange),
+                          style: TextStyle(color: colors.onSurfaceVariant),
                         ),
                       ]
                     : [],

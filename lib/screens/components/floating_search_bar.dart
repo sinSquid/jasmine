@@ -110,7 +110,9 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
                 child: Container(
                   width: constraints.maxWidth,
                   height: constraints.maxHeight,
-                  color: Colors.black.withOpacity(.3 * _in.value),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.scrim.withValues(alpha: .3 * _in.value),
                 ),
               );
             }
@@ -144,7 +146,7 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
                             onPressed: _hideSearchBar,
                             icon: Icon(
                               TablerIcons.arrowLeft,
-                              color: Colors.grey.shade800,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                           Expanded(child: _buildTextField()),
@@ -173,7 +175,9 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
                           ),
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: Colors.grey.shade500.withOpacity(.3),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
                               width: .1,
                             ),
                             color: Theme.of(context).scaffoldBackgroundColor,
@@ -181,7 +185,9 @@ class _FloatingSearchBarScreenState extends State<FloatingSearchBarScreen>
                               BoxShadow(
                                 blurRadius: .2,
                                 spreadRadius: .3,
-                                color: Colors.grey.shade500.withOpacity(.3),
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.outlineVariant,
                               ),
                             ],
                             borderRadius: BorderRadius.circular(5),
@@ -254,7 +260,7 @@ class _SearchBarContainer extends StatelessWidget {
       height: 50,
       decoration: BoxDecoration(
         border: Border.all(
-          color: Colors.grey.shade500.withOpacity(.3),
+          color: Theme.of(context).colorScheme.outlineVariant,
           width: .1,
         ),
         color: Theme.of(context).scaffoldBackgroundColor,
@@ -262,7 +268,7 @@ class _SearchBarContainer extends StatelessWidget {
           BoxShadow(
             blurRadius: .2,
             spreadRadius: .3,
-            color: Colors.grey.shade500.withOpacity(.3),
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ],
         borderRadius: BorderRadius.circular(5),

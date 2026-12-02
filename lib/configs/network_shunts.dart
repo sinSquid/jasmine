@@ -384,19 +384,31 @@ class _HostOptionRow extends StatelessWidget {
               future: ping,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const _PingStatus("测速中", Colors.blue);
+                  return _PingStatus(
+                    "测速中",
+                    Theme.of(context).colorScheme.primary,
+                  );
                 }
                 if (snapshot.hasError) {
-                  return const _PingStatus("失败", Colors.red);
+                  return _PingStatus("失败", Theme.of(context).colorScheme.error);
                 }
                 final latency = snapshot.requireData;
                 if (latency <= 200) {
-                  return _PingStatus("${latency}ms", Colors.green);
+                  return _PingStatus(
+                    "${latency}ms",
+                    Theme.of(context).colorScheme.onSurface,
+                  );
                 }
                 if (latency <= 500) {
-                  return _PingStatus("${latency}ms", Colors.yellow);
+                  return _PingStatus(
+                    "${latency}ms",
+                    Theme.of(context).colorScheme.onSurfaceVariant,
+                  );
                 }
-                return _PingStatus("${latency}ms", Colors.orange);
+                return _PingStatus(
+                  "${latency}ms",
+                  Theme.of(context).colorScheme.onSurfaceVariant,
+                );
               },
             ),
             if (onDelete != null)

@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
@@ -7,7 +6,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/log.dart';
-
 import 'dart:io';
 import 'dart:ui' as ui show Codec, ImmutableBuffer, TargetImageSize;
 import 'dart:math' as math;
@@ -718,11 +716,13 @@ Widget buildMock(double? width, double? height) {
     height: height,
     padding: const EdgeInsets.all(10),
     child: Center(
-      child: SvgPicture.asset(
-        'lib/assets/unknown.svg',
-        width: width,
-        height: height,
-        color: Colors.grey.shade600,
+      child: Builder(
+        builder: (context) => SvgPicture.asset(
+          'lib/assets/unknown.svg',
+          width: width,
+          height: height,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     ),
   );
@@ -744,7 +744,11 @@ Widget buildError(
     width: width,
     height: height,
     child: Center(
-      child: Icon(TablerIcons.alertCircle, size: size, color: Colors.grey),
+      child: Icon(
+        TablerIcons.alertCircle,
+        size: size,
+        color: Theme.of(context).colorScheme.error,
+      ),
     ),
   );
   if (onReload != null ||

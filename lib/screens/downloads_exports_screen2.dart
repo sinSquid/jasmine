@@ -3,7 +3,6 @@ import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/methods.dart';
 import 'package:jasmine/screens/components/content_builder.dart';
 import 'package:jasmine/screens/downloads_exporting_screen2.dart';
-
 import '../basic/commons.dart';
 import 'components/comic_download_card.dart';
 import 'components/right_click_pop.dart';
@@ -193,8 +192,18 @@ class _DownloadsExportScreen2State extends State<DownloadsExportScreen2> {
       child: Column(
         children: [
           Expanded(child: Container()),
-          const Icon(TablerIcons.selectAll, size: 18, color: Colors.white),
-          const Text('全选', style: TextStyle(fontSize: 14, color: Colors.white)),
+          Icon(
+            TablerIcons.selectAll,
+            size: 18,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          Text(
+            '全选',
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
           Expanded(child: Container()),
         ],
       ),
