@@ -49,7 +49,7 @@ class ContentError extends StatelessWidget {
         var width = constraints.maxWidth;
         var height = constraints.maxHeight;
         var min = width < height ? width : height;
-        var iconSize = min / 2.3;
+        final iconSize = (min * .18).clamp(0.0, 48.0).toDouble();
         var textSize = min / 16;
         var tipSize = min / 20;
         var infoSize = min / 30;

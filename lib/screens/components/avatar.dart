@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/screens/components/images.dart';
 
+import 'fading_reader_image.dart';
+
 const double _avatarMargin = 5;
 const double _avatarBorderSize = 1.5;
 
@@ -28,10 +30,15 @@ class Avatar extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.all(Radius.circular(size)),
         child: photoName == "?v=0?v="
-            ? Icon(
-                TablerIcons.clock,
-                color: theme.colorScheme.onSurfaceVariant,
-                size: size,
+            ? SizedBox.square(
+                dimension: size,
+                child: Center(
+                  child: Icon(
+                    TablerIcons.clock,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    size: imageStatusIconSize(size),
+                  ),
+                ),
               )
             : JMPhotoImage(photoName: photoName, width: size, height: size),
       ),

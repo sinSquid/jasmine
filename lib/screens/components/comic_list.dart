@@ -119,7 +119,7 @@ class _ComicListState extends State<ComicList> {
         child: Icon(
           TablerIcons.eyeOff,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
-          size: 26,
+          size: imageStatusIconSize(constraints.biggest.shortestSide),
         ),
       ),
     );

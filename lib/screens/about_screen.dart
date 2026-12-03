@@ -58,35 +58,17 @@ class _AboutState extends State<AboutScreen> {
 
   Widget _buildLogo() {
     return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        double? width, height;
-        if (constraints.maxWidth < constraints.maxHeight) {
-          width = constraints.maxWidth / 3;
-        } else {
-          height = constraints.maxHeight / 3;
-        }
-        double l = width ?? height!;
-        return Column(
-          children: [
-            Container(height: l / 4),
-            SizedBox(
-              width: l,
-              height: l,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints.expand(),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  child: Opacity(
-                    opacity: 0.9,
-                    child: Icon(TablerIcons.abc, size: l),
-                  ),
-                ),
-              ),
-            ),
-            Container(height: l / 4),
-          ],
-        );
-      },
+      builder: (context, constraints) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: Icon(
+            TablerIcons.abc,
+            size: (constraints.biggest.shortestSide / 3)
+                .clamp(0.0, 88.0)
+                .toDouble(),
+          ),
+        ),
+      ),
     );
   }
 

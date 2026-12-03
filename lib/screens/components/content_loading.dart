@@ -12,14 +12,15 @@ class ContentLoading extends StatelessWidget {
         var width = constraints.maxWidth;
         var height = constraints.maxHeight;
         var min = width < height ? width : height;
+        final indicatorSize = (min / 2).clamp(0.0, 36.0).toDouble();
         var theme = Theme.of(context);
         return Center(
           child: Column(
             children: [
               Expanded(child: Container()),
               SizedBox(
-                width: min / 2,
-                height: min / 2,
+                width: indicatorSize,
+                height: indicatorSize,
                 child: CircularProgressIndicator(
                   color: theme.colorScheme.secondary,
                   backgroundColor: Theme.of(
@@ -27,8 +28,8 @@ class ContentLoading extends StatelessWidget {
                   ).colorScheme.surfaceContainerHigh,
                 ),
               ),
-              Container(height: min / 10),
-              Text(label, style: TextStyle(fontSize: min / 15)),
+              SizedBox(height: (min / 10).clamp(0.0, 12.0).toDouble()),
+              Text(label, style: theme.textTheme.bodyMedium),
               Expanded(child: Container()),
             ],
           ),

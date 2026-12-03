@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jasmine/screens/components/images.dart';
 import 'package:jasmine/screens/components/fading_reader_image.dart';
+import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,6 +15,41 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+  testWidgets('a failed cover keeps the error icon smaller than the tile', (
+    tester,
+  ) async {
+    messenger.setMockMethodCallHandler(channel, (_) async {
+      return jsonEncode({
+        'error_message': 'fixture unavailable',
+        'response_data': '',
+      });
+    });
+    for (final (width, height) in [
+      (160.0, 210.0),
+      (96.0, 96.0),
+      (28.0, 38.0),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: width == height
+                  ? JMSquareCover(comicId: 802, width: width, height: height)
+                  : JM3x4Cover(comicId: 801, width: width, height: height),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final icon = find.byIcon(TablerIcons.alertCircle);
+      expect(icon, findsOneWidget);
+      final size = tester.getSize(icon).width;
+      expect(size, lessThanOrEqualTo(24));
+      expect(size, lessThanOrEqualTo(width / 2));
+      expect(tester.takeException(), isNull);
+    }
+  });
 
   testWidgets('covers decode at display size and refresh when cells are reused', (
     tester,

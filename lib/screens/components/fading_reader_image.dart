@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:flutter/scheduler.dart';
 
+double imageStatusIconSize(double extent, {double scale = 1}) =>
+    (extent * .45).clamp(0, 24 * scale).toDouble();
+
 /// A static gradient: long image lists do not keep shimmer tickers running.
 class ReaderImagePlaceholder extends StatelessWidget {
   const ReaderImagePlaceholder({
@@ -41,9 +44,10 @@ class ReaderImagePlaceholder extends StatelessWidget {
               final scale = statusScale.isFinite && statusScale > 0
                   ? statusScale
                   : 1.0;
-              final size = (24 * scale)
-                  .clamp(0.0, constraints.biggest.shortestSide)
-                  .toDouble();
+              final size = imageStatusIconSize(
+                constraints.biggest.shortestSide,
+                scale: scale,
+              );
               return Center(
                 child: Icon(TablerIcons.photo, size: size, color: color),
               );

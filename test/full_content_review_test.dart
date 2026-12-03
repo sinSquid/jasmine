@@ -18,6 +18,7 @@ import 'package:jasmine/screens/about_screen.dart';
 import 'package:jasmine/screens/comment_seal_words_screen.dart';
 import 'package:jasmine/screens/comic_info_screen.dart';
 import 'package:jasmine/screens/pro_screen.dart';
+import 'package:jasmine/screens/pro_oh_screen.dart';
 import 'package:jasmine/screens/week_screen.dart';
 
 String reply(String data) =>
@@ -289,6 +290,10 @@ void main() {
       });
       await initVersion();
       await tester.pumpWidget(const MaterialApp(home: AboutScreen()));
+      expect(
+        tester.getSize(find.byIcon(TablerIcons.abc)).width,
+        lessThanOrEqualTo(88),
+      );
       final checking = autoCheckNewVersion();
       await tester.pump();
       pending.complete(
@@ -312,4 +317,17 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('support screens bound their status icons on wide layouts', (
+    tester,
+  ) async {
+    messenger.setMockMethodCallHandler(channel, (_) async => reply(''));
+    for (final screen in [const ProScreen(), const ProOhScreen()]) {
+      await tester.pumpWidget(MaterialApp(home: screen));
+      await tester.pumpAndSettle();
+      final icon = find.byIcon(TablerIcons.bolt);
+      expect(tester.getSize(icon).width, lessThanOrEqualTo(72));
+      expect(tester.takeException(), isNull);
+    }
+  });
 }

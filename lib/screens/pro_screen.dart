@@ -54,19 +54,17 @@ class _ProScreenState extends State<ProScreen> {
   }
 
   Widget buildScreen(BuildContext context) {
-    var size = MediaQuery.of(context).size;
-    var min = size.width < size.height ? size.width : size.height;
+    final extent = MediaQuery.sizeOf(context).shortestSide;
     return Scaffold(
       appBar: AppBar(title: const Text("发电中心")),
       body: ListView(
         children: [
           SizedBox(
-            width: min / 2,
-            height: min / 2,
+            height: (extent / 2).clamp(0.0, 112.0).toDouble(),
             child: Center(
               child: Icon(
                 isPro ? TablerIcons.boltFilled : TablerIcons.bolt,
-                size: min / 3,
+                size: (extent / 3).clamp(0.0, 72.0).toDouble(),
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),

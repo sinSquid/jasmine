@@ -736,18 +736,18 @@ Widget buildError(
   List<LongPressMenuItem>? longPressMenuItems,
   VoidCallback? onReload,
 }) {
-  double? size;
-  if (width != null && height != null) {
-    size = width < height ? width : height;
-  }
-  var error = SizedBox(
+  final colors = Theme.of(context).colorScheme;
+  final error = SizedBox(
     width: width,
     height: height,
-    child: Center(
-      child: Icon(
-        TablerIcons.alertCircle,
-        size: size,
-        color: Theme.of(context).colorScheme.error,
+    child: LayoutBuilder(
+      builder: (context, constraints) => Center(
+        child: Icon(
+          TablerIcons.alertCircle,
+          size: imageStatusIconSize(constraints.biggest.shortestSide),
+          color: colors.error,
+          semanticLabel: '图片加载失败',
+        ),
       ),
     ),
   );
