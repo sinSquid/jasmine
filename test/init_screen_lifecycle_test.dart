@@ -1,4 +1,5 @@
 import 'package:jasmine/screens/first_login_screen.dart';
+import 'package:jasmine/screens/bookshelf_screen.dart';
 import 'package:jasmine/screens/unlock_browser_screen.dart';
 import 'package:jasmine/screens/calculator_screen.dart';
 import 'package:jasmine/configs/DesktopAuthenticationScreen.dart';
@@ -71,6 +72,10 @@ void main() {
             );
           }
           if (request['method'] == 'config_links') return reply('{}');
+          if (request['method'] == 'all_downloads') return reply('[]');
+          if (request['method'] == 'page_view_log') {
+            return reply('{"search_query":"","total":0,"content":[]}');
+          }
           return reply('');
         });
         await tester.pumpWidget(const MaterialApp(home: InitScreen()));
@@ -88,6 +93,11 @@ void main() {
         expect(readKeys, isNot(contains('alwaysEnterBrowser')));
         if (password.isEmpty) {
           expect(find.byType(FirstLoginScreen), findsOneWidget);
+          await tester.tap(find.text('打开离线书架'));
+          await tester.pumpAndSettle();
+          expect(find.byType(BookshelfScreen), findsOneWidget);
+          expect(find.text('离线书架'), findsOneWidget);
+          expect(find.byTooltip('设置'), findsNothing);
         } else {
           expect(
             find.byType(VerifyPassword),

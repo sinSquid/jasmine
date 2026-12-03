@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/log.dart';
 import 'package:jasmine/basic/methods.dart';
+import 'package:jasmine/basic/view_log_events.dart';
 import 'package:jasmine/configs/content_convert.dart';
 import 'package:jasmine/configs/reader_controller_type.dart';
 import 'package:jasmine/configs/drag_region_lock.dart';
@@ -63,6 +64,7 @@ class ComicReaderScreen extends StatefulWidget {
   final int initRank;
   final Future<ChapterResponse> Function(int seriesId) loadChapter;
   final bool fullScreenOnInit;
+  final bool offline;
 
   const ComicReaderScreen({
     Key? key,
@@ -72,6 +74,7 @@ class ComicReaderScreen extends StatefulWidget {
     required this.initRank,
     required this.loadChapter,
     this.fullScreenOnInit = false,
+    this.offline = false,
   }) : super(key: key);
 
   @override
@@ -94,7 +97,7 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
 
   @override
   void initState() {
-    if (currentIgnoreVewLog()) {
+    if (!widget.offline && currentIgnoreVewLog()) {
       _progressReady = methods
           .album(widget.comic.id)
           .then<void>(
@@ -165,6 +168,7 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
                       initRank: index,
                       loadChapter: widget.loadChapter,
                       fullScreenOnInit: fullScreen,
+                      offline: widget.offline,
                     );
                   },
                 ),
@@ -181,6 +185,7 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
                       initRank: 0,
                       loadChapter: widget.loadChapter,
                       fullScreenOnInit: fullScreen,
+                      offline: widget.offline,
                     );
                   },
                 ),
@@ -321,6 +326,7 @@ abstract class _ComicReaderState extends State<_ComicReader> {
     (page) async {
       await widget.progressReady;
       await methods.updateViewLog(widget.comicId, widget.chapter.id, page);
+      viewLogChanged.broadcast();
     },
     delay: const Duration(milliseconds: 500),
     onError: (_, __) => debugPrient('阅读进度保存失败'),

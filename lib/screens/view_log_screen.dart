@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/basic/methods.dart';
+import 'package:jasmine/basic/view_log_events.dart';
 
 import 'components/browser_bottom_sheet.dart';
 import 'components/comic_pager.dart';
@@ -35,6 +36,7 @@ class _ViewLogScreenState extends State<ViewLogScreen> {
         if (!mounted || choice != '是') return;
       }
       await action();
+      viewLogChanged.broadcast();
       if (mounted) setState(() => _revision++);
     } catch (_) {
       if (mounted) defaultToast(context, '删除浏览记录失败，请重试');

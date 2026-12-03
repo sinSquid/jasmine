@@ -334,7 +334,9 @@ class _ComicInfoScreenState extends State<ComicInfoScreen> with RouteAware {
     });
     try {
       await methods.setFavorite(data.id);
-      if (!mounted || revision != sessionRevision) return;
+      if (revision != sessionRevision) return;
+      favoriteBooksChanged.broadcast();
+      if (!mounted) return;
       setState(() {
         data.isFavorite = !data.isFavorite;
       });

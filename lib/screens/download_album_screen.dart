@@ -11,13 +11,16 @@ import 'package:jasmine/screens/components/my_flat_button.dart';
 
 import 'comic_info_screen.dart';
 import 'comic_reader_screen.dart';
+import 'offline_book_reader.dart';
 import 'comic_search_screen.dart';
 import 'components/right_click_pop.dart';
 
 class DownloadAlbumScreen extends StatefulWidget {
   final DownloadAlbum album;
+  final bool offlineOnly;
 
-  const DownloadAlbumScreen(this.album, {Key? key}) : super(key: key);
+  const DownloadAlbumScreen(this.album, {Key? key, this.offlineOnly = false})
+    : super(key: key);
 
   @override
   State<StatefulWidget> createState() => _DownloadAlbumScreenState();
@@ -60,24 +63,25 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
       appBar: AppBar(
         title: CcText(widget.album.name),
         actions: [
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (BuildContext context) {
-                    return ComicInfoScreen(widget.album.id, null);
-                  },
-                ),
-              );
-            },
-            icon: const Icon(TablerIcons.world),
-          ),
+          if (!widget.offlineOnly)
+            IconButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (BuildContext context) {
+                      return ComicInfoScreen(widget.album.id, null);
+                    },
+                  ),
+                );
+              },
+              icon: const Icon(TablerIcons.world),
+            ),
         ],
       ),
       body: ListView(
         children: [
-          ComicDownloadCard(widget.album),
+          ComicDownloadCard(widget.album, offlineOnly: widget.offlineOnly),
           _buildTags(_tags(widget.album.tags)),
           ...widget.album.description == ""
               ? []
@@ -121,15 +125,17 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
           child: Wrap(
             children: tags.map((e) {
               return InkWell(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (BuildContext context) {
-                        return ComicSearchScreen(initKeywords: e);
+                onTap: widget.offlineOnly
+                    ? null
+                    : () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (BuildContext context) {
+                              return ComicSearchScreen(initKeywords: e);
+                            },
+                          ),
+                        );
                       },
-                    ),
-                  );
-                },
                 child: Container(
                   padding: const EdgeInsets.only(
                     left: 10,
@@ -243,56 +249,60 @@ class _DownloadAlbumScreenState extends State<DownloadAlbumScreen> {
   }
 
   Future<void> _push(DownloadCreate create, int seriesId, int initRank) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ComicReaderScreen(
-          comic: ComicBasic(
-            id: create.album.id,
-            author: create.album.author.join(" / "),
-            description: create.album.description,
-            name: create.album.name,
-            image: "",
-          ),
-          series: create.chapters
-              .map((e) => Series(id: e.id, name: e.name, sort: e.sort))
-              .toList(),
-          chapterId: seriesId,
-          initRank: initRank,
-          loadChapter: (int seriesId) {
-            return _loadChapter(create, seriesId);
-          },
-        ),
-      ),
-    );
+    await openLegacyDownload(context, create, seriesId, initRank);
     if (mounted)
       setState(() {
         _viewFuture = _loadViewLog();
       });
   }
+}
 
-  Future<ChapterResponse> _loadChapter(
-    DownloadCreate create,
-    int seriesId,
-  ) async {
-    var i = await methods.dlImageByChapterId(seriesId);
-    var name = "";
-    for (var element in create.chapters) {
-      if (element.id == seriesId) {
-        name = element.name;
-      }
+Future<void> openLegacyDownload(
+  BuildContext context,
+  DownloadCreate create,
+  int seriesId,
+  int initRank,
+) async {
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => ComicReaderScreen(
+        comic: downloadedComic(create.album),
+        series: create.chapters
+            .map((e) => Series(id: e.id, name: e.name, sort: e.sort))
+            .toList(),
+        chapterId: seriesId,
+        initRank: initRank,
+        offline: true,
+        loadChapter: (int seriesId) {
+          return _loadChapter(create, seriesId);
+        },
+      ),
+    ),
+  );
+}
+
+Future<ChapterResponse> _loadChapter(
+  DownloadCreate create,
+  int seriesId,
+) async {
+  var i = await methods.dlImageByChapterId(seriesId);
+  var name = "";
+  for (var element in create.chapters) {
+    if (element.id == seriesId) {
+      name = element.name;
     }
-    return ChapterResponse(
-      id: seriesId,
-      series: create.chapters
-          .map((e) => Series(id: e.id, name: e.name, sort: e.sort))
-          .toList(),
-      tags: create.album.tags.join(" / "),
-      name: name,
-      images: i.map((e) => e.name).toList(),
-      seriesId: create.album.id,
-      isFavorite: false,
-      liked: false,
-    );
   }
+  return ChapterResponse(
+    id: seriesId,
+    series: create.chapters
+        .map((e) => Series(id: e.id, name: e.name, sort: e.sort))
+        .toList(),
+    tags: create.album.tags.join(" / "),
+    name: name,
+    images: i.map((e) => e.name).toList(),
+    seriesId: create.album.id,
+    isFavorite: false,
+    liked: false,
+  );
 }

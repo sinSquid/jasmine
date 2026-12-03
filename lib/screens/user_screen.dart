@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
-import 'package:jasmine/basic/commons.dart';
 import 'package:jasmine/configs/login.dart';
 import 'package:jasmine/screens/about_screen.dart';
 import 'package:jasmine/screens/comments_screen.dart';
@@ -8,16 +7,12 @@ import 'package:jasmine/screens/components/avatar.dart';
 import 'package:jasmine/screens/pro_oh_screen.dart';
 import 'package:jasmine/screens/pro_screen.dart';
 import 'package:jasmine/screens/components/recommend_links_panel.dart';
-import 'package:jasmine/screens/settings_screen.dart';
-import 'package:jasmine/screens/view_log_screen.dart';
 
 import '../basic/platform.dart';
 import '../configs/content_convert.dart';
 import '../configs/daily_sign.dart';
 import '../configs/is_pro.dart';
 import 'components/badge.dart';
-import 'downloads_screen.dart';
-import 'favorites_screen.dart';
 
 class UserScreen extends StatefulWidget {
   const UserScreen({Key? key}) : super(key: key);
@@ -56,7 +51,7 @@ class _UserScreenState extends State<UserScreen>
     super.build(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text("个人中心"),
+        title: const Text("账号与服务"),
         actions: [
           if (!normalPlatform)
             IconButton(
@@ -84,7 +79,6 @@ class _UserScreenState extends State<UserScreen>
               },
               icon: Icon(isPro ? TablerIcons.boltFilled : TablerIcons.bolt),
             ),
-          _buildSettingsIcon(),
           if (normalPlatform) _buildAboutIcon(),
         ],
       ),
@@ -93,20 +87,12 @@ class _UserScreenState extends State<UserScreen>
           children: [
             _buildCard(),
             const Divider(),
-            _buildFavorites(),
-            const Divider(),
-            _buildViewLog(),
-            const Divider(),
-            _buildDownloads(),
-            const Divider(),
             _buildComments(),
             const Divider(),
             const RecommendLinksPanel(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
             ),
             // _buildFdT(),
-            // const Divider(),
-            // _buildSettingsT(),
             // const Divider(),
             // _buildAboutT(),
             // const Divider(),
@@ -274,55 +260,6 @@ class _UserScreenState extends State<UserScreen>
     );
   }
 
-  Widget _buildFavorites() {
-    return ListTile(
-      onTap: () async {
-        if (LoginStatus.loginSuccess == loginStatus) {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (BuildContext context) {
-                return const FavoritesScreen();
-              },
-            ),
-          );
-        } else {
-          defaultToast(context, "登录之后才能使用收藏夹喔");
-        }
-      },
-      title: const Text("收藏夹"),
-    );
-  }
-
-  Widget _buildViewLog() {
-    return ListTile(
-      onTap: () async {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (BuildContext context) {
-              return const ViewLogScreen();
-            },
-          ),
-        );
-      },
-      title: const Text("浏览记录"),
-    );
-  }
-
-  Widget _buildDownloads() {
-    return ListTile(
-      onTap: () async {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (BuildContext context) {
-              return const DownloadsScreen();
-            },
-          ),
-        );
-      },
-      title: const Text("下载列表"),
-    );
-  }
-
   Widget _buildComments() {
     return ListTile(
       onTap: () async {
@@ -335,21 +272,6 @@ class _UserScreenState extends State<UserScreen>
         );
       },
       title: const Text("讨论区"),
-    );
-  }
-
-  Widget _buildSettingsIcon() {
-    return IconButton(
-      onPressed: () async {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (BuildContext context) {
-              return const SettingsScreen();
-            },
-          ),
-        );
-      },
-      icon: const Icon(TablerIcons.settings),
     );
   }
 
@@ -381,21 +303,6 @@ class _UserScreenState extends State<UserScreen>
           MaterialPageRoute(
             builder: (BuildContext context) {
               return const ProScreen();
-            },
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSettingsT() {
-    return ListTile(
-      title: const Text("设置"),
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (BuildContext context) {
-              return const SettingsScreen();
             },
           ),
         );

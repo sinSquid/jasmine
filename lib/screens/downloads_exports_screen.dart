@@ -8,7 +8,10 @@ import 'components/right_click_pop.dart';
 import 'downloads_exporting_screen.dart';
 
 class DownloadsExportScreen extends StatefulWidget {
-  const DownloadsExportScreen({Key? key}) : super(key: key);
+  const DownloadsExportScreen({Key? key, this.offlineOnly = false})
+    : super(key: key);
+
+  final bool offlineOnly;
 
   @override
   State<StatefulWidget> createState() => _DownloadsExportScreenState();
@@ -147,7 +150,7 @@ class _DownloadsExportScreenState extends State<DownloadsExportScreen> {
                     },
                     child: Stack(
                       children: [
-                        ComicDownloadCard(e),
+                        ComicDownloadCard(e, offlineOnly: widget.offlineOnly),
                         Row(
                           children: [
                             Expanded(child: Container()),

@@ -6,10 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 import 'package:jasmine/configs/versions.dart';
 import 'package:jasmine/screens/browser_screen.dart';
+import 'package:jasmine/screens/bookshelf_screen.dart';
 import 'package:jasmine/screens/comic_search_screen.dart';
-import 'package:jasmine/screens/components/badge.dart';
 import 'package:jasmine/screens/components/floating_search_bar.dart';
-import 'package:jasmine/screens/user_screen.dart';
 
 import 'components/comic_floating_search_bar.dart';
 
@@ -42,11 +41,14 @@ class _AppScreenState extends State<AppScreen> {
       const Icon(TablerIcons.book),
       const Icon(TablerIcons.bookFilled),
     ),
-    const AppScreenData(
-      UserScreen(),
+    AppScreenData(
+      BookshelfScreen(
+        onBrowse: () => _onItemTapped(0),
+        isActive: () => _selectedIndex == 1,
+      ),
       '书架',
-      VersionBadged(child: Icon(TablerIcons.library)),
-      VersionBadged(child: Icon(TablerIcons.libraryFilled)),
+      const Icon(TablerIcons.library),
+      const Icon(TablerIcons.libraryFilled),
     ),
   ];
 

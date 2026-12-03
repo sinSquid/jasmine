@@ -8,6 +8,7 @@ import 'components/content_loading.dart';
 import '../configs/login.dart';
 import '../configs/network_shunts.dart';
 import 'app_screen.dart';
+import 'bookshelf_screen.dart';
 import 'components/recommend_links_panel.dart';
 
 const firstLoginScreen = FirstLoginScreen();
@@ -129,6 +130,18 @@ class _FirstLoginScreenState extends State<FirstLoginScreen> {
       children: [
         _usernameField(),
         _passwordField(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: OutlinedButton.icon(
+            icon: const Icon(TablerIcons.library),
+            label: const Text('打开离线书架'),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => const BookshelfScreen.offline(),
+              ),
+            ),
+          ),
+        ),
         apiHostSetting(),
         cdnHostSetting(),
         updateShuntsSetting(),

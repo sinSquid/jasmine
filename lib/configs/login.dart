@@ -16,6 +16,7 @@ late SelfInfo _selfInfo;
 LoginStatus _status = LoginStatus.notSet;
 String _loginMessage = "";
 final Event _event = Event();
+final Event favoriteBooksChanged = Event();
 
 SelfInfo get selfInfo => _selfInfo;
 

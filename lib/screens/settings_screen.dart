@@ -21,6 +21,7 @@ import 'package:jasmine/configs/reader_wheel.dart';
 import 'package:jasmine/configs/reader_zoom_scale.dart';
 import 'package:jasmine/screens/downloads_exports_screen2.dart';
 import 'package:jasmine/screens/favorites_export_screen.dart';
+import 'package:jasmine/screens/user_screen.dart';
 
 import '../basic/commons.dart';
 import '../basic/web_dav_sync.dart';
@@ -224,6 +225,13 @@ class _SettingsState extends State<SettingsScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
+            ListTile(
+              leading: const Icon(TablerIcons.userCog),
+              title: const Text('账号与服务'),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const UserScreen()),
+              ),
+            ),
             ExpansionTile(
               leading: const Icon(TablerIcons.palette),
               title: const Text('界面'),

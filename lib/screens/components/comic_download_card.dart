@@ -10,8 +10,10 @@ import 'images.dart';
 
 class ComicDownloadCard extends StatelessWidget {
   final DownloadAlbum comic;
+  final bool offlineOnly;
 
-  const ComicDownloadCard(this.comic, {Key? key}) : super(key: key);
+  const ComicDownloadCard(this.comic, {Key? key, this.offlineOnly = false})
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -29,11 +31,13 @@ class ComicDownloadCard extends StatelessWidget {
       child: Row(
         children: [
           Card(
-            child: JM3x4Cover(
-              comicId: comic.id,
-              width: 100 * 3 / 4,
-              height: 100,
-            ),
+            child: offlineOnly
+                ? const SizedBox(
+                    width: 75,
+                    height: 100,
+                    child: Center(child: Icon(TablerIcons.book)),
+                  )
+                : JM3x4Cover(comicId: comic.id, width: 75, height: 100),
           ),
           Container(width: 10),
           Expanded(

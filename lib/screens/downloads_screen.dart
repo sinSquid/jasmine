@@ -1,7 +1,6 @@
 import '../basic/offline_downloads.dart';
-import 'comic_reader_screen.dart';
+import 'offline_book_reader.dart';
 import 'package:jasmine/basic/ui_action.dart';
-import 'package:jasmine/basic/log.dart';
 import 'dart:async';
 import 'package:jasmine/configs/download_ongoing_notification.dart';
 import 'package:flutter/material.dart';
@@ -21,9 +20,11 @@ import 'download_album_screen.dart';
 import 'downloads_exports_screen.dart';
 
 class DownloadsScreen extends StatefulWidget {
-  const DownloadsScreen({Key? key, this.offline}) : super(key: key);
+  const DownloadsScreen({Key? key, this.offline, this.offlineOnly = false})
+    : super(key: key);
 
   final OfflineDownloads? offline;
+  final bool offlineOnly;
 
   @override
   State<StatefulWidget> createState() => _DownloadsScreenState();
@@ -108,15 +109,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       appBar: AppBar(
         title: const Text("下载"),
         actions: [
-          threadCountButton(),
+          if (!widget.offlineOnly) threadCountButton(),
           exportButton(),
           importButton(),
-          IconButton(
-            onPressed: _mutating
-                ? null
-                : () => _mutate(methods.renewAllDownloads),
-            icon: const Icon(TablerIcons.refresh),
-          ),
+          if (!widget.offlineOnly)
+            IconButton(
+              onPressed: _mutating
+                  ? null
+                  : () => _mutate(methods.renewAllDownloads),
+              icon: const Icon(TablerIcons.refresh),
+            ),
         ],
       ),
       body: ListenableBuilder(
@@ -200,7 +202,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (BuildContext context) {
-                  return DownloadAlbumScreen(e);
+                  return DownloadAlbumScreen(
+                    e,
+                    offlineOnly: widget.offlineOnly,
+                  );
                 },
               ),
             );
@@ -215,7 +220,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               await _mutate(() => methods.deleteDownload(e.id));
             }
           },
-          child: ComicDownloadCard(e),
+          child: ComicDownloadCard(e, offlineOnly: widget.offlineOnly),
         );
       },
     );
@@ -239,59 +244,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       ),
       onTap: book.finished.isEmpty
           ? null
-          : () => runUiAction(context, () async {
-              final chapters = book.selection.chapters
-                  .where((c) => book.finished.contains(c.id))
-                  .toList();
-              if (chapters.isEmpty) throw StateError('此漫画暂无已完成章节');
-              final selected = chapters.length == 1
-                  ? chapters.first
-                  : await showDialog<DownloadCreateChapter>(
-                      context: context,
-                      builder: (ctx) => SimpleDialog(
-                        title: const Text('选择章节'),
-                        children: [
-                          for (final c in chapters)
-                            SimpleDialogOption(
-                              onPressed: () => Navigator.pop(ctx, c),
-                              child: Text(
-                                c.name.isEmpty ? '第 ${c.sort} 章' : c.name,
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-              if (selected == null || !mounted) return;
-              ViewLog? log;
-              try {
-                log = await methods.findViewLog(album.id);
-              } catch (_) {
-                // Progress is optional; a legacy database failure must not
-                // prevent reading files owned by the independent queue.
-                debugPrient('离线阅读进度读取失败，从头打开');
-              }
-              if (!mounted) return;
-              await Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ComicReaderScreen(
-                    comic: ComicBasic(
-                      id: album.id,
-                      author: album.author.join(' / '),
-                      description: album.description,
-                      name: album.name,
-                      image: '',
-                    ),
-                    series: _offline.series(book),
-                    chapterId: selected.id,
-                    initRank: log?.lastViewChapterId == selected.id
-                        ? log!.lastViewPage
-                        : 0,
-                    loadChapter: (id) => _offline.chapter(book, id),
-                  ),
-                ),
-              );
-            }),
-      trailing: failed
+          : () => runUiAction(
+              context,
+              () => openOfflineBook(context, _offline, book),
+            ),
+      trailing: failed && !widget.offlineOnly
           ? IconButton(
               icon: const Icon(TablerIcons.refreshAlert),
               color: colors.error,
@@ -336,7 +293,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => const DownloadsExportScreen(),
+            builder: (context) =>
+                DownloadsExportScreen(offlineOnly: widget.offlineOnly),
           ),
         );
         _loadLegacy();
