@@ -470,6 +470,7 @@ class _ComicSerialsState extends State<_ComicSerials> {
     int seriesId,
     int initRank,
   ) {
+    final album = widget.album;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -478,7 +479,7 @@ class _ComicSerialsState extends State<_ComicSerials> {
           series: series,
           chapterId: seriesId,
           initRank: initRank,
-          loadChapter: methods.chapter,
+          loadChapter: (id) => methods.onlineChapter(album, id),
         ),
       ),
     );

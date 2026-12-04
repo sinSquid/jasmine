@@ -742,12 +742,23 @@ Widget buildError(
     height: height,
     child: LayoutBuilder(
       builder: (context, constraints) => Center(
-        child: Icon(
-          TablerIcons.alertCircle,
-          size: imageStatusIconSize(constraints.biggest.shortestSide),
-          color: colors.error,
-          semanticLabel: '图片加载失败',
-        ),
+        child:
+            onReload != null &&
+                constraints.maxWidth >= 145 &&
+                constraints.maxHeight >= 80
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(TablerIcons.alertCircle, size: 24, color: colors.error),
+                  Text('图片加载失败，点击重试', style: TextStyle(color: colors.error)),
+                ],
+              )
+            : Icon(
+                TablerIcons.alertCircle,
+                size: imageStatusIconSize(constraints.biggest.shortestSide),
+                color: colors.error,
+                semanticLabel: '图片加载失败',
+              ),
       ),
     ),
   );
@@ -755,6 +766,7 @@ Widget buildError(
       (longPressMenuItems != null && longPressMenuItems.isNotEmpty)) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onTap: onReload,
       onLongPress: () async {
         List<String> menuItems = [];
         if (onReload != null) {

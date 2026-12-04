@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:jasmine/basic/comic_seal.dart';
 import 'package:jasmine/basic/log.dart';
@@ -95,9 +96,23 @@ class Methods {
   static final _pageImagePaths = ImagePathCache<(int, String)>();
   static final _coverImagePaths = ImagePathCache<(String, int)>();
   static int _imageStorageGeneration = 0;
+  static final _chapterClock = Stopwatch()..start();
+  static final _pageOrders =
+      <(int, int), ({Duration expires, List<String> names})>{};
+  static int _orderGeneration = 0;
+
+  void invalidatePageOrder(int album, int chapter) {
+    _orderGeneration++;
+    _pageOrders.remove((album, chapter));
+  }
+
+  static String _readerProxy = '';
+  static int _readerProxyRevision = 0;
 
   Future<T> _changingImageStorage<T>(Future<T> Function() action) async {
     _imageStorageGeneration++;
+    _pageOrders.clear();
+    _orderGeneration++;
     readerImageDimensions.clear();
     try {
       return await _pageImagePaths.invalidateDuring(
@@ -106,6 +121,8 @@ class Methods {
     } finally {
       // Also discard reads that began during a failed or successful mutation.
       _imageStorageGeneration++;
+      _pageOrders.clear();
+      _orderGeneration++;
       readerImageDimensions.clear();
     }
   }
@@ -145,6 +162,8 @@ class Methods {
         imageKey ??
         ((method == 'login' || method == 'pre_login')
             ? 'session'
+            : (method == 'get_proxy' || method == 'set_proxy')
+            ? 'proxy'
             : method == 'save_property'
             ? 'property:${(params as Map)['k']}'
             : method == 'delete_property'
@@ -174,6 +193,8 @@ class Methods {
       },
       timeout: longRunning
           ? const Duration(minutes: 30)
+          : method == 'chapter' && _usesAndroidReaderFallback
+          ? const Duration(seconds: 15)
           : const Duration(seconds: 60),
       serialKey: serialKey,
       sharedKey: isPageRead
@@ -314,6 +335,89 @@ class Methods {
     return ChapterResponse.fromJson(jsonDecode(await _invoke("chapter", id)));
   }
 
+  Future<ChapterResponse> onlineChapter(
+    AlbumResponse album,
+    int chapterId,
+  ) async {
+    if (!_usesAndroidReaderFallback) return chapter(chapterId);
+    final albumId = album.id;
+    final key = (albumId, chapterId);
+    final cached = _pageOrders.remove(key);
+    final generation = _orderGeneration;
+    ChapterResponse? core;
+    List<String> names;
+    if (cached != null && cached.expires > _chapterClock.elapsed) {
+      _pageOrders[key] = cached;
+      names = cached.names;
+    } else {
+      try {
+        core = await chapter(chapterId);
+      } on StateError catch (error) {
+        // The official core reports an empty response in this exact form.
+        if (error.message != 'EOF while parsing a value at line 1 column 0') {
+          rethrow;
+        }
+      }
+      if (core != null && core.images.isNotEmpty) return core;
+
+      final raw = await _callNative('readerChapterPages', {
+        'album': albumId,
+        'chapter': chapterId,
+        'proxy': _readerProxy,
+      }, const Duration(seconds: 25));
+      names = List<String>.from(jsonDecode(raw as String) as List);
+      if (names.isEmpty && core != null) return core;
+      if (names.any((name) => name.isEmpty))
+        throw const FormatException('章节图片名称为空');
+      if (names.isNotEmpty &&
+          names.length <= 4096 &&
+          generation == _orderGeneration) {
+        _pageOrders[key] = (
+          expires: _chapterClock.elapsed + const Duration(minutes: 2),
+          names: names,
+        );
+        if (_pageOrders.length > 8) _pageOrders.remove(_pageOrders.keys.first);
+      }
+    }
+    final series = core?.series;
+    return ChapterResponse(
+      id: chapterId,
+      series: series == null || series.isEmpty ? album.series : series,
+      tags: core?.tags ?? album.tags.join(' / '),
+      name:
+          core?.name ??
+          album.series
+              .where((item) => item.id == chapterId)
+              .firstOrNull
+              ?.name ??
+          album.name,
+      seriesId: albumId,
+      isFavorite: core?.isFavorite ?? album.isFavorite,
+      liked: core?.liked ?? album.liked,
+      images: [
+        for (var i = 0; i < names.length; i++)
+          'jasmine-reader:${jsonEncode([albumId, chapterId, i, names[i]])}',
+      ],
+    );
+  }
+
+  bool get _usesAndroidReaderFallback =>
+      Platform.isAndroid ||
+      (kDebugMode &&
+          debugDefaultTargetPlatformOverride == TargetPlatform.android);
+
+  Map<String, dynamic> _readerPage(int chapter, String key) {
+    final parts = jsonDecode(key.substring('jasmine-reader:'.length)) as List;
+    if (parts.length != 4 || parts[1] != chapter)
+      throw const FormatException('无效的阅读页');
+    return {
+      'album': parts[0],
+      'chapter': chapter,
+      'index': parts[2],
+      'name': parts[3],
+    };
+  }
+
   Future<CommentPage> forum(String? mode, int? aid, int? uid, int page) async {
     return CommentPage.fromJson(
       jsonDecode(
@@ -421,7 +525,10 @@ class Methods {
   }
 
   Future cleanAllCache() async {
-    return _changingImageStorage(() => _invoke("clean_all_cache", "params"));
+    return _changingImageStorage(() async {
+      await _invoke('clean_all_cache', 'params');
+      if (Platform.isAndroid) await _callNative('clearReaderPages');
+    });
   }
 
   Future<String> jm3x4Cover(int comicId) {
@@ -442,6 +549,27 @@ class Methods {
     if (imageName.startsWith("jasmine-offline:")) {
       return offlineDownloads.pageFile(id, imageName);
     }
+    if (imageName.startsWith('jasmine-reader:')) {
+      final key = (id, imageName);
+      final args = _readerPage(id, imageName);
+      return _pageImagePaths.getOrLoad(key, () async {
+        try {
+          return await _callNative(
+                'readerPageFile',
+                {...args, 'proxy': _readerProxy},
+                const Duration(seconds: 35),
+                key,
+                (key, _imageStorageGeneration, _readerProxyRevision),
+              )
+              as String;
+        } on PlatformException catch (error) {
+          if (error.code == 'reader_order_changed') {
+            invalidatePageOrder(args['album'] as int, id);
+          }
+          rethrow;
+        }
+      });
+    }
     return _pageImagePaths.getOrLoad((
       id,
       imageName,
@@ -458,6 +586,20 @@ class Methods {
   Future deleteJmPageImageCache(int id, String imageName) {
     _pageImagePaths.invalidate((id, imageName));
     readerImageDimensions.invalidate(id, imageName);
+    if (imageName.startsWith('jasmine-reader:')) {
+      final key = (id, imageName);
+      _scheduler.invalidateShared((
+        key,
+        _imageStorageGeneration,
+        _readerProxyRevision,
+      ));
+      return _callNative(
+        'deleteReaderPage',
+        _readerPage(id, imageName),
+        null,
+        key,
+      );
+    }
     if (imageName.startsWith("jasmine-offline:")) return Future<void>.value();
     return _invoke("delete_jm_page_image_cache", {
       "id": id,
@@ -894,12 +1036,24 @@ class Methods {
     return _invoke("clear_a_search_log", log);
   }
 
-  Future setProxy(String url) {
-    return _invoke("set_proxy", url);
+  Future<String> setProxy(String url) async {
+    final result = await _invoke('set_proxy', url);
+    _updateReaderProxy(url);
+    return result;
   }
 
-  Future<String> getProxy() {
-    return _invoke("get_proxy", "");
+  Future<String> getProxy() async {
+    final proxy = await _invoke('get_proxy', '');
+    _updateReaderProxy(proxy);
+    return proxy;
+  }
+
+  void _updateReaderProxy(String proxy) {
+    if (_readerProxy == proxy) return;
+    _readerProxy = proxy;
+    _readerProxyRevision++;
+    _pageOrders.clear();
+    _orderGeneration++;
   }
 
   Future webDavSync(dynamic params) {

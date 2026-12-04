@@ -49,7 +49,11 @@ class MainActivity : FlutterActivity() {
 
     private fun methods(call: MethodCall, result: MethodChannel.Result) {
         val offline = call.method == "offlineChapterPages" || call.method == "offlineSavePage"
-        result.withCoroutine(offline = offline) {
+        val reader = when (call.method) {
+            "readerChapterPages", "readerPageFile", "deleteReaderPage", "clearReaderPages" -> true
+            else -> false
+        }
+        result.withCoroutine(offline = offline, reader = reader) {
             when (call.method) {
                 "invoke" -> Jni.invoke(call.arguments<String>())
                 "saveImageFileToGallery" -> saveImageFileToGallery(call.arguments<String>()!!)
@@ -70,6 +74,28 @@ class MainActivity : FlutterActivity() {
                 "offlineChapterPages" -> offlineModule().callAttr(
                     "pages", call.offlineNumber("album", 1), call.offlineNumber("chapter", 1)
                 ).toString()
+                "readerChapterPages" -> offlineModule().callAttr(
+                    "reader_pages", call.offlineNumber("album", 1), call.offlineNumber("chapter", 1),
+                    call.readerProxy()
+                ).toString()
+                "readerPageFile", "deleteReaderPage" -> {
+                    val name = call.stringArg("name")
+                    require(!name.isNullOrEmpty()) { "Invalid reader image name" }
+                    val root = readerDirectory().absolutePath
+                    val album = call.offlineNumber("album", 1)
+                    val chapter = call.offlineNumber("chapter", 1)
+                    val index = call.offlineNumber("index", 0)
+                    val page = if (call.method == "readerPageFile") {
+                        offlineModule().callAttr("reader_file", root, album, chapter, index, name, call.readerProxy())
+                    } else {
+                        offlineModule().callAttr("delete_reader_file", root, album, chapter, index, name)
+                    }
+                    page.toString()
+                }
+                "clearReaderPages" -> {
+                    offlineModule().callAttr("clear_reader_files", readerDirectory().absolutePath)
+                    true
+                }
                 "offlineSavePage" -> {
                     val album = call.offlineNumber("album", 1)
                     val chapter = call.offlineNumber("chapter", 1)
@@ -94,6 +120,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun offlineDirectory() = File(filesDir, "offline-jm-v1")
+    private fun readerDirectory() = File(cacheDir, "jm-reader-v1")
+
+    private fun MethodCall.readerProxy() = requireNotNull(stringArg("proxy")) { "Invalid reader proxy" }
 
     private fun offlineModule(): com.chaquo.python.PyObject {
         // The Python runtime is process-wide, including across Activity instances.
@@ -104,7 +133,9 @@ class MainActivity : FlutterActivity() {
     }
 
     private val notImplementedToken = Any()
-    private fun MethodChannel.Result.withCoroutine(offline: Boolean = false, exec: () -> Any?) {
+    private fun MethodChannel.Result.withCoroutine(
+        offline: Boolean = false, reader: Boolean = false, exec: () -> Any?
+    ) {
         val task = Runnable {
             try {
                 val data = exec()
@@ -122,17 +153,32 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             } catch (e: Exception) {
-                Log.e("Method", "Exception", e)
-                uiThreadHandler.post {
-                    error("", e.message, "")
+                if (reader) {
+                    Log.e("Method", "Reader request failed")
+                    val orderChanged = e.message?.endsWith("章节页序发生变化") == true
+                    uiThreadHandler.post {
+                        if (orderChanged) error("reader_order_changed", "章节页序发生变化，请刷新章节", null)
+                        else error("reader_failed", "读取失败，请重试或检查代理设置", null)
+                    }
+                } else {
+                    Log.e("Method", "Exception", e)
+                    uiThreadHandler.post { error("", e.message, "") }
                 }
             }
         }
         try {
-            if (offline) OfflinePythonExecutor.execute(task) else pool.submit(task)
+            when {
+                reader -> ReaderPythonExecutor.execute(task)
+                offline -> OfflinePythonExecutor.execute(task)
+                else -> pool.submit(task)
+            }
         } catch (_: RejectedExecutionException) {
             uiThreadHandler.post {
-                error("offline_busy", "离线下载繁忙，请稍后重试", null)
+                if (reader) {
+                    error("reader_busy", "图片加载繁忙，请稍后重试", null)
+                } else {
+                    error("offline_busy", "离线下载繁忙，请稍后重试", null)
+                }
             }
         }
     }

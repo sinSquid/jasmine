@@ -58,6 +58,7 @@ chaquopy {
             install("jmcomic==2.6.12")
             install("commonx==0.6.38")
             install("requests==2.32.5")
+            install("PySocks==1.7.1")
             install("certifi==2025.11.12")
             install("charset-normalizer==3.4.4")
             install("idna==3.11")

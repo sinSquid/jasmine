@@ -90,6 +90,171 @@ class OfflineAdapterTest(unittest.TestCase):
     def assert_no_staging(self):
         self.assertEqual(list(self.directory.rglob('.jm-page-*.png')), [])
 
+    def reader(self, index=0, proxy=''):
+        return Path(self.backend.reader_file(
+            self.directory / 'reader', 10, 12, index, self.photo.page_arr[index], proxy))
+
+    def test_reader_passes_proxy_to_metadata_and_images_without_changing_offline_client(self):
+        requested = []
+
+        def options():
+            metadata = {}
+
+            def new_client(**_):
+                route = metadata.get('proxies', {}).get('https')
+
+                def photo(chapter):
+                    requested.append(('chapter', route))
+                    return self.get_photo(chapter)
+
+                def image(page, path):
+                    requested.append(('image', route))
+                    self.download(page, path)
+
+                return SimpleNamespace(get_photo_detail=photo, download_by_image_detail=image)
+
+            return SimpleNamespace(
+                client=SimpleNamespace(postman=SimpleNamespace(type=None, meta_data=metadata), retry_times=0),
+                new_jm_client=new_client,
+            )
+
+        proxy = 'socks5://127.0.0.1:1080'
+        self.backend.jmcomic.JmOption.default = options
+        self.backend.pages(10, 12)
+        self.backend.reader_pages(10, 12, proxy + '/')
+        self.reader(0, proxy)
+        self.reader(1, 'https://backup.invalid:443')
+        self.save()
+        self.assertEqual(requested, [
+            ('chapter', None), ('chapter', proxy), ('image', proxy),
+            ('chapter', 'https://backup.invalid:443'), ('image', 'https://backup.invalid:443'),
+            ('image', None),
+        ])
+
+    def test_reader_invalid_manual_proxy_fails_before_accessing_the_service(self):
+        for proxy in ('ssh://some-proxy.invalid', 'socks5://u:private@invalid:wrong',
+                      'socks5://', None):
+            with self.subTest(proxy=proxy):
+                for request in (self.backend.reader_pages, lambda _, __, address: self.reader(proxy=address)):
+                    with self.assertRaisesRegex(ValueError, '^阅读代理配置无效$'):
+                        request(10, 12, proxy)
+        self.assertEqual(self.reads, [])
+        self.assertEqual(self.writes, [])
+
+    def test_reader_cache_reuses_warm_files_and_evicts_least_recent_use(self):
+        self.photo.page_arr = ['first.jpg', 'second.jpg', 'third.jpg']
+        with patch.object(self.backend, '_reader_entry_limit', 2):
+            first = self.reader(0)
+            second = self.reader(1)
+            os.utime(first, (1, 1))
+            os.utime(second, (2, 2))
+            self.assertEqual(self.reader(0), first)
+            third = self.reader(2)
+        self.assertTrue(first.exists())
+        self.assertFalse(second.exists())
+        self.assertTrue(third.exists())
+        self.assertEqual(len(self.writes), 3)
+
+    def test_reader_disk_budget_rejects_an_oversized_page_and_cleans_staging(self):
+        first = self.reader(0)
+        first_bytes = first.read_bytes()
+        with patch.object(self.backend, '_reader_limit', 24):
+            previous_download = self.client.download_by_image_detail
+            self.client.download_by_image_detail = (
+                lambda _, path: Path(path).write_bytes(b'IMAGE:' + b'x' * 32))
+            with self.assertRaisesRegex(ValueError, '超过阅读缓存上限'):
+                self.reader(1)
+            self.assertEqual(first.read_bytes(), first_bytes)
+            self.client.download_by_image_detail = previous_download
+            second = self.reader(1)
+        self.assertFalse(first.exists())
+        self.assertEqual(list(second.parent.iterdir()), [second])
+        self.assert_no_staging()
+
+    def test_reader_cache_cleans_old_staging_even_on_its_first_cache_hit(self):
+        root = self.directory / 'reader'
+        orphan = root / '.reader-page-orphan'
+        orphan.mkdir(parents=True)
+        (orphan / 'page').write_bytes(b'partial transfer')
+        path = Path(self.backend._reader_path(root, 10, 12, 0, 'first.jpg'))
+        path.write_bytes(b'valid cache hit')
+        self.assertEqual(self.reader(), path)
+        self.assertEqual(self.writes, [])
+        self.assertEqual(list(root.iterdir()), [path])
+
+    def test_reader_cleanup_or_proxy_change_cannot_republish_an_inflight_page(self):
+        root = self.directory / 'reader'
+        for action in ('delete', 'clear', 'proxy'):
+            with self.subTest(action=action):
+                self.backend.clear_reader_files(root)
+                started = threading.Event()
+                release = threading.Event()
+                writes = []
+
+                def download(_, path):
+                    writes.append(path)
+                    first = not started.is_set()
+                    Path(path).write_bytes(b'IMAGE:old' if first else b'IMAGE:new')
+                    if first:
+                        started.set()
+                        if not release.wait(timeout=3):
+                            raise TimeoutError('test did not release old download')
+
+                self.client.download_by_image_detail = download
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    old = pool.submit(self.reader)
+                    try:
+                        self.assertTrue(started.wait(timeout=2))
+                        if action == 'clear':
+                            self.backend.clear_reader_files(root)
+                        elif action == 'delete':
+                            self.backend.delete_reader_file(root, 10, 12, 0, 'first.jpg')
+                        self.assertTrue(Path(writes[0]).is_file())
+                        proxy = 'socks5://127.0.0.1:1080' if action == 'proxy' else ''
+                        fresh = self.reader(proxy=proxy)
+                    finally:
+                        release.set()
+                    with self.assertRaisesRegex(ValueError, '阅读缓存已清理'):
+                        old.result(timeout=2)
+                self.assertEqual(fresh.read_bytes(), b'IMAGE:new')
+                self.assertEqual(list(root.iterdir()), [fresh])
+
+    def test_reader_shares_one_download_across_two_concurrent_misses(self):
+        started = threading.Event()
+        joined = threading.Event()
+        release = threading.Event()
+        original_future = self.backend.Future
+
+        class ReaderFuture(original_future):
+            def result(self, *args, **kwargs):
+                joined.set()
+                return super().result(*args, **kwargs)
+
+        def download(image, path):
+            self.download(image, path)
+            started.set()
+            if not release.wait(timeout=3):
+                raise TimeoutError('test did not release shared download')
+
+        self.client.download_by_image_detail = download
+        with patch.object(self.backend, 'Future', ReaderFuture), ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(self.reader)
+            try:
+                self.assertTrue(started.wait(timeout=2))
+                second = pool.submit(self.reader)
+                self.assertTrue(joined.wait(timeout=2))
+                self.assertEqual(len(self.writes), 1)
+            finally:
+                release.set()
+            self.assertEqual(first.result(timeout=2), second.result(timeout=2))
+        self.assertEqual(len(self.writes), 1)
+
+    def test_reader_connection_and_read_timeouts_are_independent_of_downloads(self):
+        self.backend._request_client("")
+        self.assertEqual(self.option.client.postman.meta_data["timeout"], (4, 12))
+        self.backend.client()
+        self.assertEqual(self.option.client.postman.meta_data["timeout"], 25)
+
     def test_requests_timeout_cache_and_page_order(self):
         self.assertEqual(json.loads(self.backend.pages(10, 12)), self.photo.page_arr)
         self.assertEqual(json.loads(self.backend.pages(10, 12)), self.photo.page_arr)
@@ -344,6 +509,33 @@ class OfflineImportTest(unittest.TestCase):
         self.assertEqual(type(client.postman).__name__, 'RequestsPostman')
         self.assertIsNone(client.get_cache_dict())
         self.assertIsNone(importlib.util.find_spec('curl_cffi'))
+
+    def test_reader_manual_proxy_reaches_requests_transport_and_socks_support(self):
+        import jmcomic
+        import requests
+        import socks
+        self.assertEqual(socks.__version__, '1.7.1')
+        backend = load_backend()
+        proxy = backend._reader_proxy('socks5://fixture-user:fixture-pass@127.0.0.1:1080/')
+
+        def respond(adapter, request, **kwargs):
+            selected = requests.utils.select_proxy(request.url, kwargs['proxies'])
+            self.assertEqual(selected, proxy)
+            self.assertIsNotNone(adapter.proxy_manager_for(selected))
+            response = requests.Response()
+            response.status_code = 200
+            response._content = b'fixture'
+            return response
+
+        with patch.object(jmcomic.JmApiClient, 'ensure_have_cookies'), patch.object(
+                jmcomic.JmModuleConfig, 'FLAG_API_CLIENT_AUTO_UPDATE_DOMAIN', False), patch.dict(
+                os.environ, {'HTTPS_PROXY': 'http://other.invalid:1080',
+                             'NO_PROXY': 'fixture.invalid'}), patch.object(
+                requests.adapters.HTTPAdapter, 'send', respond):
+            client = backend._request_client(proxy)
+            for scheme in ('http', 'https'):
+                self.assertEqual(client.postman.get(f'{scheme}://fixture.invalid/page').content,
+                                 b'fixture')
 
 
 if __name__ == '__main__':

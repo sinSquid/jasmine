@@ -396,13 +396,14 @@ class _BookshelfScreenState extends State<BookshelfScreen>
             (album.series.isEmpty
                 ? album.id == id
                 : album.series.any((chapter) => chapter.id == id))) {
+          final readingAlbum = album;
           await _open(
             ComicReaderScreen(
               comic: albumToSimple(album, comic),
               series: album.series,
               chapterId: id,
               initRank: log.lastViewPage,
-              loadChapter: methods.chapter,
+              loadChapter: (id) => methods.onlineChapter(readingAlbum, id),
             ),
           );
         } else if (offline != null && offline.finished.isNotEmpty) {

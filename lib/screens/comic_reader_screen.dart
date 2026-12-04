@@ -88,15 +88,21 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
   Future<void> _progressReady = Future.value();
 
   void _load() {
+    final future = Future<ChapterResponse>.sync(
+      () => widget.loadChapter(widget.chapterId),
+    );
+    // A fast failure may finish before the first frame subscribes.
+    future.ignore();
     setState(() {
       _readerType = currentReaderType;
       _readerDirection = currentReaderDirection;
-      _chapterFuture = widget.loadChapter(widget.chapterId);
+      _chapterFuture = future;
     });
   }
 
   @override
   void initState() {
+    _load();
     if (!widget.offline && currentIgnoreVewLog()) {
       _progressReady = methods
           .album(widget.comic.id)
@@ -107,7 +113,6 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
             },
           );
     }
-    _load();
     super.initState();
   }
 
@@ -117,25 +122,30 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
   }
 
   Widget buildScreen(BuildContext context) {
-    return FutureBuilder(
-      future: _chapterFuture,
+    final future = _chapterFuture;
+    Future<void> retry() async {
+      if (mounted && identical(future, _chapterFuture)) _load();
+    }
+
+    return FutureBuilder<ChapterResponse>(
+      key: ObjectKey(future),
+      future: future,
       builder: (BuildContext context, AsyncSnapshot<ChapterResponse> snapshot) {
         if (snapshot.hasError) {
           return Scaffold(
             appBar: AppBar(),
             body: ContentError(
-              onRefresh: () async {
-                setState(() {
-                  _chapterFuture = widget.loadChapter(widget.chapterId);
-                });
-              },
+              onRefresh: retry,
               error: snapshot.error,
               stackTrace: snapshot.stackTrace,
             ),
           );
         }
         if (snapshot.connectionState != ConnectionState.done) {
-          return Scaffold(appBar: AppBar(), body: const ContentLoading());
+          return Scaffold(
+            appBar: AppBar(),
+            body: const ContentLoading(label: '正在获取章节页序'),
+          );
         }
         final chapter = snapshot.requireData;
         if (chapter.images.isEmpty) {
@@ -144,36 +154,45 @@ class _ComicReaderScreenState extends State<ComicReaderScreen> {
             body: ContentError(
               error: StateError('章节暂无图片'),
               stackTrace: null,
-              onRefresh: () async {
-                _load();
+              onRefresh: retry,
+            ),
+          );
+        }
+        void screenReaderReload(int index, bool fullScreen) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (BuildContext context) {
+                return ComicReaderScreen(
+                  comic: widget.comic,
+                  series: widget.series,
+                  chapterId: widget.chapterId,
+                  initRank: index,
+                  loadChapter: widget.loadChapter,
+                  fullScreenOnInit: fullScreen,
+                  offline: widget.offline,
+                );
               },
             ),
           );
         }
+
         final screen = Scaffold(
           backgroundColor: ReaderColors.canvas,
           body: _ComicReader(
             progressReady: _progressReady,
+            refreshOrder: widget.offline
+                ? null
+                : (index, fullscreen) {
+                    methods.invalidatePageOrder(
+                      widget.comic.id,
+                      widget.chapterId,
+                    );
+                    screenReaderReload(index, fullscreen);
+                  },
             comicId: widget.comic.id,
             chapter: chapter,
             startIndex: widget.initRank.clamp(0, chapter.images.length - 1),
-            reload: (int index, bool fullScreen) async {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  builder: (BuildContext context) {
-                    return ComicReaderScreen(
-                      comic: widget.comic,
-                      series: widget.series,
-                      chapterId: widget.chapterId,
-                      initRank: index,
-                      loadChapter: widget.loadChapter,
-                      fullScreenOnInit: fullScreen,
-                      offline: widget.offline,
-                    );
-                  },
-                ),
-              );
-            },
+            reload: screenReaderReload,
             onChangeEp: (int id, bool fullScreen) async {
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
@@ -283,6 +302,7 @@ class _ReaderControllerEventArgs extends EventArgs {
 
 class _ComicReader extends StatefulWidget {
   final Future<void> progressReady;
+  final void Function(int, bool)? refreshOrder;
   final int comicId;
   final ChapterResponse chapter;
   final FutureOr Function(int, bool) reload;
@@ -294,6 +314,7 @@ class _ComicReader extends StatefulWidget {
 
   const _ComicReader({
     required this.progressReady,
+    required this.refreshOrder,
     required this.comicId,
     required this.chapter,
     required this.reload,
@@ -759,6 +780,13 @@ abstract class _ComicReaderState extends State<_ComicReader> {
       : AppBar(
           title: CcText(widget.chapter.name),
           actions: [
+            if (widget.refreshOrder case final refresh?)
+              IconButton(
+                tooltip: '刷新章节页序',
+                onPressed: () => refresh(_current, _fullScreen),
+                icon: const Icon(TablerIcons.refresh),
+              ),
+
             IconButton(
               onPressed: _onChooseEp,
               icon: const Icon(TablerIcons.listDetails),

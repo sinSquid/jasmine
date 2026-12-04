@@ -22,6 +22,7 @@ class OfflineExecutorTest(unittest.TestCase):
         # The old call form lets this fixture reproduce the original
         # per-Activity executor bug using the original production method.
         dispatch = 'withCoroutine(offline = true, exec = work)' if 'offline: Boolean' in method else 'withCoroutine(exec = work)'
+        reader_dispatch = 'withCoroutine(reader = true, exec = work)' if 'reader: Boolean' in method else dispatch
         executor = ROOT / 'android/app/src/main/kotlin/opensource/jmtt2mic/OfflinePythonExecutor.kt'
         executor_source = executor.read_text() if executor.exists() else ''
         with tempfile.TemporaryDirectory(prefix='jasmine-offline-workers-') as temporary:
@@ -36,13 +37,17 @@ object Ui {
     val successes = AtomicInteger()
     val rejected = AtomicInteger()
     val wrongThread = AtomicInteger()
-    val done = CountDownLatch(36)
+    val sanitizedReaderFailure = CountDownLatch(1)
+    val done = CountDownLatch(46)
     val rejection = CountDownLatch(1)
 }
 class Handler {
     fun post(callback: () -> Unit) { Ui.executor.execute(callback) }
 }
-object Log { fun e(tag: String, message: String, error: Exception) {} }
+object Log {
+    fun e(tag: String, message: String) { check(!message.contains("fixture-secret")) }
+    fun e(tag: String, message: String, error: Exception) { check(error.message?.contains("fixture-secret") != true) }
+}
 object MethodChannel {
     class Result {
         fun success(value: Any?) {
@@ -52,7 +57,12 @@ object MethodChannel {
         }
         fun error(code: String, message: String?, details: Any?) {
             if (Thread.currentThread().name != "test-ui") Ui.wrongThread.incrementAndGet()
-            check(code == "offline_busy")
+            if (code == "reader_failed") {
+                check(message?.contains("fixture-secret") != true && details == null)
+                Ui.sanitizedReaderFailure.countDown()
+                return
+            }
+            check(code == "offline_busy" || code == "reader_busy")
             Ui.rejected.incrementAndGet()
             Ui.rejection.countDown()
         }
@@ -64,6 +74,7 @@ class ActivityHarness {
     private val notImplementedToken = Any()
 ''' + pool + '\n' + method + '''
     fun submit(work: () -> Any?) { MethodChannel.Result().''' + dispatch + ''' }
+    fun submitReader(work: () -> Any?) { MethodChannel.Result().''' + reader_dispatch + ''' }
     fun close() { pool.shutdown(); check(pool.awaitTermination(3, TimeUnit.SECONDS)) }
 }
 fun main() {
@@ -72,6 +83,9 @@ fun main() {
     val release = CountDownLatch(1)
     val fourStarted = CountDownLatch(4)
     val eightStarted = CountDownLatch(8)
+    val readerStarted = CountDownLatch(2)
+    val readerActive = AtomicInteger()
+    val readerPeak = AtomicInteger()
     val active = AtomicInteger()
     val peak = AtomicInteger()
     val work: () -> Any? = {
@@ -82,9 +96,19 @@ fun main() {
         try { check(release.await(5, TimeUnit.SECONDS)); "ok" }
         finally { active.decrementAndGet() }
     }
+    val readerWork: () -> Any? = {
+        val count = readerActive.incrementAndGet()
+        readerPeak.updateAndGet { old -> maxOf(old, count) }
+        readerStarted.countDown()
+        try { check(release.await(5, TimeUnit.SECONDS)); "page" }
+        finally { readerActive.decrementAndGet() }
+    }
     try {
         repeat(4) { first.submit(work) }
         check(fourStarted.await(2, TimeUnit.SECONDS))
+        first.submitReader(readerWork)
+        recreated.submitReader(readerWork)
+        check(readerStarted.await(2, TimeUnit.SECONDS)) { "downloads blocked reader workers" }
         repeat(4) { recreated.submit(work) }
         eightStarted.await(300, TimeUnit.MILLISECONDS)
         check(peak.get() <= 4) { "Activity recreation started " + peak.get() + " offline workers" }
@@ -93,11 +117,17 @@ fun main() {
         recreated.submit(work)
         check(Ui.rejection.await(2, TimeUnit.SECONDS))
         check(Ui.rejected.get() == 1)
+        repeat(8) { recreated.submitReader(readerWork) }
+        recreated.submitReader(readerWork)
         release.countDown()
         check(Ui.done.await(3, TimeUnit.SECONDS))
-        check(Ui.successes.get() == 36)
+        check(Ui.successes.get() == 46)
+        check(Ui.rejected.get() == 2)
         check(Ui.wrongThread.get() == 0)
         check(peak.get() == 4)
+        check(readerPeak.get() == 2)
+        first.submitReader { throw IllegalStateException("proxy input fixture-secret") }
+        check(Ui.sanitizedReaderFailure.await(2, TimeUnit.SECONDS))
     } finally {
         release.countDown()
         first.close()

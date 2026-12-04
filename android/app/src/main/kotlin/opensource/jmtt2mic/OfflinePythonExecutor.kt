@@ -4,14 +4,22 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
-// Shared across Activity/Flutter-engine recreation. In-flight native work keeps
-// its slot until it actually ends; a new engine cannot double the image budget.
+private fun pythonExecutor(workers: Int, pending: Int, name: String) = ThreadPoolExecutor(
+    workers, workers, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(pending),
+    { runnable -> Thread(runnable, name).also { it.isDaemon = true } },
+    ThreadPoolExecutor.AbortPolicy(),
+)
+
+// Shared across Activity/Flutter-engine recreation. In-flight native work
+// retains its slot until it finishes.
 internal object OfflinePythonExecutor {
-    private val executor = ThreadPoolExecutor(
-        4, 4, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(32),
-        { runnable -> Thread(runnable, "jasmine-offline").also { it.isDaemon = true } },
-        ThreadPoolExecutor.AbortPolicy(),
-    )
+    private val executor = pythonExecutor(4, 32, "jasmine-offline")
+
+    fun execute(task: Runnable) = executor.execute(task)
+}
+
+internal object ReaderPythonExecutor {
+    private val executor = pythonExecutor(2, 8, "jasmine-reader")
 
     fun execute(task: Runnable) = executor.execute(task)
 }
